@@ -96,3 +96,8 @@ await new Promise(resolve => setTimeout(resolve, 2200));
 assert.ok(requests > beforeReconnect); assert.equal(reconnect.audio.currentTime, 222.25); assert.ok(!reconnect.audio.paused);
 reconnect.dispose();
 console.log('PASS: interrupted recorded audio renews its link and resumes from the same position.');
+store.set('lc-minimize-audio','1');
+const warmViewport=new Node();warmViewport.appendChild(new Node('iframe'));const warm=mount({viewport:warmViewport,videoId:'R42uVd9spDw',title:'Prepared fixture'});
+const beforeWarm=requests;await warm.prepareBackgroundAudio();assert.equal(requests,beforeWarm+1);assert.equal(warm.audio.paused,true,'Preparing must not start a second audio stream');
+await warm.switchTo('audio',{preservePlaying:true});assert.equal(requests,beforeWarm+1,'The prepared link is reused');assert.equal(warm.audio.paused,false);warm.dispose();
+console.log('PASS: prepare the background audio without playing it, then reuse its link for the handoff.');

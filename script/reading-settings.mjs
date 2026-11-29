@@ -12,6 +12,26 @@ if(content&&dialog){
   const toolbar=document.querySelector('.lc-study-toolbar');
   const actions=toolbar?.querySelector('.lc-study-toolbar-actions')||toolbar;
   actions?.append(opener);
+  // Mirror the existing controls so both entry points operate on the same state.
+  if(toolbar){
+    const floating=document.createElement('button'),panel=document.createElement('dialog'),header=document.createElement('header'),title=document.createElement('h2'),close=document.createElement('button'),items=document.createElement('div');
+    floating.type='button';floating.className='lc-reading-floating';floating.setAttribute('aria-label','Open reading tools');floating.setAttribute('aria-haspopup','dialog');floating.innerHTML='<span aria-hidden="true">⚙</span>';
+    panel.className='lc-reading-floating-panel';panel.setAttribute('aria-label','Reading tools');title.textContent='Reading tools';close.type='button';close.textContent='×';close.setAttribute('aria-label','Close reading tools');items.className='lc-reading-floating-items';header.append(title,close);panel.append(header,items);document.body.append(floating,panel);
+    function refresh(){
+      if(!panel.open)return;
+      const active=document.activeElement?.dataset?.readingProxy;
+      items.replaceChildren();
+      for(const [index,original] of [...toolbar.querySelectorAll('.lc-study-toolbar-actions > button, .lc-study-toolbar-actions > a, .lc-reading-expand input')].entries()){
+        if(original.hidden)continue;
+        if(original.matches('input')){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.setAttribute('role','switch');input.checked=original.checked;input.disabled=original.disabled;input.dataset.readingProxy=String(index);input.addEventListener('change',()=>{original.click();refresh()});label.append(document.createTextNode(original.checked?'Collapse all sections':'Expand all sections'),input);items.append(label);continue}
+        const copy=original.cloneNode(true);copy.removeAttribute('id');for(const attribute of [...copy.attributes])if(attribute.name.startsWith('data-'))copy.removeAttribute(attribute.name);copy.dataset.readingProxy=String(index);if(original.tagName==='BUTTON')copy.addEventListener('click',()=>{original.click();queueMicrotask(refresh)});items.append(copy);
+      }
+      if(active!=null)items.querySelector('[data-reading-proxy="'+active+'"]')?.focus({preventScroll:true});
+    }
+    floating.onclick=()=>{panel.showModal();refresh()};close.onclick=()=>panel.close();panel.addEventListener('close',()=>floating.focus({preventScroll:true}));
+    panel.addEventListener('click',event=>{if(event.target!==panel)return;const r=panel.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)panel.close()});
+    new MutationObserver(refresh).observe(toolbar,{attributes:true,characterData:true,childList:true,subtree:true});
+  }
   const family=dialog.querySelector('[data-reading-font]'),size=dialog.querySelector('[data-reading-size]'),output=dialog.querySelector('[data-reading-size-output]');
   const smaller=dialog.querySelector('[data-reading-smaller]'),larger=dialog.querySelector('[data-reading-larger]');
   const originals=new Map();

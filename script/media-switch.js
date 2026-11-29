@@ -1,4 +1,4 @@
-import {loadNativeAudio} from './native-app.mjs?v=navigation-shell-1';
+import {loadNativeAudio,nativeAudio} from './native-app.mjs?v=navigation-shell-1';
 import {watchPlayback,playbackDiagnostics,recordPlaybackEvent} from './playback-health.mjs?v=1';
 import {mountAudioControls} from './audio-controls.mjs?v=controls-4';
 import { personal } from './video-personal.js?v=search-1';
@@ -164,9 +164,34 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
     if (disposed) { player.pauseVideo(); return null; }
     return player;
   }
+  let preparedAudio=null,preparation=null,preparedOwner=null;
+  const playbackOwner=()=>globalThis.LightCityMembers?.user?.uid||'';
+  async function prepareBackgroundAudio(){
+    if(disposed)return null;
+    try { if(localStorage.getItem('lc-minimize-audio')!=='1')return null; } catch { return null; }
+    if(preparedOwner===playbackOwner()&&preparedAudio?.expiresAt>Date.now()+30000)return preparedAudio;
+    if(preparation)return preparation;
+    const owner=playbackOwner();
+    preparation=(async()=>{
+      // Connect the native media session while the activity is still visible.
+      try{const native=await nativeAudio(audio);if(native&&!disposed)await native.restore()}catch{}
+      const result=await globalThis.LightCityMembers.getAudio(videoId);
+      if(disposed||owner!==playbackOwner())return null;
+      const url=new URL(result.url);
+      if(url.protocol!=='https:'||!/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname)||result.videoId!==videoId||!(result.expiresAt>Date.now()+30000))throw Error('Invalid audio link');
+      preparedAudio=result;preparedOwner=owner;
+      // Prepare the native player before minimising, without starting audio.
+      // Browser audio is left untouched; autoplay restrictions differ there.
+      if(!audio.getAttribute('src')&&await loadNativeAudio(audio,result,{videoId,title:item.title})){
+        expiresAt=result.expiresAt;
+      }
+      return result;
+    })().finally(()=>{preparation=null});
+    return preparation;
+  }
   let saved = {};
   try { saved = personal.history(videoId) || (!globalThis.LightCityVideos ? JSON.parse(localStorage.getItem(storageKey(videoId))) : {}) || {}; } catch {}
-  const item = { viewport, videoId, title, audio, get mode() { return core?.mode || (existingAudio ? 'audio' : 'video'); }, switchTo: async (mode, options) => { changing = true; try { await core.switchTo(mode, options); } finally { changing = false; } }, dispose: () => core.dispose() };
+  const item = { viewport, videoId, title, audio, prepareBackgroundAudio, get mode() { return core?.mode || (existingAudio ? 'audio' : 'video'); }, switchTo: async (mode, options) => { changing = true; try { await core.switchTo(mode, options); } finally { changing = false; } }, dispose: () => core.dispose() };
   core = createModeSwitch({
     initialMode: existingAudio ? 'audio' : 'video', initialPosition: existingAudio?.currentTime || saved.seconds || 0,
     getRate: () => audio.playbackRate || 1,
@@ -188,7 +213,7 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
     },
     loadAudio: async signal => {
       if (!audio.getAttribute('src') || expiresAt <= Date.now() + 30000 || audio.error) {
-        const result = await globalThis.LightCityMembers.getAudio(videoId);
+        const result = (preparedOwner===playbackOwner() && preparedAudio?.expiresAt > Date.now()+30000 ? preparedAudio : await (preparation || Promise.resolve(null)).catch(()=>null)) || await globalThis.LightCityMembers.getAudio(videoId);
         if (signal.aborted || disposed) return;
         const url = new URL(result.url);
         if (url.protocol !== 'https:' || !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname) || result.videoId !== videoId || !(result.expiresAt > Date.now())) throw Error('Invalid audio link');

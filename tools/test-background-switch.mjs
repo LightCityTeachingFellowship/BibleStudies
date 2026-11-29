@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';
+import {installBackgroundSwitch} from '../v2/src/background-switch.mjs';
+const events=new Map(),native=new Map();const doc={visibilityState:'visible',addEventListener:(k,v)=>events.set(k,v),removeEventListener:k=>events.delete(k),defaultView:{addEventListener:(k,v)=>native.set(k,v),removeEventListener:k=>native.delete(k)}};
+let current={id:'abcdefghijk',mode:'video',title:'Video'},playing=true;const calls=[];const player={get current(){return current},videoPlaying:()=>playing,async open(value){calls.push(value);current={...current,mode:value.mode};return true}};
+const dispose=installBackgroundSwitch({document:doc,storage:{getItem:()=> '1'},player});native.get('lightcity-app-leaving')();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls[0].mode,'audio');assert.equal(calls[0].preservePlaying,true);doc.visibilityState='hidden';events.get('visibilitychange')();doc.visibilityState='visible';events.get('visibilitychange')();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls.at(-1).mode,'video');dispose();
+console.log('PASS: Android leaving starts background audio before the visibility change and restores video on return.');

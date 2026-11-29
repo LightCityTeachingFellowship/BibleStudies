@@ -37,7 +37,12 @@
 .lc-hub-settings .lc-hub-setting p:empty{display:none}
 .lc-hub-settings .lc-hub-setting-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;line-height:1.45}
 .lc-hub-settings .lc-hub-setting-toggle span{flex:1;min-width:0}
-.lc-hub-settings .lc-hub-setting-toggle input[type=checkbox]{appearance:auto!important;display:block;width:22px!important;height:22px!important;min-width:22px;flex:0 0 22px;margin:0;padding:0;accent-color:var(--hub-gold);cursor:pointer}
+.lc-hub-settings .lc-hub-setting-toggle+.lc-hub-setting-toggle{margin-top:18px}
+.lc-hub-settings .lc-hub-setting-toggle input[type=checkbox]{appearance:none!important;display:block;position:relative;width:42px!important;height:24px!important;min-width:42px;flex:0 0 42px;margin:0;padding:0;border:1px solid #89948f;border-radius:999px;background:#77827d;cursor:pointer;transition:background .18s}
+.lc-hub-settings .lc-hub-setting-toggle input[type=checkbox]::before{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}
+.lc-hub-settings .lc-hub-setting-toggle input[type=checkbox]:checked{background:var(--hub-gold);border-color:var(--hub-gold)}
+.lc-hub-settings .lc-hub-setting-toggle input[type=checkbox]:checked::before{transform:translateX(18px);background:#17201b}
+.lc-hub-settings .lc-hub-setting-toggle input[type=checkbox]:focus-visible{outline:3px solid #8baaf4;outline-offset:3px}
 .lc-hub-settings>.lc-hub-button{margin-top:16px}
 .lc-hub-muted{color:var(--hub-muted)!important}
 .lc-hub-small{font-size:13px!important;line-height:1.5!important;color:var(--hub-muted);margin:10px 0}
@@ -121,3 +126,8 @@
 .lc-hub-account-pending .lc-hub-avatar{width:28px;height:28px;min-width:28px;background:currentColor;opacity:.12;border-radius:50%}
 .lc-hub-account-pending[hidden]{display:none!important}
 .home-bottom-nav>.lc-hub-account-pending{width:auto;min-height:36px;padding:0 0 7px!important}
+#settings .lc-fallback-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 0;cursor:pointer}#settings .lc-fallback-toggle input[type=checkbox]{appearance:none;width:42px;height:24px;flex:0 0 42px;margin:0;border:1px solid #89948f;border-radius:999px;background:#77827d;position:relative}#settings .lc-fallback-toggle input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:white;transition:transform .18s}#settings .lc-fallback-toggle input[type=checkbox]:checked{background:var(--hub-gold);border-color:var(--hub-gold)}#settings .lc-fallback-toggle input[type=checkbox]:checked::before{transform:translateX(18px);background:#17201b}#settings .lc-fallback-toggle input[type=checkbox]:focus-visible{outline:3px solid #8baaf4;outline-offset:3px}
+
+.lc-hub-settings .lc-setting-help-popover p{margin:0!important;line-height:inherit}.lc-hub-settings .lc-setting-help-popover p+p{margin-top:10px!important}
+
+.lc-hub-settings .lc-hub-theme-choice{display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:600}.lc-hub-settings .lc-hub-theme-choice select{max-width:60%;padding:8px 32px 8px 12px;border:1px solid #9daaa1;border-radius:10px;background:transparent;color:inherit;font:inherit}.lc-hub-settings .lc-hub-theme-choice option{color:#17251f;background:#fff}
