@@ -168,7 +168,6 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
   const playbackOwner=()=>globalThis.LightCityMembers?.user?.uid||'';
   async function prepareBackgroundAudio(){
     if(disposed)return null;
-    try { if(localStorage.getItem('lc-minimize-audio')!=='1')return null; } catch { return null; }
     if(preparedOwner===playbackOwner()&&preparedAudio?.expiresAt>Date.now()+30000)return preparedAudio;
     if(preparation)return preparation;
     const owner=playbackOwner();
@@ -180,9 +179,11 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
       const url=new URL(result.url);
       if(url.protocol!=='https:'||!/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname)||result.videoId!==videoId||!(result.expiresAt>Date.now()+30000))throw Error('Invalid audio link');
       preparedAudio=result;preparedOwner=owner;
-      // Prepare the native player before minimising, without starting audio.
-      // Browser audio is left untouched; autoplay restrictions differ there.
-      if(!audio.getAttribute('src')&&await loadNativeAudio(audio,result,{videoId,title:item.title})){
+      // Prepare metadata without playing a second stream. Reuse it when Listen is selected.
+      if(!audio.getAttribute('src')){
+        const nativeLoaded=await loadNativeAudio(audio,result,{videoId,title:item.title});
+        if(disposed||owner!==playbackOwner())return null;
+        if(!nativeLoaded){audio.src=url.href;audio.load();}
         expiresAt=result.expiresAt;
       }
       return result;
@@ -212,7 +213,7 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
       if (mode === 'video') clearSession();
     },
     loadAudio: async signal => {
-      if (!audio.getAttribute('src') || expiresAt <= Date.now() + 30000 || audio.error) {
+      if (!audio.getAttribute('src') || expiresAt <= Date.now() + 30000 || audio.error || (preparedAudio && preparedOwner!==playbackOwner())) {
         const result = (preparedOwner===playbackOwner() && preparedAudio?.expiresAt > Date.now()+30000 ? preparedAudio : await (preparation || Promise.resolve(null)).catch(()=>null)) || await globalThis.LightCityMembers.getAudio(videoId);
         if (signal.aborted || disposed) return;
         const url = new URL(result.url);

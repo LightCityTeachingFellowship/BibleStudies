@@ -101,3 +101,8 @@ const warmViewport=new Node();warmViewport.appendChild(new Node('iframe'));const
 const beforeWarm=requests;await warm.prepareBackgroundAudio();assert.equal(requests,beforeWarm+1);assert.equal(warm.audio.paused,true,'Preparing must not start a second audio stream');
 await warm.switchTo('audio',{preservePlaying:true});assert.equal(requests,beforeWarm+1,'The prepared link is reused');assert.equal(warm.audio.paused,false);warm.dispose();
 console.log('PASS: prepare the background audio without playing it, then reuse its link for the handoff.');
+
+store.set('lc-minimize-audio','0');
+const quickViewport=new Node();quickViewport.appendChild(new Node('iframe'));const quick=mount({viewport:quickViewport,videoId:'R42uVd9spDw',title:'Quick listen fixture'});
+const beforeQuick=requests;await quick.prepareBackgroundAudio();assert.equal(requests,beforeQuick+1,'Prepare audio independently of minimise setting');assert.ok(quick.audio.getAttribute('src'),'Audio metadata is prepared');assert.equal(quick.audio.paused,true,'Preparing does not play audio');await quick.switchTo('audio');assert.equal(requests,beforeQuick+1,'Listen reuses the prepared link');assert.equal(quick.audio.paused,false);quick.dispose();
+console.log('PASS: Listen prepares audio even when background switching is off, without starting playback.');
