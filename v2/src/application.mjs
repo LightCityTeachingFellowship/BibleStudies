@@ -8,6 +8,7 @@ export function shouldStopMiniOnRoute(previous,next,enabled){
  const media=new Set(['/v2/watch','/v2/videos','/v2/audio']);
  return !enabled&&media.has(previous)&&previous!==next&&next!=='/v2/watch';
 }
+export function canRefreshView(outlet){if(outlet.scrollTop>0)return false;const reader=outlet.querySelector('iframe.lc-original-reader');if(reader){try{const child=reader.contentDocument;if(!child||!child.scrollingElement||child.scrollingElement.scrollTop>0)return false}catch{return false}}return true}
 export function createApplication({window,document,outlet,playerMount,routes,sessionAdapter,playerAdapter,loadResource,onError}){
  const session=createSessionService(sessionAdapter);
  const player=createPlayerService({mount:playerMount,...playerAdapter});
@@ -36,6 +37,6 @@ export function createApplication({window,document,outlet,playerMount,routes,ses
   event.preventDefault();void router.navigate(url);
  };
  const pop=()=>{void router.navigate(window.location.href,{pop:true})};
- const nativeBridge={back:()=>{if(window.history.state?.lightcitySettings){window.history.back();return true}return router.back()},refresh:()=>{if(outlet.scrollTop>0)return false;resources.clear();void router.navigate(window.location.href,{replace:true});return true}};
+ const nativeBridge={back:()=>{if(window.history.state?.lightcitySettings){window.history.back();return true}return router.back()},refresh:()=>{if(!canRefreshView(outlet))return false;resources.clear();void router.navigate(window.location.href,{replace:true});return true}};
  return {services,router,async start({initialURL=window.location.href,skipInitialRoute=false}={}){document.addEventListener('click',click);window.addEventListener('popstate',pop);window.LightCityNavigationShell=nativeBridge;session.start();return skipInitialRoute?true:router.navigate(initialURL,{replace:true});},destroy(){document.removeEventListener('click',click);window.removeEventListener('popstate',pop);unsubscribe();if(window.LightCityNavigationShell===nativeBridge)delete window.LightCityNavigationShell;router.destroy();player.destroy();session.destroy();resources.clear();}};
 }
