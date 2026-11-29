@@ -380,7 +380,7 @@ th:first-child{ border-right:2.5px solid var(--grey);}
 .categoryNavigation a:last-child {
     border: none!important;}
 .PageNavigation a, .categoryNavigation a{
-    font-size:calc(16px + (18 - 6)*((100vw - 320px)/(1920 - 320)))!important;
+    font-size:calc(14px + (18 - 6)*((100vw - 320px)/(1920 - 320)))!important;
     border-radius:0px !important;
     border-bottom:none!important;
     text-decoration:none!important;}
