@@ -6,7 +6,7 @@ export function createModeSwitch(adapter) {
   return {
     get mode() { return mode; },
     get position() { return position; },
-    async switchTo(next) {
+    async switchTo(next, {preservePlaying = false} = {}) {
       if (disposed || !['audio', 'video'].includes(next)) return;
       const ticket = ++version;
       pending?.abort(); pending = new AbortController();
@@ -28,6 +28,7 @@ export function createModeSwitch(adapter) {
         if (stale()) return;
         if (validTime(current?.time)) position = current.time;
         if (typeof current?.playing === 'boolean') playing = current.playing;
+        if (preservePlaying && next === 'audio') playing = true;
         const currentRate = Number(current?.rate) || rate;
         adapter.pauseAudio(); adapter.pauseVideo();
         mode = next; adapter.show(mode); loading = false;

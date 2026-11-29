@@ -7,7 +7,7 @@ export function installBackgroundSwitch({document,storage,player}){
    let enabled=false;try{enabled=storage.getItem('lc-minimize-audio')==='1'}catch{}
    const item=player.current;if(!enabled||!item||item.mode!=='video'||!player.videoPlaying()||pending?.id===item.id)return;
    const attempt={id:item.id,task:null};pending=attempt;
-   attempt.task=player.open({...item,mode:'audio'}).catch(()=>false);
+   attempt.task=player.open({...item,mode:'audio',preservePlaying:true}).catch(()=>false);
    await attempt.task;
   }else{
    const attempt=pending;if(!attempt)return;pending=null;await attempt.task;

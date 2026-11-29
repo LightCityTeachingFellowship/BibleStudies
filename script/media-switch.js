@@ -2,7 +2,7 @@ import {loadNativeAudio} from './native-app.mjs?v=navigation-shell-1';
 import {watchPlayback,playbackDiagnostics,recordPlaybackEvent} from './playback-health.mjs?v=1';
 import {mountAudioControls} from './audio-controls.mjs?v=controls-4';
 import { personal } from './video-personal.js?v=search-1';
-import { createModeSwitch } from './media-mode-core.mjs?v=handoff-2';
+import { createModeSwitch } from './media-mode-core.mjs?v=background-play-1';
 import { mountLive } from './live-media.js?v=navigation-shell-1';
 import { keepListening, savedListening, listeningLifecycle } from './listening-session.mjs?v=health-1';
 import {showPlayingStreamMessages} from './stream-messages.mjs?v=reply-1';
@@ -166,7 +166,7 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
   }
   let saved = {};
   try { saved = personal.history(videoId) || (!globalThis.LightCityVideos ? JSON.parse(localStorage.getItem(storageKey(videoId))) : {}) || {}; } catch {}
-  const item = { viewport, videoId, title, audio, get mode() { return core?.mode || (existingAudio ? 'audio' : 'video'); }, switchTo: async mode => { changing = true; try { await core.switchTo(mode); } finally { changing = false; } }, dispose: () => core.dispose() };
+  const item = { viewport, videoId, title, audio, get mode() { return core?.mode || (existingAudio ? 'audio' : 'video'); }, switchTo: async (mode, options) => { changing = true; try { await core.switchTo(mode, options); } finally { changing = false; } }, dispose: () => core.dispose() };
   core = createModeSwitch({
     initialMode: existingAudio ? 'audio' : 'video', initialPosition: existingAudio?.currentTime || saved.seconds || 0,
     getRate: () => audio.playbackRate || 1,

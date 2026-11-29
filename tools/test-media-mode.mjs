@@ -57,3 +57,8 @@ app = setup(); app.state.holdAudio = new Promise(resolve => { release = resolve;
 const pending = app.controller.switchTo('audio'); await tick(); app.controller.dispose(); release(); await pending;
 assert.equal(app.state.audioPlaying, false); assert.equal(app.calls.includes('seekAudio'), false);
 console.log('PASS: exact timeline transfer in both directions, pause/rate preservation, mutually exclusive playback, rapid-switch races and disposal during loading.');
+app=setup();app.state.holdAudio=new Promise(resolve=>{release=resolve});
+const backgroundHandoff=app.controller.switchTo('audio',{preservePlaying:true});await tick();app.state.videoPlaying=false;app.state.videoTime=151;release();await backgroundHandoff;
+assert.equal(app.state.audioPlaying,true,'Background handoff resumes audio when the video pauses during preparation');
+assert.equal(app.state.audioTime,151,'Background handoff keeps the latest playback position');
+console.log('PASS: background handoff preserves playback through a lifecycle pause.');

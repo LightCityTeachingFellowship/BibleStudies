@@ -1,6 +1,6 @@
 import {createRouter,isOrdinaryLink} from './router.mjs?v=app-v2-1';
 import {createSessionService} from './session.mjs?v=app-v2-1';
-import {createPlayerService} from './player.mjs?v=app-v2-1';
+import {createPlayerService} from './player.mjs?v=background-play-1';
 import {createResourceStore} from './resource-store.mjs?v=app-v2-1';
 // Application services are created once, above the route outlet. A view may
 // use them but cannot destroy them when navigation occurs.
