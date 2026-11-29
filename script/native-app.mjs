@@ -32,3 +32,5 @@ export async function loadNativeAudio(audio,result,{videoId,title,live=false}={}
  if(audio.readyState<1)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(Error('Android audio could not load. Please try Listen again.')),20000);const loaded=()=>finish(),failed=()=>finish(Error('Android audio connection interrupted.'));function finish(error){clearTimeout(timer);audio.removeEventListener('loadedmetadata',loaded);audio.removeEventListener('nativeerror',failed);error?reject(error):resolve();}audio.addEventListener('loadedmetadata',loaded,{once:true});audio.addEventListener('nativeerror',failed,{once:true});});
  return true;
 }
+
+export async function clearPausedNativeAudio(videoId){const p=await plugins();if(!p)return false;try{return !!(await p.audio.clearPaused({videoId})).cleared}catch{return false}}

@@ -1,4 +1,4 @@
-import {loadNativeAudio,nativeAudio} from './native-app.mjs?v=navigation-shell-1';
+import {loadNativeAudio,nativeAudio,clearPausedNativeAudio} from './native-app.mjs?v=navigation-shell-1';
 import {watchPlayback,playbackDiagnostics,recordPlaybackEvent} from './playback-health.mjs?v=1';
 import {mountAudioControls} from './audio-controls.mjs?v=controls-4';
 import { personal } from './video-personal.js?v=search-1';
@@ -210,7 +210,12 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
       viewport.classList.toggle('lc-audio-mode', mode === 'audio'); panel.hidden = mode !== 'audio';
       for (const surface of surfaces) surface.hidden = mode === 'audio';
       if (frame && !surfaces.some(surface => surface.contains(frame))) frame.hidden = mode === 'audio';
-      if (mode === 'video') clearSession();
+      if (mode === 'video') {
+        clearSession();
+        // The Android audio item is no longer active after the handoff to video.
+        // Clear only the same paused item, so another recording is never stopped.
+        void clearPausedNativeAudio(videoId).then(cleared=>{if(cleared&&!disposed&&item.mode==='video'){audio.removeAttribute('src');expiresAt=0}}).catch(()=>{});
+      }
     },
     loadAudio: async signal => {
       if (!audio.getAttribute('src') || expiresAt <= Date.now() + 30000 || audio.error || (preparedAudio && preparedOwner!==playbackOwner())) {
