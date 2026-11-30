@@ -21,10 +21,10 @@ export function playlistEvidence(text,now=Date.now()){
 }
 export function createStreamReports(deps){
  const {db,auth,fail,live,key,send=fetch,now=Date.now,pause=ms=>new Promise(r=>setTimeout(r,ms))}=deps;
- const pending=new Map();
+ const pending=new Map(),statusCache=new Map(),statusPending=new Map();
  async function youtube(id){
-  try{const url=new URL('https://www.googleapis.com/youtube/v3/videos');url.search=new URLSearchParams({part:'snippet,liveStreamingDetails',id,key:key(),fields:'items(id,snippet(liveBroadcastContent),liveStreamingDetails(actualStartTime,actualEndTime))'});
-   const response=await send(url,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok){await response.body?.cancel();return {state:'unknown'};}return youtubeState((await response.json()).items?.find(v=>v.id===id));
+  try{const url=new URL('https://www.googleapis.com/youtube/v3/videos');url.search=new URLSearchParams({part:'snippet,liveStreamingDetails',id,key:key(),fields:'items(id,snippet(liveBroadcastContent),liveStreamingDetails(actualStartTime,actualEndTime,concurrentViewers))'});
+   const response=await send(url,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok){await response.body?.cancel();return {state:'unknown'};}const item=(await response.json()).items?.find(v=>v.id===id),result=youtubeState(item),raw=item?.liveStreamingDetails?.concurrentViewers;const count=typeof raw==='string'&&/^\d+$/.test(raw)?Number(raw):null;if(result.state==='live'&&Number.isSafeInteger(count)&&count>=0)result.concurrentViewers=count;return result;
   }catch{return {state:'unknown'};}
  }
  async function relay(id){try{const feed=(await live.catalog()).find(v=>v.videoId===id&&!v.replay&&v.active);if(!feed)return null;const signed=await live.sign(feed);const r=await send(signed.url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});if(!r.ok){await r.body?.cancel();return null;}return playlistEvidence(await r.text(),now());}catch{return null;}}
@@ -96,7 +96,11 @@ export function createStreamReports(deps){
     const [user,membership]=await Promise.all([auth.getUser(uid),db.doc('churchMembers/'+uid).get()]);
     if(user.disabled||!user.emailVerified||membership.data()?.active!==true)throw new fail('permission-denied','Church access is required.');
    }
-   const result=await youtube(id);return {stream:result.state==='live'||result.state==='ended'};
+   let cached=statusCache.get(id);if(!cached||cached.until<=now()){
+    let work=statusPending.get(id);if(!work){work=youtube(id).then(result=>{if(result.state!=='unknown')statusCache.set(id,{until:now()+30000,result});return result}).finally(()=>statusPending.delete(id));statusPending.set(id,work)}
+    cached={result:await work};
+   }
+   const result=cached.result;return {stream:result.state==='live'||result.state==='ended',concurrentViewers:result.state==='live'&&Number.isSafeInteger(result.concurrentViewers)?result.concurrentViewers:null};
   },
   async submit(request){
    const {videoId:id,issue,deviceToken}=request.data||{};

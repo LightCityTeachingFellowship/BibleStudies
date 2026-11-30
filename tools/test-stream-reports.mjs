@@ -85,3 +85,15 @@ f=fixture({states:[ended]});assert.equal((await f.service.submit(request('no-sou
 console.log('PASS: no-sound reports, missing-relay tolerance, sender identity, private scope, known-ended guidance, push text and installed-Windows compatibility.');
 
 f=fixture({states:[{...liveItem,liveStreamingDetails:{...liveItem.liveStreamingDetails,actualEndTime:'2026-10-27T09:00:00Z'}}]});assert.equal((await f.service.submit(request('ended'))).state,'reported','a confirmed older end may be reported');
+
+// Viewer counts follow the same audience checks as stream status and are cached briefly.
+f=fixture({states:[{...liveItem,liveStreamingDetails:{...liveItem.liveStreamingDetails,concurrentViewers:'5'}}]});
+assert.equal((await f.service.status({data:{videoId:id}})).concurrentViewers,5);
+assert.equal((await f.service.status({data:{videoId:id}})).concurrentViewers,5);
+assert.equal(f.requests.filter(url=>url.includes('youtube/v3')).length,1,'repeat requests share the cached YouTube count');
+f.advance();await f.service.status({data:{videoId:id}});assert.equal(f.requests.filter(url=>url.includes('youtube/v3')).length,2,'the count refreshes after the cache expires');
+f.rows.set('churchVideoLibrary/current',{videos:[{id,visibility:'members'}]});
+await assert.rejects(f.service.status({data:{videoId:id}}),e=>e.code==='permission-denied','cached counts still require access');
+f=fixture({states:[{...liveItem,liveStreamingDetails:{...liveItem.liveStreamingDetails,concurrentViewers:'0'}}]});assert.equal((await f.service.status({data:{videoId:id}})).concurrentViewers,0);
+f=fixture({states:[ended]});assert.equal((await f.service.status({data:{videoId:id}})).concurrentViewers,null,'ended broadcasts do not show a count');
+console.log('PASS: viewer counts are audience checked, cached, refreshed and hidden for ended streams.');
