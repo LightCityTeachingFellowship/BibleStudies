@@ -3,7 +3,7 @@ import {watchPlayback,playbackDiagnostics,recordPlaybackEvent} from './playback-
 import {mountAudioControls} from './audio-controls.mjs?v=controls-4';
 import { personal } from './video-personal.js?v=search-1';
 import { createModeSwitch } from './media-mode-core.mjs?v=background-play-1';
-import { mountLive } from './live-media.js?v=navigation-shell-1';
+import { mountLive } from './live-media.js?v=live-notification-1';
 import { keepListening, savedListening, listeningLifecycle } from './listening-session.mjs?v=health-1';
 import {showPlayingStreamMessages} from './stream-messages.mjs?v=reply-1';
 

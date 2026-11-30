@@ -107,23 +107,35 @@ export function createLiveSwitch(adapter, identity) {
   let mode = 'video', offset = 0, verified = false, disposed = false, revision = 0, controller = null, pending = null;
   const checkedDirections = new Set();
   const identityKey = identity.session + ':' + identity.videoId;
-  async function switchTo(next) {
+  async function switchTo(next, {preservePlaying = false} = {}) {
     if (disposed || !['audio', 'video'].includes(next)) return;
     const ticket = ++revision;
     controller?.abort(); controller = new AbortController();
     const signal = controller.signal, stale = () => disposed || ticket !== revision;
     const outgoing = mode;
+    let pausedForSwitch = false;
     try {
       const snapshot = pending || (outgoing === 'video' ? await adapter.readVideo(signal) : adapter.readAudio());
       if (stale()) return;
-      const canonical = pending ? snapshot.time : outgoing === 'video' ? snapshot.time : videoTimeFor(snapshot.time, offset);
+      let canonical = pending ? snapshot.time : outgoing === 'video' ? snapshot.time : videoTimeFor(snapshot.time, offset);
       if (!Number.isFinite(canonical) || canonical < 0) throw Error('Wait for playback to start before switching.');
       pending = { time: canonical, playing: snapshot.playing === true, rate: snapshot.rate || 1 };
       const carried = pending;
-      adapter.pauseBoth();
       adapter.status('Preparing ' + (next === 'audio' ? 'audio' : 'video') + ' at the same point…');
       await adapter.ready(next, signal);
       if (stale()) return;
+      // Keep the current stream playing while the other prepares, then capture
+      // its latest position so preparation time does not rewind the broadcast.
+      if (outgoing !== next) {
+        const latest = outgoing === 'video' ? await adapter.readVideo(signal) : adapter.readAudio();
+        if (stale()) return;
+        const updated = outgoing === 'video' ? latest?.time : videoTimeFor(latest?.time, offset);
+        if (Number.isFinite(updated) && updated >= 0) { canonical = updated; carried.time = updated; }
+        if (typeof latest?.playing === 'boolean') carried.playing = latest.playing;
+        if (Number.isFinite(latest?.rate) && latest.rate > 0) carried.rate = latest.rate;
+      }
+      if (preservePlaying && next === 'audio') carried.playing = true;
+      adapter.pauseBoth(); pausedForSwitch = true;
       const targetRanges = adapter.ranges(next);
       const rawTarget = next === 'audio' ? audioTimeFor(canonical, offset) : canonical;
       const target = next === 'audio' && adapter.audioTarget ? adapter.audioTarget(rawTarget, targetRanges) : rawTarget;
@@ -144,8 +156,8 @@ export function createLiveSwitch(adapter, identity) {
     } catch (error) {
       if (stale() || signal.aborted) return;
       const carried = pending; pending = null;
-      adapter.pauseBoth(); mode = outgoing; adapter.show(mode);
-      if (carried?.playing) { try { await adapter.play(mode, signal); } catch {} }
+      if (pausedForSwitch) { adapter.pauseBoth(); mode = outgoing; adapter.show(mode);
+        if (carried?.playing) { try { await adapter.play(mode, signal); } catch {} } }
       adapter.status(error.message || 'Switching could not be completed. Try again.');
     }
   }

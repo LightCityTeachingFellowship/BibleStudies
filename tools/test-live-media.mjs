@@ -133,6 +133,37 @@ try {
   assert.equal(recovery.item.audio.parentNode.getAttribute('aria-label'), 'Audio replay player');
   recovery.item.dispose();
 
+  // Live preparation must be shared with an overlapping switch and must not pause video.
+  const warm = make(), warmPlayer = await globalThis.LightCityMedia.trackYouTube(warm.frame);
+  const warmRequests = requests; release = 'pending';
+  const prepared = warm.item.prepareBackgroundAudio();
+  for (let i = 0; i < 20 && typeof release !== 'function'; i++) await Promise.resolve();
+  assert.equal(typeof release, 'function');
+  const switchingWarm = warm.item.switchTo('audio');
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  assert.equal(warmPlayer.state, 1, 'video continues while live audio is prepared');
+  assert.equal(requests, warmRequests + 1, 'preparation and switching share the live access request');
+  clock += 5000; const latestVideo = warmPlayer.getCurrentTime(); release();
+  await Promise.all([prepared, switchingWarm]);
+  assert.equal(warm.item.mode, 'audio'); assert.ok(!warm.item.audio.paused);
+  assert.ok(warm.item.audio.currentTime >= latestVideo && warm.item.audio.currentTime < latestVideo + 2, 'handoff uses the latest video position');
+  warm.item.dispose(); release = undefined;
+  console.log('PASS: live audio warms ahead, shares the in-flight request, and keeps video playing until handoff.');
+
+  const hidden = make(), hiddenPlayer = await globalThis.LightCityMedia.trackYouTube(hidden.frame);
+  release = 'pending'; const hiddenSwitch = hidden.item.switchTo('audio', {preservePlaying:true});
+  for (let i = 0; i < 20 && typeof release !== 'function'; i++) await Promise.resolve();
+  assert.equal(typeof release, 'function'); hiddenPlayer.pauseVideo(); release(); await hiddenSwitch;
+  assert.equal(hidden.item.mode, 'audio'); assert.ok(!hidden.item.audio.paused, 'minimizing preserves playback if the video is paused by the platform during preparation');
+  hidden.item.dispose(); release = undefined;
+
+  const originalLiveFetch = globalThis.LightCityMembers.getLiveAudio; let attempts = 0;
+  globalThis.LightCityMembers.getLiveAudio = async id => {if(++attempts===1)throw Error('network unavailable');return originalLiveFetch(id)};
+  const retry = make(); await retry.item.switchTo('audio');
+  assert.equal(attempts, 2, 'a transient access failure is retried once'); assert.equal(retry.item.mode, 'audio');
+  retry.item.dispose(); globalThis.LightCityMembers.getLiveAudio = originalLiveFetch;
+  console.log('PASS: background handoff preserves playback and a transient live connection failure retries.');
+
   const replayViewport = new Node();
   const replayItem = mount({ viewport: replayViewport, videoId, title: 'Completed service', onState: (_mode, text) => messages.push(text), recording: { kind: 'live', session, offsetSeconds: 0, replay: true } });
   await replayItem.switchTo('audio');

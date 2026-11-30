@@ -1,7 +1,7 @@
-import {isAndroidApp,loadNativeAudio} from './native-app.mjs?v=navigation-shell-1';
+import {isAndroidApp,loadNativeAudio,clearPausedNativeAudio} from './native-app.mjs?v=navigation-shell-1';
 import {watchPlayback,recordPlaybackEvent} from './playback-health.mjs?v=1';
 import {mountAudioControls} from './audio-controls.mjs?v=controls-4';
-import { createLiveSwitch, chooseTransport, availableAudioRanges, resumeYouTube, refreshYouTubeTimeline, seekYouTubePosition, settledPosition, replayBoundaryTarget } from './media-live-core.mjs?v=replay-feedback-1';
+import { createLiveSwitch, chooseTransport, availableAudioRanges, resumeYouTube, refreshYouTubeTimeline, seekYouTubePosition, settledPosition, replayBoundaryTarget } from './media-live-core.mjs?v=live-handoff-1';
 const node = (tag, className, text) => { const value = document.createElement(tag); if (className) value.className = className; if (text) value.textContent = text; return value; };
 let hlsReady;
 function hlsAPI() {
@@ -111,7 +111,9 @@ export function mountLive({ viewport, videoId, title, recording, onState, trackY
     } catch { scheduleRecovery(); }
     finally { recovering = false; }
   }
-  async function loadAudio(signal) {
+  let preparation=null;
+  const preparationController=new AbortController();
+  async function loadAudioInternal(signal) {
     if (hls && !audioFailure && audio.getAttribute('src') && expiresAt <= Date.now() + 60000) await renewHlsAccess();
     if (!audio.getAttribute('src') || audioFailure || expiresAt <= Date.now() + 60000) {
       const generation = ++revision;
@@ -150,18 +152,43 @@ export function mountLive({ viewport, videoId, title, recording, onState, trackY
     }
     await waitUntil(() => { if (audioFailure) throw Error(audioFailure); return audio.readyState >= 1 && availableAudioRanges(audio, details).length > 0; }, signal, 30000);
   }
+  // Share preparation between the background warm-up and a user-initiated switch.
+  async function loadAudio(signal) {
+    if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+    if(!preparation){
+      const current=(async()=>{try{return await loadAudioInternal(preparationController.signal)}catch(error){
+        const code=String(error?.code||''),message=String(error?.message||'');
+        const transient=/unavailable|deadline-exceeded|network|timeout|timed out|could not load|connection interrupted/i.test(code+' '+message);
+        if(!transient||disposed||preparationController.signal.aborted)throw error;
+        await new Promise(resolve=>setTimeout(resolve,400));
+        if(disposed||preparationController.signal.aborted)throw new DOMException('Cancelled','AbortError');
+        return loadAudioInternal(preparationController.signal);
+      }})();preparation=current;current.finally(()=>{if(preparation===current)preparation=null}).catch(()=>{});
+    }
+    const current=preparation;
+    if(!signal)return current;
+    return new Promise((resolve,reject)=>{const cancel=()=>{signal.removeEventListener('abort',cancel);reject(new DOMException('Cancelled','AbortError'))};signal.addEventListener('abort',cancel,{once:true});current.then(value=>{signal.removeEventListener('abort',cancel);resolve(value)},error=>{signal.removeEventListener('abort',cancel);reject(error)});if(signal.aborted)cancel()});
+  }
   const item = { viewport, videoId, title, audio, liveSession: recording.session, liveOffset: recording.offsetSeconds, get liveReplay() { return replay; },
     updateRecording(value) { if (value?.session === recording.session && value.offsetSeconds === recording.offsetSeconds) markReplay(value.replay); },
+    prepareBackgroundAudio() { return loadAudio().catch(()=>null); },
     onAutoplayBlocked() { blocked = true; },
     get mode() { return requested === 'video' ? 'video' : core.mode; },
-    async switchTo(mode) {
+    async switchTo(mode, options) {
       if (disposed) return;
-      const ticket = Symbol(); item.request = ticket; requested = mode;
-      try { await core.switchTo(mode); } finally { if (item.request === ticket) { requested = null; onState(core.mode, message.textContent); } }
+      const ticket = Symbol(), previous = core.mode; item.request = ticket; requested = mode;
+      try {
+        await core.switchTo(mode, options);
+        // Clear only the paused native item after a successful audio-to-video handoff.
+        if (previous === 'audio' && mode === 'video' && core.mode === 'video' && item.request === ticket && !disposed) {
+          const cleared = await clearPausedNativeAudio(videoId);
+          if (cleared && !disposed && item.request === ticket && core.mode === 'video') { audio.removeAttribute('src'); expiresAt = 0; }
+        }
+      } finally { if (item.request === ticket) { requested = null; onState(core.mode, message.textContent); } }
     },
     dispose() {
       if (disposed) return;
-      disposed = true; health.dispose(); releaseControls(); revision++; core.dispose(); clearTimeout(renewalTimer); clearTimeout(retryTimer); pending.forEach(cancel => cancel()); listeners.forEach(remove => remove());
+      disposed = true; preparationController.abort(); health.dispose(); releaseControls(); revision++; core.dispose(); clearTimeout(renewalTimer); clearTimeout(retryTimer); pending.forEach(cancel => cancel()); listeners.forEach(remove => remove());
       hls?.destroy(); audio.removeAttribute('src'); audio.load(); panel.remove();
       surfaces.forEach(surface => { surface.hidden = false; }); viewport.classList.remove('lc-media-viewport', 'lc-audio-mode');
       if (frame) { releaseFrame(frame, createdFrame ? player : null); if (createdFrame) { player?.destroy(); frame.remove(); } else frame.hidden = false; }
