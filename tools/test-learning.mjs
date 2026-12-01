@@ -107,3 +107,17 @@ await learning.manage(request('admin',{action:'queue',videoId:firstSummary,teach
 await assert.rejects(learning.manage(request('admin',{action:'publishSilent',id:'quiz-'+firstSummary,version:2})),e=>e.code==='failed-precondition');
 console.log('PASS: independent quiz approval, selective AI schema, subsequent drafts and transcript reuse.');
 console.log('PASS: opt-in generation, cached transcription, allowance reservations, uncertain request hold, approval and 3h/1h timing, access inheritance, account isolation, scores and idempotent submissions.');
+
+// Review-only clip suggestions use admin access, the shared allowance, and bounded caption timings.
+data.set('churchVideoLibrary/current',{videos:[{id:a,title:'Teaching',visibility:'members'}]});
+data.set('churchVideoActivity/learning/settings/ai',{enabled:true,monthlyAllowance:5000000});
+let clipCalls=0;
+const clipAI=createLearningAI({...deps,apiKey:()=> 'test-only',recordings:async()=>[],transcode:async()=>{},send:async(_url,options)=>{clipCalls++;const body=JSON.parse(options.body);assert.equal(body.store,false);assert.equal(body.text.format.name,'lightcity_clip_suggestions');return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({clips:[{title:'A complete thought',start:2,end:22,reason:'Clear teaching point'},{title:'Invalid',start:2,end:999,reason:'Out of range'}]})}]}],usage:{input_tokens:100,output_tokens:50}})}});
+const captions=[{start:0,end:30,text:'A complete thought from the teaching.'}];
+await assert.rejects(clipAI.manage(request('member',{action:'suggestClips',videoId:a,cues:captions})),e=>e.code==='permission-denied');
+const clips=await clipAI.manage(request('admin',{action:'suggestClips',videoId:a,cues:captions}));assert.deepEqual(clips.clips,[{title:'A complete thought',start:2,end:22,reason:'Clear teaching point'}]);
+await clipAI.manage(request('admin',{action:'suggestClips',videoId:a,cues:captions}));assert.equal(clipCalls,1,'same request reuses the paid result');
+await assert.rejects(clipAI.manage(request('admin',{action:'suggestClips',videoId:a,cues:[{start:20,end:10,text:'bad'}]})),e=>e.code==='invalid-argument');
+data.set('churchVideoActivity/learning/settings/ai',{enabled:false,monthlyAllowance:5000000});
+await assert.rejects(clipAI.manage(request('admin',{action:'suggestClips',videoId:a,cues:[{start:0,end:30,text:'A different transcript.'}]})),e=>e.code==='failed-precondition');
+console.log('PASS: clip suggestions respect admin access, caption timings, caching and the AI allowance.');

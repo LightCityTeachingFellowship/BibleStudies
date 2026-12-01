@@ -34,6 +34,7 @@
       "assets/**",
       "live-handoff.mjs",
       "youtube-connection.mjs",
+      "clip-transcript.mjs",
       "project-actions.mjs",
       "release-actions.mjs"
     ],

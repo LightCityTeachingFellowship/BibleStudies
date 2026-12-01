@@ -4,6 +4,7 @@ const {contextBridge,ipcRenderer}=require('electron');
 if(process.isMainFrame){
  const subscribe=(channel,fn)=>{if(typeof fn!=='function')return()=>{};const listener=(_event,value)=>fn(value);ipcRenderer.on(channel,listener);return()=>ipcRenderer.removeListener(channel,listener);};
  contextBridge.exposeInMainWorld('LightCityDesktop',Object.freeze({
+  connectCaptions:()=>ipcRenderer.invoke('studio:caption-connect'),fetchCaptions:id=>ipcRenderer.invoke('studio:caption-fetch',id),disconnectCaptions:()=>ipcRenderer.invoke('studio:caption-disconnect'),
   version:'0.1.6',connectYouTube:()=>ipcRenderer.invoke('studio:youtube-connect'),disconnectYouTube:()=>ipcRenderer.invoke('studio:youtube-disconnect'),getLiveBroadcast:()=>ipcRenderer.invoke('studio:live-broadcast'),connect:()=>ipcRenderer.invoke('studio:connect'),
   getArchiveUpload:()=>ipcRenderer.invoke('studio:archive-status'),
   configureArchiveUpload:()=>ipcRenderer.invoke('studio:archive-configure'),

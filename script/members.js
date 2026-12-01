@@ -73,7 +73,7 @@ function renderPage() {
   field('member-tab-signin').disabled = field('member-tab-signup').disabled = busy;
   field('member-status').textContent = !api.enabled ? 'Member access is being prepared. Please check back soon.' : notice || api.error?.message || (verifiedAccess ? 'You have access to the full LightCity library.' : 'Sign in, or create an account using the code shared with the church.');
 }
-async function call(name, data = {}) { await functionsReady; return (await sdk.functions.httpsCallable(functions, name)(data)).data; }
+async function call(name, data = {}, options) { await functionsReady; return (await sdk.functions.httpsCallable(functions, name, options)(data)).data; }
 async function linkDevice() {
   if (!Array.isArray(api.library) || !deviceAuth.currentUser) return;
   await call('linkChurchDevice', { deviceToken: await deviceAuth.currentUser.getIdToken() });
@@ -166,7 +166,7 @@ async function bootstrap() {
 api.removeStudioVideo=async videoId=>{await api.ready;return call('removeChurchStudioVideo',{videoId,accountUid:api.user?.uid});};
 api.retryPublication=async videoId=>{await api.ready;return call('retryChurchStudioPublication',{videoId,accountUid:api.user?.uid});};
 api.learning=async data=>{await api.ready;return call('getChurchLearning',{...data,accountUid:api.user?.uid});};
-api.learningAI=async data=>{await api.ready;return call('manageChurchLearningAI',{...data,accountUid:api.user?.uid});};
+api.learningAI=async data=>{await api.ready;return call('manageChurchLearningAI',{...data,accountUid:api.user?.uid},data?.action==='suggestClips'?{timeout:240000}:undefined);};
 api.quizActivity=async data=>{await api.ready;return call('manageMyChurchQuiz',{...data,accountUid:api.user?.uid});};
 api.manageLearning=async data=>{await api.ready;return call('manageChurchLearning',{...data,accountUid:api.user?.uid});};
 api.quizLeaderboard=async id=>{await api.ready;return call('getChurchQuizLeaderboard',{id,accountUid:api.user?.uid});};

@@ -90,7 +90,7 @@ const studioGitHubToken=defineSecret('STUDIO_GITHUB_TOKEN');
 const learning=createLearning({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value(),legacy:JSON.parse(readFileSync(new URL('./quiz-catalog.json',import.meta.url),'utf8'))});
 const learningKey=defineSecret('LEARNING_OPENAI_API_KEY');
 const learningAI=createLearningAI({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value(),apiKey:()=>learningKey.value(),recordings:()=>audio.catalog.registered(),transcode:createLearningMedia(audio.sign)});
-export const manageChurchLearningAI=onCall({...options,secrets:[learningKey]},learningAI.manage);
+export const manageChurchLearningAI=onCall({...options,timeoutSeconds:240,memory:'512MiB',secrets:[learningKey]},learningAI.manage);
 export const prepareChurchLearning=onSchedule({schedule:'every 5 minutes',region:'us-central1',maxInstances:1,timeoutSeconds:1800,memory:'2GiB',secrets:[learningKey,r2Access,r2Secret,livePlaybackKey]},learningAI.process);
 export const getChurchLearning=onCall(options,learning.read);
 export const manageChurchLearning=onCall(options,learning.manage);
