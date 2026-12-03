@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {clipAccess,validateClipDraft,visibleClips} from './clip-core.mjs';
+const pub='abcdefghijk', member='lmnopqrstuv';
+const videos=[{id:pub,visibility:'public'},{id:member,visibility:'members'}];
+const a=validateClipDraft({videoId:pub,title:' Teaching ',start:5,end:65},{id:'a',now:10});
+const b=validateClipDraft({videoId:member,title:'Members',start:5,end:65},{id:'b',now:10});
+assert.equal(a.title,'Teaching');
+assert.throws(()=>validateClipDraft({...a,end:500}));
+assert.equal(clipAccess(b,videos),'members');
+assert.deepEqual(visibleClips([{...a,state:'published'},{...b,state:'published'},a],videos).map(x=>x.id),['a']);
+assert.deepEqual(visibleClips([{...a,state:'published'},{...b,state:'published'}],videos,true).map(x=>x.id),['a','b']);
+assert.equal(visibleClips([{...a,state:'published'}],[{id:pub,visibility:'members'}]).length,0);
+console.log('Clip validation and audience checks passed.');
