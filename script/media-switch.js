@@ -3,7 +3,7 @@ import {watchPlayback,playbackDiagnostics,recordPlaybackEvent} from './playback-
 import {mountAudioControls} from './audio-controls.mjs?v=controls-4';
 import { personal } from './video-personal.js?v=search-1';
 import { createModeSwitch } from './media-mode-core.mjs?v=background-play-1';
-import { mountLive } from './live-media.js?v=live-notification-1';
+import { mountLive } from './live-media.js?v=repeat-handoff-1';
 import { keepListening, savedListening, listeningLifecycle } from './listening-session.mjs?v=health-1';
 import {showPlayingStreamMessages} from './stream-messages.mjs?v=reply-1';
 
@@ -164,7 +164,7 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
     if (disposed) { player.pauseVideo(); return null; }
     return player;
   }
-  let preparedAudio=null,preparation=null,preparedOwner=null;
+  let preparedAudio=null,preparation=null,preparedOwner=null,nativeCleanup=Promise.resolve();
   const playbackOwner=()=>globalThis.LightCityMembers?.user?.uid||'';
   async function prepareBackgroundAudio(){
     if(disposed)return null;
@@ -214,16 +214,18 @@ export function mount({ viewport, videoId, title, onState = () => {}, audio: exi
         clearSession();
         // The Android audio item is no longer active after the handoff to video.
         // Clear only the same paused item, so another recording is never stopped.
-        void clearPausedNativeAudio(videoId).then(cleared=>{if(cleared&&!disposed&&item.mode==='video'){audio.removeAttribute('src');expiresAt=0}}).catch(()=>{});
+        nativeCleanup=clearPausedNativeAudio(videoId).then(cleared=>{if(cleared&&!disposed&&item.mode==='video'){audio.removeAttribute('src');expiresAt=0}}).catch(()=>{});
       }
     },
     loadAudio: async signal => {
+      await nativeCleanup;if(signal.aborted||disposed)return;
       if (!audio.getAttribute('src') || expiresAt <= Date.now() + 30000 || audio.error || (preparedAudio && preparedOwner!==playbackOwner())) {
-        const result = (preparedOwner===playbackOwner() && preparedAudio?.expiresAt > Date.now()+30000 ? preparedAudio : await (preparation || Promise.resolve(null)).catch(()=>null)) || await globalThis.LightCityMembers.getAudio(videoId);
-        if (signal.aborted || disposed) return;
+        const owner=playbackOwner();
+        const result = (!audio.error && preparedOwner===owner && preparedAudio?.expiresAt > Date.now()+30000 ? preparedAudio : !audio.error ? await (preparation || Promise.resolve(null)).catch(()=>null) : null) || await globalThis.LightCityMembers.getAudio(videoId);
+        if (signal.aborted || disposed || owner!==playbackOwner()) return;
         const url = new URL(result.url);
         if (url.protocol !== 'https:' || !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname) || result.videoId !== videoId || !(result.expiresAt > Date.now())) throw Error('Invalid audio link');
-        if(result.title){heading.textContent=result.title;item.title=result.title;}expiresAt = result.expiresAt; if(!await loadNativeAudio(audio,result,{videoId,title:item.title})){audio.src = url.href; audio.load();}
+        preparedAudio=result;preparedOwner=playbackOwner();if(result.title){heading.textContent=result.title;item.title=result.title;}expiresAt = result.expiresAt; if(!await loadNativeAudio(audio,result,{videoId,title:item.title})){audio.src = url.href; audio.load();}
       }
       await waitForMetadata(audio, signal);
     },

@@ -111,17 +111,20 @@ export function mountLive({ viewport, videoId, title, recording, onState, trackY
     } catch { scheduleRecovery(); }
     finally { recovering = false; }
   }
-  let preparation=null;
+  let preparation=null, nativeCleanup=Promise.resolve(), preparedLive=null, preparedOwner=null;
   const preparationController=new AbortController();
   async function loadAudioInternal(signal) {
+    await nativeCleanup;if(disposed||signal?.aborted)throw new DOMException('Cancelled','AbortError');
     if (hls && !audioFailure && audio.getAttribute('src') && expiresAt <= Date.now() + 60000) await renewHlsAccess();
     if (!audio.getAttribute('src') || audioFailure || expiresAt <= Date.now() + 60000) {
       const generation = ++revision;
-      const result = await globalThis.LightCityMembers.getLiveAudio(videoId);
+      const owner=globalThis.LightCityMembers?.user?.uid||'';
+      const result = !audioFailure&&preparedOwner===owner&&preparedLive?.expiresAt>Date.now()+60000 ? preparedLive : await globalThis.LightCityMembers.getLiveAudio(videoId);
       if (disposed || signal?.aborted || generation !== revision) throw new DOMException('Cancelled', 'AbortError');
       const url = checkedLiveLink(result, videoId, recording.session);
       markReplay(result.replay);
       if (result.offsetSeconds !== recording.offsetSeconds) throw Error('Broadcast timing changed. Refresh the page to continue.');
+      if(owner!==(globalThis.LightCityMembers?.user?.uid||''))throw new DOMException('Account changed','AbortError');preparedLive=result;preparedOwner=owner;
       if(isAndroidApp()){await loadNativeAudio(audio,result,{videoId,title,live:true});expiresAt=result.expiresAt;audioFailure=null;return;}
       const Hls = await hlsAPI().catch(error => { if (audio.canPlayType('application/vnd.apple.mpegurl')) return null; throw error; });
       if (disposed || signal?.aborted || generation !== revision) throw new DOMException('Cancelled', 'AbortError');
@@ -181,8 +184,7 @@ export function mountLive({ viewport, videoId, title, recording, onState, trackY
         await core.switchTo(mode, options);
         // Clear only the paused native item after a successful audio-to-video handoff.
         if (previous === 'audio' && mode === 'video' && core.mode === 'video' && item.request === ticket && !disposed) {
-          const cleared = await clearPausedNativeAudio(videoId);
-          if (cleared && !disposed && item.request === ticket && core.mode === 'video') { audio.removeAttribute('src'); expiresAt = 0; }
+          const cleanup=clearPausedNativeAudio(videoId).then(cleared=>{if(cleared&&!disposed){audio.removeAttribute('src');expiresAt=0}return cleared});nativeCleanup=cleanup.catch(()=>false);await nativeCleanup;
         }
       } finally { if (item.request === ticket) { requested = null; onState(core.mode, message.textContent); } }
     },
