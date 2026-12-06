@@ -681,15 +681,15 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 /* Quiet scroll reveals and tactile links, inspired by the LD Media reference. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    #view :is(.lc-v2-home .lc-v2-featured, .lc-v2-home .lc-v2-publication, .lc-archive-card, .lc-publication-card) {
+    #view :is(.lc-v2-home .lc-v2-featured, .lc-v2-home .lc-v2-explore a, .lc-v2-home .lc-v2-publication, .lc-archive-card, .lc-publication-card) {
       animation: lc-resource-reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 30%;
+      animation-range: entry 0% entry 80%;
     }
   }
 }
 @keyframes lc-resource-reveal {
-  from { opacity: .76; translate: 0 12px; }
+  from { opacity: .35; translate: 0 28px; }
   to { opacity: 1; translate: 0 0; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
