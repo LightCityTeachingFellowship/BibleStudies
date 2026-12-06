@@ -676,3 +676,27 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 .lc-hub-settings .lc-hub-setting:last-child{border-bottom:0}
 
 .lc-hub-settings .lc-history-settings>button{display:block;margin:10px 0 0;max-width:100%;text-align:left}
+
+
+/* Quiet scroll reveals and tactile links, inspired by the LD Media reference. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #view :is(.lc-v2-home .lc-v2-featured, .lc-v2-home .lc-v2-publication, .lc-archive-card, .lc-publication-card) {
+      animation: lc-resource-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+@keyframes lc-resource-reveal {
+  from { opacity: .76; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #view .lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication),
+  #view .lc-v2-quiz-list a { transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
+  #view .lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication):hover,
+  #view .lc-v2-quiz-list a:hover { transform: translateY(-3px); box-shadow: 0 8px 24px #0002; }
+  #view .lc-v2-publication-arrow { transition: transform 200ms ease; }
+  #view .lc-v2-publication:hover .lc-v2-publication-arrow { transform: translateX(4px); }
+}
