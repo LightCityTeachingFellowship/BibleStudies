@@ -628,10 +628,8 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 
 /* Hover feedback is reserved for devices with a precise pointer. */
 @media (hover: hover) and (pointer: fine) {
-  #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-v2-publication):has(a, button),
-  #view .lc-v2-quiz-list a { transition: background-color 160ms ease, border-color 160ms ease; }
-  #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-v2-publication):has(a, button):hover,
-  #view .lc-v2-quiz-list a:hover { background-color: color-mix(in srgb, var(--panel) 94%, var(--text)); border-color: color-mix(in srgb, var(--border) 75%, var(--text)); }
+  #view :is(a.lc-v2-publication, .lc-v2-quiz-list a) { transition: background-color 160ms ease, border-color 160ms ease; }
+  #view :is(a.lc-v2-publication, .lc-v2-quiz-list a):hover { background-color: color-mix(in srgb, var(--panel) 94%, var(--text)); border-color: color-mix(in srgb, var(--border) 75%, var(--text)); }
   :is(header, nav, #desktop-rail) :is(a, button):hover { background-color: #8882; border-radius: 12px; }
   #view :is(.lc-browse-actions, .lc-v2-watch-actions, .lc-hub-actions) button:not(:disabled):hover { filter: brightness(.94); }
 }
@@ -641,9 +639,8 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 
 /* Homepage cards and links respond to a mouse or trackpad. */
 @media (hover: hover) and (pointer: fine) {
-  #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-featured-copy) { transition: background-color 160ms ease, border-color 160ms ease; }
-  #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a):hover,
-  #view .lc-v2-home .lc-v2-featured:has(.lc-v2-featured-image-link:hover, .lc-v2-featured-title-link:hover, .lc-v2-featured-copy:hover) .lc-v2-featured-copy { background-color: color-mix(in srgb, var(--panel) 88%, var(--text)); }
+  #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-featured-copy, .lc-v2-continue-grid article) { transition: background-color 160ms ease, border-color 160ms ease; }
+  #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-continue-grid article):hover { background-color: color-mix(in srgb, var(--panel) 95%, var(--text)); }
   #view .lc-v2-home .lc-v2-publication:hover { border-color: color-mix(in srgb, var(--border) 65%, var(--text)); }
   #view .lc-v2-home .lc-v2-bible-links a { border-radius: 8px; }
 }
@@ -681,7 +678,7 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 /* Quiet scroll reveals and tactile links. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    #view :is(.lc-v2-home .lc-v2-featured, .lc-v2-home .lc-v2-explore a, .lc-v2-home .lc-v2-publication, .lc-archive-card, .lc-publication-card, .lc-v2-continue h2, .lc-v2-continue-grid article, .lc-browse-card, .lc-hub-resource, .lc-v2-quiz-list a,.videos-header-btns) {
+    #view :is(.lc-v2-home .lc-v2-featured, .lc-v2-home .lc-v2-explore a, .lc-v2-home .lc-v2-publication, .lc-archive-card, .lc-publication-card, .lc-home-section-heading, .lc-v2-bible-links, .lc-v2-continue-grid article,.lc-v2-continue-library, .lc-browse-card, .lc-hub-resource, .lc-v2-quiz-list a,.videos-header-btns) {
       animation: lc-resource-reveal linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 80%;
@@ -689,7 +686,7 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   }
 }
 @keyframes lc-resource-reveal {
-  from { opacity: .35; translate: 0 28px; }
+  from { opacity: .15; translate: 0 70px; }
   to { opacity: 1; translate: 0 0; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -711,4 +708,10 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 @media (hover:none), (pointer:coarse) {
   :is(#view, header, nav, #desktop-rail, #settings, #account-dialog) :is(a,button,summary,[role=button]):not(:disabled):active { filter:brightness(.82); outline:2px solid var(--accent); outline-offset:-2px; }
   #view :is(.lc-v2-featured-image-link, .lc-browse-viewport, .lc-related-image):active img { filter:brightness(.8); }
+}
+
+/* Highlight interactive controls, not the surrounding informational cards. */
+@media (hover:hover) and (pointer:fine) {
+  #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button:not(:disabled), summary):hover { filter:brightness(1.15); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 65%, transparent); }
+  #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(a:not(.lc-related-image)):hover { text-decoration:underline; text-underline-offset:3px; }
 }

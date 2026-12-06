@@ -7,7 +7,7 @@ export async function collectContinue({study,personal,catalogue,videos,isCurrent
  return history.sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,4);
 }
 export function createContinueView({document,api,services}){
- const section=document.createElement('section'),heading=document.createElement('h2'),grid=document.createElement('div');heading.textContent='Continue…';grid.className='lc-v2-continue-grid';section.className='lc-v2-continue';section.hidden=true;const library=document.createElement('a');library.className='lc-v2-continue-library';library.href='/v2/library/';library.textContent='Open my study library →';section.append(heading,grid,library);let disposed=false,revision=0,personal,unsubscribe,scheduled=null,idle=false;
+ const section=document.createElement('section'),heading=document.createElement('h2'),grid=document.createElement('div');heading.className='lc-home-section-heading';heading.textContent='Continue…';grid.className='lc-v2-continue-grid';section.className='lc-v2-continue';section.hidden=true;const library=document.createElement('a');library.className='lc-v2-continue-library';library.href='/v2/library/';library.textContent='Open my study library →';section.append(heading,grid,library);let disposed=false,revision=0,personal,unsubscribe,scheduled=null,idle=false;
  async function refresh(){const ticket=++revision;try{
   const [study,module]=await Promise.all([services.getStudy(),import('/script/video-personal.js?v=search-1')]);personal=module.personal;await personal.ready;
   const state=services.session.state,videos=state.status==='member'?state.library:api.publicLibrary||[];
