@@ -721,3 +721,14 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 
 /* Image controls use their thumbnail animation for pointer feedback. */
 #view :is(.lc-browse-viewport, .lc-related-image):is(:hover, :active):not(:focus-visible) { outline:none; box-shadow:none; }
+
+/* Text links share a subtle colour response across home, browsing and search. */
+@media (hover:hover) and (pointer:fine) {
+  :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title) { transition:color 200ms ease; }
+  :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title):hover { color:color-mix(in srgb, var(--text) 78%, var(--accent)); text-decoration:none; }
+  #view .lc-v2-publication strong { transition:color 200ms ease; }
+  #view .lc-v2-publication:hover strong { color:color-mix(in srgb, var(--text) 78%, var(--accent)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title), #view .lc-v2-publication strong { transition:none; }
+}
