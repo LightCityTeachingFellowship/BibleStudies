@@ -706,7 +706,7 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   #view :is(.lc-v2-featured-image-link, .lc-browse-viewport, .lc-related-image):hover img { transform:scale(1.08); filter:brightness(.86); }
 }
 @media (hover:none), (pointer:coarse) {
-  :is(#view, header, nav, #desktop-rail, #settings, #account-dialog) :is(a,button,summary,[role=button]):not(:disabled):active { filter:brightness(.82); outline:2px solid var(--accent); outline-offset:-2px; }
+  :is(#view, header, nav, #desktop-rail, #settings, #account-dialog) :is(a,button,summary,[role=button]):not(:disabled):active { box-shadow:inset 0 0 0 100vmax #8883; }
   #view :is(.lc-v2-featured-image-link, .lc-browse-viewport, .lc-related-image):active img { filter:brightness(.8); }
 }
 
@@ -731,4 +731,17 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 }
 @media (prefers-reduced-motion:reduce) {
   :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title), #view .lc-v2-publication strong { transition:none; }
+}
+
+/* Accent buttons stay gold when hovered, with a gentle reference-inspired lift. */
+@media (hover:hover) and (pointer:fine) {
+  #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button[aria-pressed=true]:not(:disabled):not(.lc-browse-viewport), button.lc-primary:not(:disabled):not(.lc-browse-viewport), a.lc-publication-read):hover,
+  #view :is(.lc-v2-watch-actions, .lc-v2-category-tabs, .lc-hub-tabs, .lc-hub-filters) button[aria-pressed=true]:hover,
+  #view :is(.lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover {
+    background-color:color-mix(in srgb, var(--accent) 88%, white);
+    border-color:var(--accent); color:#171717; filter:none;
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #view :is(.lc-browse-actions button[aria-pressed=true], .lc-v2-watch-actions button[aria-pressed=true], .lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover { transform:scale(1.02); box-shadow:0 8px 18px #ffbd0033; }
 }
