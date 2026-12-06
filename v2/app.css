@@ -693,7 +693,7 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   #view .lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication, .lc-v2-continue-grid article),
   #view .lc-v2-quiz-list a { transition: transform 500ms ease, background-color 500ms ease, border-color 500ms ease, box-shadow 500ms ease; }
   #view .lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication, .lc-v2-continue-grid article):hover,
-  #view .lc-v2-quiz-list a:hover { transform: translateY(-3px); box-shadow: 0 8px 24px #0002; }
+  #view .lc-v2-quiz-list a:hover { transform: translateY(-2px); }
   #view .lc-v2-publication-arrow { transition: transform 500ms ease; }
   #view .lc-v2-publication:hover .lc-v2-publication-arrow { transform: translateX(4px); }
 }
@@ -719,6 +719,19 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   @media (prefers-reduced-motion:no-preference) { #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button:not(:disabled):not(.lc-browse-viewport), summary):hover { transform:translateY(-2px); } }
 }
 
+/* Accent buttons stay gold when hovered, with a gentle reference-inspired lift. */
+@media (hover:hover) and (pointer:fine) {
+  #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button[aria-pressed=true]:not(:disabled):not(.lc-browse-viewport), button.lc-primary:not(:disabled):not(.lc-browse-viewport), a.lc-publication-read):hover,
+  #view :is(.lc-v2-watch-actions, .lc-v2-category-tabs, .lc-hub-tabs, .lc-hub-filters) button[aria-pressed=true]:hover,
+  #view :is(.lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover {
+    background-color:color-mix(in srgb, var(--accent) 95%, white);
+    border-color:var(--accent); color:#171717; filter:none;
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #view :is(.lc-browse-actions button[aria-pressed=true], .lc-v2-watch-actions button[aria-pressed=true], .lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover { transform:scale(1.02); }
+}
+
 /* Image controls use their thumbnail animation for pointer feedback. */
 #view :is(.lc-browse-viewport, .lc-related-image):is(:hover, :active):not(:focus-visible) { outline:none; box-shadow:none; }
 
@@ -727,21 +740,8 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title) { transition:color 200ms ease; }
   :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title):hover { color:color-mix(in srgb, var(--text) 78%, var(--accent)); text-decoration:none; }
   #view .lc-v2-publication strong { transition:color 200ms ease; }
-  #view .lc-v2-publication:hover strong { color:color-mix(in srgb, var(--text) 78%, var(--accent)); }
+  #view .lc-v2-publication:hover strong { color:color-mix(in srgb, var(--text) 58%, var(--accent)); }
 }
 @media (prefers-reduced-motion:reduce) {
   :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title), #view .lc-v2-publication strong { transition:none; }
-}
-
-/* Accent buttons stay gold when hovered, with a gentle reference-inspired lift. */
-@media (hover:hover) and (pointer:fine) {
-  #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button[aria-pressed=true]:not(:disabled):not(.lc-browse-viewport), button.lc-primary:not(:disabled):not(.lc-browse-viewport), a.lc-publication-read):hover,
-  #view :is(.lc-v2-watch-actions, .lc-v2-category-tabs, .lc-hub-tabs, .lc-hub-filters) button[aria-pressed=true]:hover,
-  #view :is(.lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover {
-    background-color:color-mix(in srgb, var(--accent) 88%, white);
-    border-color:var(--accent); color:#171717; filter:none;
-  }
-}
-@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  #view :is(.lc-browse-actions button[aria-pressed=true], .lc-v2-watch-actions button[aria-pressed=true], .lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover { transform:scale(1.02); box-shadow:0 8px 18px #ffbd0033; }
 }
