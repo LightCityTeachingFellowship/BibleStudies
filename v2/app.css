@@ -629,7 +629,7 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 /* Hover feedback is reserved for devices with a precise pointer. */
 @media (hover: hover) and (pointer: fine) {
   #view :is(a.lc-v2-publication, .lc-v2-quiz-list a) { transition: background-color 160ms ease, border-color 160ms ease; }
-  #view :is(a.lc-v2-publication, .lc-v2-quiz-list a):hover { background-color: color-mix(in srgb, var(--panel) 94%, var(--text)); border-color: color-mix(in srgb, var(--border) 75%, var(--text)); }
+  #view :is(a.lc-v2-publication, .lc-v2-quiz-list a):hover { border-color: color-mix(in srgb, var(--border) 98%, var(--text)); }
   :is(header, nav, #desktop-rail) :is(a, button):hover { background-color: #8882; border-radius: 12px; }
   #view :is(.lc-browse-actions, .lc-v2-watch-actions, .lc-hub-actions) button:not(:disabled):hover { filter: brightness(.94); }
 }
@@ -640,8 +640,10 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 /* Homepage cards and links respond to a mouse or trackpad. */
 @media (hover: hover) and (pointer: fine) {
   #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-featured-copy, .lc-v2-continue-grid article) { transition: background-color 160ms ease, border-color 160ms ease; }
-  #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-continue-grid article):hover { background-color: color-mix(in srgb, var(--panel) 95%, var(--text)); }
-  #view .lc-v2-home .lc-v2-publication:hover { border-color: color-mix(in srgb, var(--border) 65%, var(--text)); }
+  /* Shared background colour for home, publication and quiz cards. */
+  #view :is(a.lc-v2-publication, .lc-v2-quiz-list a):hover,
+  #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-continue-grid article):hover { background-color: color-mix(in srgb, var(--panel) 98%, var(--text)); }
+  #view .lc-v2-home .lc-v2-publication:hover { border-color: color-mix(in srgb, var(--border) 98%, var(--text)); }
   #view .lc-v2-home .lc-v2-bible-links a { border-radius: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { #view .lc-v2-home :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-featured-copy) { transition: none; } }
@@ -678,7 +680,7 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 /* Quiet scroll reveals and tactile links. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    #view :is(.lc-v2-home .lc-v2-featured, .lc-v2-home .lc-v2-explore a, .lc-v2-home .lc-v2-publication, .lc-archive-card, .lc-publication-card, .lc-home-section-heading, .lc-v2-bible-links, .lc-v2-continue-grid article,.lc-v2-continue-library, .lc-browse-card, .lc-hub-resource, .lc-v2-quiz-list a,.videos-header-btns) {
+    #view :is(.lc-v2-home .lc-v2-featured, .lc-v2-home .lc-v2-explore a, .lc-v2-home .lc-v2-publication, .lc-archive-card, .lc-publication-card, .lc-home-section-heading, .lc-v2-bible-links, .lc-v2-continue-grid article,.lc-v2-continue-library, .lc-browse-card, .lc-v2-library .lc-hub-grid > .lc-hub-resource, .lc-v2-library .lc-hub-grid > .lc-hub-quiz-card, .lc-v2-library .lc-hub-playlist-grid > .lc-hub-playlist-card, .lc-v2-quiz-list a,.videos-header-btns) {
       animation: lc-resource-reveal linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 80%;
@@ -686,16 +688,12 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   }
 }
 @keyframes lc-resource-reveal {
-  from { opacity: .15; translate: 0 70px; }
+  from { opacity: .15; translate: 0 50px; }
   to { opacity: 1; translate: 0 0; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  #view .lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication, .lc-v2-continue-grid article),
-  #view .lc-v2-quiz-list a { transition: transform 500ms ease, background-color 500ms ease, border-color 500ms ease, box-shadow 500ms ease; }
-  #view .lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication, .lc-v2-continue-grid article):hover,
-  #view .lc-v2-quiz-list a:hover { transform: translateY(-2px); }
-  #view .lc-v2-publication-arrow { transition: transform 500ms ease; }
-  #view .lc-v2-publication:hover .lc-v2-publication-arrow { transform: translateX(4px); }
+  #view .lc-v2-publication-arrow { transition: transform 300ms ease; }
+  /* #view .lc-v2-publication:hover .lc-v2-publication-arrow { transform: translateX(4px); } */
 }
 
 
@@ -716,7 +714,6 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   #view .lc-browse-actions button[aria-pressed="true"]:hover { background-color:color-mix(in srgb, var(--accent) 85%, white); color:#111; }
   #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) a:not(.lc-related-image):hover { color:color-mix(in srgb, var(--text) 78%, var(--accent)); text-decoration:none; }
   #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button:not(:disabled):not(.lc-browse-viewport), summary, a) { transition:background-color 200ms ease, color 200ms ease, filter 200ms ease, transform 200ms ease; }
-  @media (prefers-reduced-motion:no-preference) { #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button:not(:disabled):not(.lc-browse-viewport), summary):hover { transform:translateY(-2px); } }
 }
 
 /* Accent buttons stay gold when hovered, with a gentle reference-inspired lift. */
@@ -724,12 +721,19 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
   #view :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button[aria-pressed=true]:not(:disabled):not(.lc-browse-viewport), button.lc-primary:not(:disabled):not(.lc-browse-viewport), a.lc-publication-read):hover,
   #view :is(.lc-v2-watch-actions, .lc-v2-category-tabs, .lc-hub-tabs, .lc-hub-filters) button[aria-pressed=true]:hover,
   #view :is(.lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover {
-    background-color:color-mix(in srgb, var(--accent) 88%, white);
+    background-color:color-mix(in srgb, var(--accent) 80%, white);
     border-color:var(--accent); color:#171717; filter:none;
   }
 }
+
+/* Shared card and button hover animation: edit the timing and scale here. */
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  #view :is(.lc-browse-actions button[aria-pressed=true], .lc-v2-watch-actions button[aria-pressed=true], .lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more):hover { transform:scale(1.02); }
+  #view :is(.lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication, .lc-v2-continue-grid article), .lc-v2-quiz-list a, :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button:not(:disabled):not(.lc-browse-viewport), summary), .lc-v2-watch-actions button[aria-pressed=true], .lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more, .lc-v2-library .lc-hub-button, .lc-v2-library .lc-hub-tabs button, .lc-v2-library .lc-hub-filters button, .lc-v2-library .lc-hub-playlist-card) {
+    transition:transform 300ms ease, background-color 300ms ease, border-color 300ms ease, color 300ms ease, filter 300ms ease;
+  }
+  #view :is(.lc-v2-home :is(.lc-v2-explore a, .lc-v2-bible-links a, .lc-v2-publication, .lc-v2-continue-grid article), .lc-v2-quiz-list a, :is(.lc-browse-card, .lc-archive-card, .lc-hub-resource, .lc-publication-card) :is(button:not(:disabled):not(.lc-browse-viewport), summary), .lc-v2-watch-actions button[aria-pressed=true], .lc-v2-featured-copy button, .lc-publication-read, .lc-publication-more, .lc-v2-library .lc-hub-button, .lc-v2-library .lc-hub-tabs button, .lc-v2-library .lc-hub-filters button, .lc-v2-library .lc-hub-playlist-card):hover {
+    transform:scale(1.02);
+  }
 }
 
 /* Image controls use their thumbnail animation for pointer feedback. */
@@ -739,9 +743,33 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 @media (hover:hover) and (pointer:fine) {
   :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title) { transition:color 200ms ease; }
   :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title):hover { color:color-mix(in srgb, var(--text) 85%, var(--accent)); text-decoration:none; }
-  :is(#view) :is(.lc-v2-featured-title-row, .lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links) { transition:color 200ms ease; }
-  :is(#view) :is(.lc-v2-featured-title-row, .lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links):hover { color:color-mix(in srgb, var(--text) 85%, var(--accent)); }
+  :is(#view) :is(.lc-v2-publication strong, .lc-v2-explore a>span, .lc-v2-bible-links) { transition:color 200ms ease; }
+  :is(#view) :is(.lc-v2-publication, .lc-v2-explore a, .lc-v2-bible-links):hover { color:color-mix(in srgb, var(--text) 85%, var(--accent)); }
 }
 @media (prefers-reduced-motion:reduce) {
   :is(#view, #search-dialog) :is(.lc-v2-featured-title-link, .lc-v2-continue-title, .lc-v2-continue-library, .lc-browse-title-row h2 a, .lc-related-title, .lc-publication-card h2 a, .lc-publication-side-entry a, .lc-category-group li a, .lc-hub-title-line>a, .lc-hub-quiz-title, .lc-hub-quiz-resume, .lc-search-result-title), #view .lc-v2-publication strong { transition:none; }
+}
+/* Shared easing for all interface transitions; durations stay as configured. */
+*, *::before, *::after { transition-timing-function: cubic-bezier(.4, 0, .2, 1) !important; }
+
+
+/* Category links change text colour without a hover background. */
+@media (hover:hover) and (pointer:fine) {
+  #view .lc-publication-page .lc-publication-card .lc-publication-card-categories button:hover {
+    background:transparent; color:color-mix(in srgb, #a982ff 85%, var(--accent)); filter:none; transform:none;
+  }
+  #view .lc-publication-page .lc-publication-categories button:hover {
+    background:transparent; color:color-mix(in srgb, var(--text) 85%, var(--accent)); filter:none; transform:none;
+  }
+}
+
+
+/* Library covers and controls use the same interactive feedback. */
+@media (hover:hover) and (pointer:fine) {
+  #view .lc-v2-library :is(.lc-hub-button, .lc-hub-tabs button, .lc-hub-filters button):not([aria-pressed=true]):hover { background-color:color-mix(in srgb, var(--panel) 90%, var(--text)); }
+  #view .lc-v2-library .lc-hub-playlist-card:hover { background-color:color-mix(in srgb, var(--panel) 98%, var(--text)); }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #view .lc-v2-library .lc-hub-cover img { transition:transform 600ms ease, filter 400ms ease; }
+  #view .lc-v2-library .lc-hub-cover:hover img { transform:scale(1.08); filter:brightness(.86); }
 }
