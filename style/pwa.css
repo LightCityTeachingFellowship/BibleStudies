@@ -289,3 +289,8 @@ body.app-home .home-bottom-nav {grid-template-columns:repeat(5,minmax(0,1fr));}
 .app-home #app-home-main>[data-study-continue]{grid-column:1 / -1;width:100%;min-width:0;max-width:none}
 [data-study-continue-list]{width:100%;min-width:0;max-width:none}
 @media(min-width:900px){[data-study-continue] [data-study-continue-list]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Share v2 theme colours with account and device surfaces. */
+:root[data-theme] .lc-device-prompts { --device-surface:var(--panel); --device-text:var(--text); --device-border:var(--border); --device-accent:var(--accent); }
+:root[data-theme] .lc-member-page { --member-surface:var(--panel); --member-text:var(--text); --member-border:var(--border); --member-input-border:var(--border); }

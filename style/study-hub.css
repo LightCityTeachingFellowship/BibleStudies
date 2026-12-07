@@ -1,6 +1,9 @@
 /* Shared personal account controls and library. Colors follow LightCity's gold theme. */
 .lc-hub-dialog,.lc-study-hub,.lc-hub-header-tools{--hub-panel:#fff;--hub-soft:#ededeb;--hub-text:#282828;--hub-muted:#647083;--hub-border:#d1d9e0;--hub-gold:#ffc107;color:var(--hub-text);font-family:inherit}
 .darkmode .lc-hub-dialog,.darkmode .lc-study-hub,.darkmode .lc-hub-header-tools{--hub-panel:#1f1f1f;--hub-soft:#292929;--hub-text:#eee;--hub-muted:#b0b6c2;--hub-border:#383838}
+/* In the v2 app, use the shared root theme in both light and dark modes. */
+:root[data-theme] :is(.lc-hub-dialog,.lc-study-hub,.lc-hub-header-tools){--hub-panel:var(--panel);--hub-soft:color-mix(in srgb,var(--bg) 94%,var(--text));--hub-text:var(--text);--hub-muted:var(--muted);--hub-border:var(--border);--hub-gold:var(--accent)}
+:root[data-theme] .lc-hub-dialog{background-color:var(--bg);background-image:linear-gradient(var(--panel),var(--panel))}
 .lc-hub-header-tools{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:12px}
 .lc-hub-button{font:inherit;color:inherit;border:1px solid var(--hub-border);border-radius:999px;padding:10px 16px;background:transparent;cursor:pointer;line-height:1.3;display:inline-flex;align-items:center;justify-content:center;text-align:left;text-decoration:none!important;transition:background .18s ease,color .18s ease,transform .18s ease}
 .lc-hub-button:hover{background:var(--hub-soft)}
