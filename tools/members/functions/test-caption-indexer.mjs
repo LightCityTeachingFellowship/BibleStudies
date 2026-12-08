@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createCaptionIndexer} from './caption-indexer.mjs';
+const channelId='UC'+'x'.repeat(22),first='abcdefghijk',second='123456789ab',third='ABCDEFGHIJK',state=new Map(),saved=[],checked=[];
+const db={doc(path){return {path,async get(){return {exists:true,data:()=>({videos:[{id:first,visibility:'public'},{id:second,visibility:'members'},{id:third,visibility:'public'}]})}},async set(value){state.set(path,value)}}},async getAll(...refs){return refs.map(ref=>({exists:state.has(ref.path),data:()=>state.get(ref.path)}))}};
+const response=(data,status=200)=>new Response(typeof data==='string'?data:JSON.stringify(data),{status,headers:{'Content-Type':typeof data==='string'?'text/vtt':'application/json'}});
+const send=async(url)=>{url=new URL(url);if(url.hostname==='oauth2.googleapis.com')return response({access_token:'token'});if(url.pathname.endsWith('/videos')){let id=url.searchParams.get('id');checked.push(id);return response({items:[{id,snippet:{channelId}}]})}if(url.pathname.endsWith('/captions'))return response({items:[{id:'track',snippet:{language:'en',trackKind:'ASR'}}]});return response('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nGod is good.\n')};
+const config={db,save:async v=>saved.push(v),credentials:()=>JSON.stringify({clientId:'client',clientSecret:'secret',refreshToken:'refresh',channelId}),send,now:()=>1000,limit:2};
+assert.deepEqual(await createCaptionIndexer(config).run(),{checked:2,indexed:2});assert.deepEqual(checked,[first,second]);assert.equal(saved[0].cues[0].start,1);
+checked.length=0;assert.deepEqual(await createCaptionIndexer(config).run(),{checked:1,indexed:1});assert.deepEqual(checked,[third]);
+const before=state.size;await assert.rejects(createCaptionIndexer({...config,now:()=>4e9,send:async()=>response({},403)}).run(),/unavailable/);assert.equal(state.size,before);
+console.log('Caption indexing, batching and retry checks passed');

@@ -179,6 +179,8 @@ async function bootstrap() {
 api.removeStudioVideo=async videoId=>{await api.ready;return call('removeChurchStudioVideo',{videoId,accountUid:api.user?.uid});};
 api.retryPublication=async videoId=>{await api.ready;return call('retryChurchStudioPublication',{videoId,accountUid:api.user?.uid});};
 api.learning=async data=>{await api.ready;return call('getChurchLearning',{...data,accountUid:api.user?.uid});};
+api.getVideoCaptions=async videoId=>{await api.ready;return call('getVideoCaptions',{videoId});};
+api.manageVideoCaptions=async data=>{await api.ready;return call('manageVideoCaptions',{...data,accountUid:api.user?.uid});};
 api.learningAI=async data=>{await api.ready;return call('manageChurchLearningAI',{...data,accountUid:api.user?.uid},data?.action==='suggestClips'?{timeout:240000}:undefined);};
 api.quizActivity=async data=>{await api.ready;return call('manageMyChurchQuiz',{...data,accountUid:api.user?.uid});};
 api.manageLearning=async data=>{await api.ready;return call('manageChurchLearning',{...data,accountUid:api.user?.uid});};
