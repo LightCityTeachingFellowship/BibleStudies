@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {searchTranscript} from '../v2/src/transcript-search.mjs';
+const cues=[{start:4,text:'For God so loved'},{start:7,text:'the world that he gave'},{start:42,text:'We should love our neighbour'},{start:62,text:'For God so loved the world'}];
+assert.deepEqual(searchTranscript(cues,'God so loved the world').map(x=>x.start),[4,62]);
+assert.equal(searchTranscript(cues,'God so loved world').length,2);
+assert.equal(searchTranscript(cues,'').length,0);
+assert.equal(searchTranscript(cues,'wholly unrelated term').length,0);
+const many=Array.from({length:150},(_,i)=>({start:i*30,text:'A repeated phrase'}));
+assert.equal(searchTranscript(many,'repeated phrase').length,150);
+const timed=[{start:2140,end:2148,text:'At thirty five forty'},{start:2821,end:2830,text:'Minute forty seven'},{start:2855,end:2862,text:'Still in minute forty seven'},{start:2880,end:2888,text:'Minute forty eight'}];
+assert.deepEqual(searchTranscript(timed,'47').map(x=>x.start),[2821,2855]);
+assert.deepEqual(searchTranscript(timed,'35:40').map(x=>x.start),[2140]);
+assert.deepEqual(searchTranscript(timed,'0:35:40').map(x=>x.start),[2140]);
+assert.deepEqual(searchTranscript(timed,'35:99'),[]);
+const fragments=Array.from({length:8},(_,i)=>({start:1260+i*3,end:1263+i*3,text:`part${i}`}));
+assert.deepEqual(searchTranscript(fragments,'21').map(x=>x.text),['part0 part1 part2 part3','part4 part5 part6 part7']);
+assert.deepEqual(searchTranscript(fragments,'21:03').map(x=>x.text),['part1 part2 part3 part4']);
+assert.equal(searchTranscript(fragments,'21:03')[0].start,1263);
+const rolling=[{start:1260,end:1264,text:'fear, but of power and of love'},{start:1263,end:1267,text:'of power and of love and of a sound'},{start:1266,end:1270,text:'and of a sound mind.'}];
+assert.equal(searchTranscript(rolling,'21')[0].text,'fear, but of power and of love and of a sound mind.');
+assert.equal(searchTranscript(rolling,'power love')[0].text,'fear, but of power and of love and of a sound mind.');
+console.log('Transcript search checks passed');
+

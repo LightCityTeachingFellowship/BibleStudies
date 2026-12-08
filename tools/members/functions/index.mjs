@@ -1,3 +1,5 @@
+import {createCaptionIndexer} from './caption-indexer.mjs';
+import {createCaptionSearch} from './caption-search.mjs';
 import {createNotificationCenter} from './notification-center.mjs';
 import {createAudioArchive} from './audio-archive.mjs';
 import {createLearning} from './learning.mjs';
@@ -87,6 +89,13 @@ export const updateMyNotificationInbox=onCall(options,personalHub.updateNotifica
 
 const adminEmails = defineString('CHURCH_ADMIN_EMAILS', { default: 'lightcityteachingfellowship@gmail.com' });
 const studioGitHubToken=defineSecret('STUDIO_GITHUB_TOKEN');
+const captionSearch=createCaptionSearch({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value()});
+export const manageVideoCaptions=onCall(options,captionSearch.manage);
+export const getVideoCaptions=onCall(options,captionSearch.read);
+const captionCredentials=defineSecret('YOUTUBE_CAPTIONS_CONNECTION');
+const secondCaptionCredentials=defineSecret('YOUTUBE_CAPTIONS_CONNECTION_2');
+const captionIndexer=createCaptionIndexer({db:getFirestore(),save:captionSearch.save,credentials:()=>JSON.stringify([JSON.parse(captionCredentials.value()),JSON.parse(secondCaptionCredentials.value())])});
+export const indexVideoCaptions=onSchedule({schedule:'every 24 hours',region:'us-central1',maxInstances:1,timeoutSeconds:900,secrets:[captionCredentials,secondCaptionCredentials]},async()=>{await captionIndexer.run();});
 const learning=createLearning({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value(),legacy:JSON.parse(readFileSync(new URL('./quiz-catalog.json',import.meta.url),'utf8'))});
 const learningKey=defineSecret('LEARNING_OPENAI_API_KEY');
 const learningAI=createLearningAI({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value(),apiKey:()=>learningKey.value(),recordings:()=>audio.catalog.registered(),transcode:createLearningMedia(audio.sign)});
