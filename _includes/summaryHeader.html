@@ -49,7 +49,7 @@
                                         {% if post.categories contains sumcaty %}
                                         <div class="mobile-headerLinks transition">
                                             <a class="linkTitle transition ArtSumCatName active" href="{% if site.baseurl == "" %}{{post.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{post.url}}{% endif %}">
-                                                {{category}}
+                                                {{ category | replace: '-', ' ' | escape }}
                                             </a>
                                         </div>
                                         {% unless forloop.last %}{% endunless %}
@@ -128,7 +128,7 @@
                                     {% if post.categories contains sumcaty %}
                                     <div class="header-links-li transition">
                                         <a class="iconLink transition ArtSumCatName active" href="{% if site.baseurl == "" %}{{post.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{post.url}}{% endif %}">
-                                            {{category}}
+                                            {{ category | replace: '-', ' ' | escape }}
                                         </a>
                                     </div>
                                     {% unless forloop.last %}{% endunless %}

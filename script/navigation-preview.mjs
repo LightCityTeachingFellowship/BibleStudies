@@ -285,7 +285,7 @@ if (typeof document !== 'undefined') {
             attachMemberSync(frame, key, doc);
             if (isWatch(key)) {
               const style = doc.createElement('style');
-              style.textContent = 'body.lc-preview-shell-mini>*{visibility:hidden!important}body.lc-preview-shell-mini .watch-main,body.lc-preview-shell-mini #watch-player{visibility:visible!important}body.lc-preview-shell-mini .watch-main>*:not(#watch-player){visibility:hidden!important}body.lc-preview-shell-mini #watch-player{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;border-radius:12px!important;overflow:hidden!important}body.lc-preview-shell-mini #watch-player iframe{height:100%!important;max-height:none!important}';
+              style.textContent = 'body.lc-preview-shell-mini>*{visibility:hidden!important}body.lc-preview-shell-mini .watch-main,body.lc-preview-shell-mini #watch-player{visibility:visible!important}body.lc-preview-shell-mini .watch-main>*:not(#watch-player){visibility:hidden!important}body.lc-preview-shell-mini #watch-player{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;border-radius:var(--lc-card-border-radius)!important;overflow:hidden!important}body.lc-preview-shell-mini #watch-player iframe{height:100%!important;max-height:none!important}';
               doc.head.append(style);
               const player = doc.getElementById('watch-player');
               const updatePlayback = () => {

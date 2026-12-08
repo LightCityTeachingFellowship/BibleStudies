@@ -682,7 +682,7 @@ button{
     margin:0 15px;
   }
 #nextPrevButton{ 
-    border-radius:10px;
+    border-radius:var(--lc-card-border-radius);
     /* padding:0 10px; */
     /* color:aliceblue; */
     cursor:pointer;

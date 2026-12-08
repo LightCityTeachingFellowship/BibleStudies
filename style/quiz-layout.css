@@ -3,7 +3,7 @@
 #cat-headerbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 24px;min-height:76px;font-size:18px}
 #cat-headerbar .churchLOGO{display:block;flex:0 1 190px}#cat-headerbar .churchLOGO img{display:block;width:100%;height:auto;max-height:54px;object-fit:contain;padding:0}
 #cat-headerbar .headerUL{display:block;flex:1}#cat-headerbar .header-links{justify-content:center;align-items:center;flex-wrap:wrap;gap:16px}#cat-headerbar .header-links a{padding:8px}
-#catSettings,#settings,.corAnswers-BoardHeader #settings{display:grid;place-items:center;flex:none;width:44px;height:44px;max-width:44px;max-height:44px;padding:7px;border:none;border-radius:10px;background:transparent!important;cursor:pointer}
+#catSettings,#settings,.corAnswers-BoardHeader #settings{display:grid;place-items:center;flex:none;width:44px;height:44px;max-width:44px;max-height:44px;padding:7px;border:none;border-radius:var(--lc-card-border-radius);background:transparent!important;cursor:pointer}
 #catSettings img,#settings>img,.corAnswers-BoardHeader #settings>img{width:30px;height:30px;max-width:30px;max-height:30px;object-fit:contain}
 .choosecat-grid{display:flex;flex-direction:column;height:auto;min-height:100svh}.choosecat-grid-inner{display:grid;flex:1;place-content:center;place-self:stretch;padding:36px 24px}.choosecat-grid-inner>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(20px,4vw,64px);width:100%}
 .quiz-category-choice{display:flex;align-items:center;justify-content:center;flex:none;width:clamp(200px,25vw,380px);aspect-ratio:1;border-radius:50%;padding:24px;text-align:center;font-size:clamp(25px,3vw,46px);font-weight:700;background:var(--btn-bg-color-light);color:var(--text-color-dark);border:2px solid transparent;text-decoration:none}
@@ -11,7 +11,7 @@
 #cat-bibleQuiz-inner{padding:24px;max-width:1400px;margin:auto}.cat-grid{gap:20px}.cat-grid>a{padding:24px;min-height:90px;display:grid;place-items:center;font-size:clamp(22px,3vw,36px);overflow-wrap:anywhere}
 #QandA-section{display:block;min-height:100svh}#opacityBG{display:flex;flex-direction:column;min-height:100svh;perspective:none;gap:16px;padding:16px clamp(12px,3vw,44px) 24px}
 #headerbar.QandA-header{display:grid;grid-template-columns:minmax(110px,1fr) 44px minmax(160px,280px);grid-template-rows:auto;grid-template-areas:none;gap:16px;align-items:center;padding:0;min-height:48px;overflow:visible}
-#headerbar.QandA-header>*{grid-area:auto}a.quizCatLink{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-height:44px;padding:8px 16px;border:1px solid var(--btn-nextprev-border);border-radius:10px;color:var(--text-color-light);font-size:18px!important;background:transparent}
+#headerbar.QandA-header>*{grid-area:auto}a.quizCatLink{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-height:44px;padding:8px 16px;border:1px solid var(--btn-nextprev-border);border-radius:var(--lc-card-border-radius);color:var(--text-color-light);font-size:18px!important;background:transparent}
 #nextPrevButton{min-width:0;height:44px;display:flex;align-items:center;justify-content:space-around;gap:8px;font-size:20px!important}#nextPrevButton>div{flex:1;text-align:center;cursor:pointer}
 #CountHint{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:0;padding:0}#questioncount{font-size:clamp(18px,2vw,26px)!important}#questionhint{width:44px;height:44px;font-size:18px!important;cursor:pointer}#questionhint img{max-height:44px;max-width:44px}
 .QandAbody-section{display:grid;align-items:center;flex:1;width:100%;min-width:0;place-self:stretch}.QandA-Board{width:100%;min-width:0;place-content:center}.QandA-Board>ol{margin:0;padding:0}.QandA-Board>ol>li:not([question]){visibility:hidden}
@@ -49,7 +49,7 @@ body :is(#quizResult-section,#CorrectedAnswers-section,#cat-bibleQuiz-inner) :is
 #opacityBG #quizCatName{font-size:14px!important;line-height:1.25;max-width:65%}
 #opacityBG #subCat:empty{display:none}
 #settingsContent .lc-quiz-sync{display:flex;padding:16px 0;border-top:1px solid var(--btn-nextprev-border);font:14px/1.5 Arial,sans-serif}
-#settingsContent .lc-quiz-sync button{font:inherit;padding:10px 12px;border:1px solid var(--btn-nextprev-border);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+#settingsContent .lc-quiz-sync button{font:inherit;padding:10px 12px;border:1px solid var(--btn-nextprev-border);border-radius:var(--lc-card-border-radius);background:transparent;color:inherit;cursor:pointer}
 #settingsContent .lc-quiz-notifications{font:16px/1.5 Arial,sans-serif;margin-top:12px;padding:12px 0;border-top:1px solid var(--btn-nextprev-border)}
 @media(max-width:700px) and (orientation:portrait){#opacityBG .QandA-Board>ol>li{grid-template-columns:minmax(0,1fr);grid-template-areas:'col-1' 'col-2';font-size:max(16px,calc(25px * var(--quiz-fit)))!important}#opacityBG .QandA-Board>ol>li>ul>li.option{font-size:max(14px,calc(19px * var(--quiz-fit)))!important}}
 @media(orientation:landscape) and (max-height:550px){#opacityBG .QandA-Board>ol>li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'col-1 col-2'}#opacityBG #CountHint{height:24px;min-height:24px}#opacityBG{gap:4px}}

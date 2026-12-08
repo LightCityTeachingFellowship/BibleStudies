@@ -23,7 +23,7 @@ async function load(){
   if(r.teachingDate){const date=new Date(r.teachingDate+'T12:00:00Z');if(Number.isFinite(date.getTime()))dateNode.textContent=new Intl.DateTimeFormat('en-GB',{weekday:'short',month:'short',day:'2-digit',year:'2-digit',timeZone:'Africa/Lagos'}).format(date)+'.';}
   let links=[];try{links=JSON.parse(document.getElementById('summary-category-links').textContent);}catch{}
   const cats=document.getElementById('summary-categories');cats.replaceChildren();
-  for(const category of r.categories||[]){const match=links.find(link=>link.name===category);const n=el(match?'a':'span',category);n.className='cat-link ArtSumCatName';if(match)n.href=match.url;cats.append(n);}
+  for(const category of r.categories||[]){if(String(category).trim().toLowerCase().replace(/[-_\s]+/g,' ')==='posts summaries')continue;const match=links.find(link=>link.name===category);const label=String(category).trim().toLowerCase().replace(/[-_\s]+/g,' ');const n=el(match?'a':'span',label==='angel of yahweh'||label==='the angel of yahweh'?'The Angel of Yahweh':String(category).replace(/-/g,' '));n.className='cat-link ArtSumCatName';if(match)n.href=match.url;cats.append(n);}
   document.getElementById('summary-navigation').hidden=false;references();
  }catch(e){if(ticket!==epoch)return;status.textContent=e.message||'This summary could not load.';const retry=el('button','Retry');retry.type='button';retry.onclick=()=>void load();status.append(retry);}
  finally{if(ticket===epoch)root.setAttribute('aria-busy','false');}

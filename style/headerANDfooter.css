@@ -20,7 +20,7 @@ html{
     animation-direction:alternate;
     animation-iteration-count:infinite;
     animation-timing-function:linear; */
-    border-radius:10px;  
+    border-radius:var(--lc-card-border-radius);  
   }
 /* @keyframes loader{ 
     from{ 
@@ -82,12 +82,12 @@ a{
     text-decoration:none!important;
     border-bottom:none!important;}
 .homeResources-grid-containter,.homeResources-grid-containter2{
-    border-radius:10px;
+    border-radius:var(--lc-card-border-radius);
     border-radius:6px;
     position:relative;
     padding:20px 20px;}
 /* .Resources-grid{
-    border-radius:10px;
+    border-radius:var(--lc-card-border-radius);
     margin-bottom:20px;
     position:relative;} */
 #categories ol,#homeBodyContent ol{
@@ -183,7 +183,7 @@ a{
     text-align:left;
     min-height:230px;
     height:auto;
-    border-radius:10px;
+    border-radius:var(--lc-card-border-radius);
     padding:0;
     margin:0;
     list-style:none;}
@@ -521,7 +521,7 @@ ul.footerLinks-lists{
 .theme-control .theme-sun {display:none;}
 .darkmode .theme-control .theme-sun {display:block;}
 .darkmode .theme-control .theme-moon {display:none;}
-.theme-control:focus-within {outline:2px solid var(--vivid-orange); outline-offset:3px; border-radius:8px;}
+.theme-control:focus-within {outline:2px solid var(--vivid-orange); outline-offset:3px; border-radius:var(--lc-card-border-radius);}
 .crossrefs h5{display:flex;}
 .crossrefs h5::before{place-self:end;}
 
@@ -559,8 +559,8 @@ ul.footerLinks-lists{
 .reading-chrome :is(.header-links a,.header-links2 a,.linkTitle,.iconLink) {font-family:inherit!important; font-size:18px; font-weight:500; color:var(--chrome-ink)!important; letter-spacing:normal;}
 .reading-chrome .moreButton {display:inline-flex; align-items:center; justify-content:center; gap:8px; height:auto; padding:10px 20px; border-radius:28px; background:var(--chrome-accent)!important; color:var(--black)!important; font:500 16px/1.3 'Outfit','Segoe UI',sans-serif; box-shadow:none!important;}
 .reading-chrome :is(.dropdown-content,.mobile-homeHeaderNav,.myDropdown) {background-color:var(--chrome-surface); color:var(--chrome-ink);}
-.reading-chrome .dropdown-content {border:1px solid var(--chrome-border); border-radius:12px; box-shadow:none!important;}
-.reading-chrome .mobileButton {border-color:var(--chrome-border); border-radius:10px;}
+.reading-chrome .dropdown-content {border:1px solid var(--chrome-border); border-radius:var(--lc-card-border-radius); box-shadow:none!important;}
+.reading-chrome .mobileButton {border-color:var(--chrome-border); border-radius:var(--lc-card-border-radius);}
 @media(max-width:699px) {
     .reading-chrome :is(.homeHeaderNav,.mobileHeaderNav) {padding:10px 12px;}
 }

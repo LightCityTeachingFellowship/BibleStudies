@@ -65,7 +65,7 @@ title: Watch a video
 #watch-browse-panel{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0!important;padding:0;overflow:hidden;z-index:1000;background:#121212}
 #watch-browse-panel iframe{display:block;width:100%;height:100%;border:0}
 #watch-mini-controls{margin:0!important;position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom) + var(--watch-mini-height, 169px));z-index:1002;display:flex;gap:8px}#watch-mini-controls[hidden]{display:none}#watch-mini-controls button{width:38px;height:38px;border-radius:50%;background:#202020e8;color:#fff;border:1px solid #888;font-size:22px;cursor:pointer}
-.lc-shell-watch.lc-watch-minimized #watch-player{position:fixed;inset:auto 12px calc(84px + env(safe-area-inset-bottom)) auto;width:var(--watch-mini-width, min(300px,calc(100vw - 24px)));height:auto;aspect-ratio:16/9;min-height:0;max-height:none;z-index:1001;margin:0;border-radius:12px}
+.lc-shell-watch.lc-watch-minimized #watch-player{position:fixed;inset:auto 12px calc(84px + env(safe-area-inset-bottom)) auto;width:var(--watch-mini-width, min(300px,calc(100vw - 24px)));height:auto;aspect-ratio:16/9;min-height:0;max-height:none;z-index:1001;margin:0;border-radius:var(--lc-card-border-radius)}
 .lc-watch-minimized #watch-player iframe{height:100%;max-height:none}
 #watch-mini-controls #watch-mini-resize{position:fixed;right:calc(12px + var(--watch-mini-width, min(300px,calc(100vw - 24px))) - 19px);bottom:calc(92px + env(safe-area-inset-bottom) + var(--watch-mini-height, 169px));touch-action:none;cursor:nwse-resize;font-size:19px}
 .lc-shell-watch.lc-watch-minimized.lc-watch-mini-audio #watch-player{height:72px;aspect-ratio:auto}

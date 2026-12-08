@@ -16,35 +16,40 @@
 			{% assign categories = page.categories %}
 			{% endif %}
 			{% for category in categories %}
+            {% assign category_key = category | downcase | replace: "-", " " | strip %}
+            {% if category_key == "posts summaries" %}{% continue %}{% endif %}
 			{% capture category_name %}{{ category | prepend: 'HomePage-' }}{% endcapture %}
 			{% assign sumcaty = category_name %}
 			{% for post in site.posts %}
 			{% if post.categories contains sumcaty %}
-			<a class="cat-link ArtSumCatName" href="{% if site.baseurl == "" %}{{post.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{post.url}}{% endif %}">{{category}}</a>
+			<a class="cat-link ArtSumCatName" href="{% if site.baseurl == "" %}{{post.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{post.url}}{% endif %}">{% assign display_key = category | downcase | replace: '-', ' ' | strip %}{% if display_key == 'angel of yahweh' or display_key == 'the angel of yahweh' %}The Angel of Yahweh{% else %}{{ category | replace: '-', ' ' | escape }}{% endif %}</a>
 			{% unless forloop.last %}{% endunless %}
 			{% endif %}{% endfor %}
 			{% endfor %}
 		</span>
 	</div>
 	<div class="PageNavigation leftRight-space-16 top-space-20">
-		{% if page.layout == "summaryTEMPLATE" %}
-		{% if page.previous.url %}
-			<div class="all-links prev-link">
-			<a href="{% if site.baseurl == "" %}{{page.previous.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{page.previous.url}}{% endif %}">
-				<span>&laquo; Previous summary</span>
-				{{page.previous.title}}
-			</a>
-			</div>
-		{% endif %}
-		{% if page.next.url %}
-			<div class="all-links next-link">
-			<a href="{% if site.baseurl == "" %}{{page.next.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{page.next.url}}{% endif %}">
-				<span>Next summary &raquo;</span>
-				{{page.next.title}}
-			</a>
-			</div>
-		{% endif %}
-		{% endif %}
+        {% assign summaries = site.posts | where: 'layout', 'summaryTEMPLATE' | sort: 'date' %}
+        {% assign current_summary = page %}
+        {% assign previous_summary = nil %}
+        {% assign next_summary = nil %}
+        {% assign found_summary = false %}
+        {% for summary in summaries %}
+          {% if summary.url == current_summary.url %}
+            {% assign found_summary = true %}
+          {% elsif found_summary %}
+            {% assign next_summary = summary %}
+            {% break %}
+          {% else %}
+            {% assign previous_summary = summary %}
+          {% endif %}
+        {% endfor %}
+        {% if previous_summary %}
+          <div class="all-links prev-link"><a href="{{ previous_summary.url | relative_url }}"><span>&laquo; Previous summary</span>{{ previous_summary.title | escape }}</a></div>
+        {% endif %}
+        {% if next_summary %}
+          <div class="all-links next-link"><a href="{{ next_summary.url | relative_url }}"><span>Next summary &raquo;</span>{{ next_summary.title | escape }}</a></div>
+        {% endif %}
 	</div>
 </div>
 <section class="reading-column lc-study-related bg-color leftRight-space-16" data-study-related hidden><h2>Related study resources</h2><div data-study-related-list></div></section>

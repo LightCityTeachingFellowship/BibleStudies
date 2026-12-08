@@ -20,14 +20,14 @@
 		{% assign caty = category_name %}
 		{% for page in site.pages %}
 		{% if page.categories contains caty %}
-			<a class="cat-link ArtSumCatName" href="{% if site.baseurl == "" %}{{page.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{page.url}}{% endif %}">{{category}}</a>
+			<a class="cat-link ArtSumCatName" href="{% if site.baseurl == "" %}{{page.url}}{% elsif site.baseurl != "" %}/{{site.baseurl}}{{page.url}}{% endif %}">{% assign display_key = category | downcase | replace: '-', ' ' | strip %}{% if display_key == 'angel of yahweh' or display_key == 'the angel of yahweh' %}The Angel of Yahweh{% else %}{{ category | replace: '-', ' ' | escape }}{% endif %}</a>
 		{% unless forloop.last %}{% endunless %}
 		{% endif %}{% endfor %}
 		{% endfor %}
 		</span>
 	</div>
 	<div class="PageNavigation leftRight-space-16 top-space-20">
-		{% assign sorted_post_pages = site.pages | sort: 'date' %}
+		{% assign sorted_post_pages = site.pages | where: 'layout', 'articleTEMPLATE' | sort: 'date' %}
 		{% assign my_array = "" | split: ',' %}
 		{% for page in sorted_post_pages %}
 		{% if page.date and page.date != "" and page.date != nil %}

@@ -47,7 +47,7 @@ main>h1,main>h2,main>h3,main>h4,main>h5,main>h6,main>p, main>ol, main>ul, main>b
     visibility:visible;}
 article a{
     font-size:85%;}
-.homeResources-grid-containter{padding:22px 0;border-radius: 10px;}
+.homeResources-grid-containter{padding:22px 0;border-radius:var(--lc-card-border-radius);}
 @media only screen and (max-width:300px){ 
 .homeResources-grid-containter{
 	    padding:18px 0;}}
@@ -238,7 +238,7 @@ li::marker{ font-size:60%;}
 }
 blockquote {
     font-family:Vollkorn!important;;
-    border-radius:10px;
+    border-radius:var(--lc-card-border-radius);
     margin: 1em 1.4em;
     padding:0.5em 10px;
     quotes:"\201C""\2018";

@@ -9,7 +9,7 @@ body :is(h1,h2,h3,h4,h5,h6,p,a,button,input,select,summary,li,span,div):not(.fon
 .quiz-category-choice:hover{transform:translateY(-4px);box-shadow:0 16px 35px #0003}
 #cat-bibleQuiz-inner{width:100%;max-width:1200px;padding:24px}
 .cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.cat-grid>a{min-height:86px;padding:20px;border-radius:16px;font-size:clamp(18px,2vw,23px);line-height:1.35;text-transform:none;box-shadow:0 5px 18px #0002;transition:transform .2s}
+.cat-grid>a{min-height:86px;padding:20px;border-radius:var(--lc-card-border-radius);font-size:clamp(18px,2vw,23px);line-height:1.35;text-transform:none;box-shadow:0 5px 18px #0002;transition:transform .2s}
 .cat-grid>a:hover{transform:translateY(-3px)}
 #quizResult-section{padding:clamp(16px,4vw,48px);gap:24px;align-content:center}
 .Result-Board{border:1px solid var(--btn-nextprev-border);border-radius:24px;padding:clamp(20px,4vw,40px);background:var(--bg-color);box-shadow:0 14px 45px #0003}
@@ -18,11 +18,11 @@ body :is(h1,h2,h3,h4,h5,h6,p,a,button,input,select,summary,li,span,div):not(.fon
 .Result-Board h4{font-size:18px;line-height:1.4;margin:8px 0 18px}
 .Result-img{border:0!important;padding:0!important}
 .Result-img>img{height:110px!important}
-.performance ol{display:flex;justify-content:space-between;align-items:center;padding:14px 16px!important;margin:10px 0!important;border-radius:12px;background:#8881;font-size:20px!important;list-style:none}
+.performance ol{display:flex;justify-content:space-between;align-items:center;padding:14px 16px!important;margin:10px 0!important;border-radius:var(--lc-card-border-radius);background:#8881;font-size:20px!important;list-style:none}
 .performance ol li:nth-child(2){display:none}
 #questionsIndex{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0}
 #quizResult-section .Result-btn{width:100%;max-width:1000px;margin:auto;gap:12px}
-#quizResult-section .Result-btn button{min-height:48px;font-size:16px!important;border-radius:12px;padding:12px 22px;line-height:1.35}
+#quizResult-section .Result-btn button{min-height:48px;font-size:16px!important;border-radius:var(--lc-card-border-radius);padding:12px 22px;line-height:1.35}
 #poorPerPopup{width:min(540px,calc(100vw - 32px))!important;max-height:calc(100dvh - 32px);overflow:auto;padding:28px!important;border-radius:22px;border:1px solid var(--btn-nextprev-border);box-shadow:0 20px 70px #0006}
 #poorPerPopup p{font-size:20px!important;line-height:1.5;margin:0 0 18px}
 #poorPerPopup p:first-child{font-size:26px!important;font-weight:bold}
@@ -31,13 +31,13 @@ body :is(h1,h2,h3,h4,h5,h6,p,a,button,input,select,summary,li,span,div):not(.fon
 #CorrectedAnswers-section{width:min(100%,1100px);margin:auto;padding:24px;gap:20px}
 .corAnswers-Board-Header{display:none!important}
 .corAnswers-Board>ol{padding:0;margin:0;list-style:none}
-.corAnswers-Board details{display:block!important;border:1px solid var(--btn-nextprev-border);border-radius:16px;padding:0;margin:0 0 14px;overflow:hidden;background:#8881}
+.corAnswers-Board details{display:block!important;border:1px solid var(--btn-nextprev-border);border-radius:var(--lc-card-border-radius);padding:0;margin:0 0 14px;overflow:hidden;background:#8881}
 .corAnswers-Board details>summary{display:list-item!important;cursor:pointer;padding:20px 24px;font-size:20px;line-height:1.45;font-weight:600;list-style-position:inside}
 .corAnswers-Board details>summary :is(div,span){display:inline!important;font-size:inherit!important;padding:0!important;background:transparent!important;border:0!important}
 .corAnswers-Board details>li{display:block!important;padding:0 24px 20px!important;margin:0!important;font-size:17px!important;line-height:1.5}
 .corAnswers-Board details>li>ul{padding:0;list-style:none}
 .corAnswers-Board details .insertedSpan{font-size:17px!important;min-height:0;padding:12px;line-height:1.5}
-.corAnswers-btn button{font-size:17px!important;min-height:46px;padding:10px 20px;border-radius:12px}
+.corAnswers-btn button{font-size:17px!important;min-height:46px;padding:10px 20px;border-radius:var(--lc-card-border-radius)}
 .lc-quiz-home{display:block;padding:14px 0;margin-top:16px;border-top:1px solid var(--btn-nextprev-border);font-size:17px;text-decoration:none;color:inherit}
 @media(max-width:700px){.choosecat-grid-inner>div{grid-template-columns:1fr;gap:12px;height:100%;align-content:center}.quiz-category-choice{width:min(43vw,calc((100dvh - 150px)/3));max-width:220px;padding:12px;font-size:clamp(17px,4vw,24px)}#cat-headerbar{min-height:68px}.cat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#cat-bibleQuiz-inner{padding:16px}.cat-grid>a{min-height:88px;padding:14px;font-size:18px}.Result-Board-inner{gap:18px}.Result-img>img{height:80px!important}.Result-Board h2{font-size:25px}.Result-Board h4{font-size:17px}#quizResult-section .Result-btn>button{min-width:0;flex:1;font-size:15px!important;padding:12px 10px}#CorrectedAnswers-section{padding:14px}.corAnswers-Board details>summary{padding:16px;font-size:18px}.corAnswers-Board details>li{padding:0 16px 16px!important}}
 @media(prefers-reduced-motion:reduce){.quiz-category-choice,.cat-grid>a{transition:none}}
