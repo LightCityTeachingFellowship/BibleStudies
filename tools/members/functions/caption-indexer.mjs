@@ -8,21 +8,33 @@ export function createCaptionIndexer({db,save,credentials,send=fetch,now=Date.no
  async function request(url,options={}) {const response=await send(url,{...options,redirect:'error',signal:AbortSignal.timeout(30000)});if(!response.ok){let reason='';try{reason=(await response.json())?.error?.errors?.[0]?.reason||''}catch{}const error=Error('YouTube caption service unavailable');error.unavailable=response.status===404||(response.status===403&&['forbidden','insufficientPermissions','captionNotFound'].includes(reason));throw error;}return response;}
  async function run() {
   let creds;try{creds=JSON.parse(credentials())}catch{fail('Caption connection is not configured')}
-  const {clientId,clientSecret,refreshToken,channelId}=creds||{};
-  if(!clientId||!clientSecret||!refreshToken||!/^UC[\w-]{22}$/.test(channelId||''))fail('Caption connection is not configured');
+  const connections=Array.isArray(creds)?creds:[creds];
+  if(!connections.length||connections.some(c=>!c?.clientId||!c.clientSecret||!c.refreshToken||!/^UC[\w-]{22}$/.test(c.channelId||'')))fail('Caption connection is not configured');
+  if(new Set(connections.map(c=>c.channelId)).size!==connections.length)fail('Caption channels must be distinct');
+  const channelsKey=connections.map(c=>c.channelId).sort().join(',');
   const catalogue=(await db.doc('churchVideoLibrary/current').get()).data();if(!Array.isArray(catalogue?.videos))fail('Video library unavailable');
   const ids=[...new Set(catalogue.videos.filter(v=>idValid(v.id)&&['public','members'].includes(v.visibility)).map(v=>v.id))];
   const status=new Map();for(let i=0;i<ids.length;i+=100){const group=ids.slice(i,i+100);const docs=await db.getAll(...group.map(state));docs.forEach((doc,j)=>status.set(group[j],doc.exists?doc.data():null));}
   const priority=id=>{const row=status.get(id);return !row?0:row.reason==='indexed'?2:1};
-  const eligible=ids.filter(id=>{const row=status.get(id);return !row||!row.nextAttempt||row.nextAttempt<=now()}).sort((a,b)=>priority(a)-priority(b)).slice(0,Math.max(1,Math.min(20,limit)));
+  const eligible=ids.filter(id=>{const row=status.get(id);return !row||(row.reason==='different-channel'&&row.channelsKey!==channelsKey)||!row.nextAttempt||row.nextAttempt<=now()}).sort((a,b)=>priority(a)-priority(b)).slice(0,Math.max(1,Math.min(20,limit)));
   if(!eligible.length)return {checked:0,indexed:0};
-  const grant=await (await request('https://oauth2.googleapis.com/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:refreshToken,grant_type:'refresh_token'})})).json();
-  if(typeof grant.access_token!=='string'||!grant.access_token)fail('Caption connection expired');
-  const headers={Authorization:'Bearer '+grant.access_token};let indexed=0,checked=0;
+  const sessions=[];
+  for(const connection of connections){
+   const grant=await (await request('https://oauth2.googleapis.com/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:connection.clientId,client_secret:connection.clientSecret,refresh_token:connection.refreshToken,grant_type:'refresh_token'})})).json();
+   if(typeof grant.access_token!=='string'||!grant.access_token)fail('Caption connection expired');
+   sessions.push({channelId:connection.channelId,headers:{Authorization:'Bearer '+grant.access_token}});
+  }
+  let indexed=0,checked=0;
   for(const videoId of eligible){
    // Stop on API failures so quota or connection errors do not mark other videos unavailable.
-   const video=await (await request('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'snippet',id:videoId,fields:'items(id,snippet/channelId)'}),{headers})).json();
-   if(!video.items?.some(item=>item.id===videoId&&item.snippet?.channelId===channelId)){await state(videoId).set({nextAttempt:now()+WEEK,reason:'different-channel',checkedAt:now()});checked++;continue;}
+   let owner=null;
+   for(const session of sessions){
+    const video=await (await request('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'snippet',id:videoId,fields:'items(id,snippet/channelId)'}),{headers:session.headers})).json();
+    const channelId=video.items?.find(item=>item.id===videoId)?.snippet?.channelId;
+    if(channelId){owner=sessions.find(candidate=>candidate.channelId===channelId)||null;break;}
+   }
+   if(!owner){await state(videoId).set({nextAttempt:now()+WEEK,reason:'different-channel',channelsKey,checkedAt:now()});checked++;continue;}
+   const headers=owner.headers;
    const tracks=await (await request('https://www.googleapis.com/youtube/v3/captions?'+new URLSearchParams({part:'snippet',videoId}),{headers})).json();
    const candidates=(tracks.items||[]).filter(t=>t.id&&t.snippet?.status!=='failed').sort((a,b)=>Number(a.snippet?.trackKind==='ASR')-Number(b.snippet?.trackKind==='ASR'));
    if(!candidates.length){await state(videoId).set({nextAttempt:now()+WEEK,reason:'no-captions',checkedAt:now()});checked++;continue;}

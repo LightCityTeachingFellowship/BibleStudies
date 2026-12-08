@@ -9,3 +9,17 @@ assert.deepEqual(await createCaptionIndexer(config).run(),{checked:2,indexed:2})
 checked.length=0;assert.deepEqual(await createCaptionIndexer(config).run(),{checked:1,indexed:1});assert.deepEqual(checked,[third]);
 const before=state.size;await assert.rejects(createCaptionIndexer({...config,now:()=>4e9,send:async()=>response({},403)}).run(),/unavailable/);assert.equal(state.size,before);
 console.log('Caption indexing, batching and retry checks passed');
+const channel2='UC'+'y'.repeat(22),secondState=new Map(),savedByChannel=[],seenTokens=[];
+const db2={doc(path){return {path,async get(){return {exists:true,data:()=>({videos:[{id:first,visibility:'public'},{id:second,visibility:'members'}]})}},async set(value){secondState.set(path,value)}}},async getAll(...refs){return refs.map(ref=>({exists:secondState.has(ref.path),data:()=>secondState.get(ref.path)}))}};
+const connectionA={clientId:'a',clientSecret:'secret',refreshToken:'a',channelId},connectionB={clientId:'b',clientSecret:'secret',refreshToken:'b',channelId:channel2};
+const send2=async(input,options={})=>{const url=new URL(input);if(url.hostname==='oauth2.googleapis.com')return response({access_token:options.body.get('refresh_token')});if(url.pathname.endsWith('/videos')){const id=url.searchParams.get('id'),token=options.headers.Authorization;if(id===second&&token==='Bearer a')return response({items:[]});return response({items:[{id,snippet:{channelId:id===first?channelId:channel2}}]})}if(url.pathname.endsWith('/captions')){seenTokens.push(options.headers.Authorization);return response({items:[{id:'track',snippet:{language:'en',trackKind:'ASR'}}]})}return response('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nGod is good.\n')};
+assert.deepEqual(await createCaptionIndexer({db:db2,save:async v=>savedByChannel.push(v),credentials:()=>JSON.stringify([connectionA,connectionB]),send:send2,now:()=>1000}).run(),{checked:2,indexed:2});
+assert.deepEqual(seenTokens,['Bearer a','Bearer b']);
+assert.deepEqual(savedByChannel.map(v=>v.videoId),[first,second]);
+console.log('Multiple caption channel checks passed');
+const stalePath='churchVideoActivity/captions/index/'+second;
+secondState.set(stalePath,{reason:'different-channel',nextAttempt:9999999999});
+seenTokens.length=0;savedByChannel.length=0;
+assert.deepEqual(await createCaptionIndexer({db:db2,save:async v=>savedByChannel.push(v),credentials:()=>JSON.stringify([connectionA,connectionB]),send:send2,now:()=>1001}).run(),{checked:1,indexed:1});
+assert.deepEqual(seenTokens,['Bearer b']);
+console.log('Previously skipped videos are retried after adding a channel.');
