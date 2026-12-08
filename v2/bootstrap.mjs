@@ -5,6 +5,23 @@ import {createHomeView} from './src/home-view.mjs?v=home-mobile-order-1';
 import {createLazyView} from './src/lazy-view.mjs?v=app-v2-1';
 import {createLinkRouter} from './src/link-router.mjs?v=shared-loading-1';
 import {installStartupGate} from './src/startup-gate.mjs';
+// Keep Android's phone bars in step with the selected website theme.
+if(globalThis.androidBridge&&globalThis.Capacitor?.nativePromise){
+  void import('/script/native/capacitor-core.mjs').then(({Capacitor,registerPlugin})=>{
+    if(!Capacitor.isPluginAvailable('LightCitySystemBars'))return;
+    const bars=registerPlugin('LightCitySystemBars');
+    let last='';
+    const sync=()=>{
+      const theme=document.documentElement.dataset.theme==='light'?'light':'dark';
+      const color=getComputedStyle(document.body).backgroundColor.match(/\d+(?:\.\d+)?/g);
+      const background=color?.length>=3?'#'+color.slice(0,3).map(x=>Math.max(0,Math.min(255,Math.round(Number(x)))).toString(16).padStart(2,'0')).join(''):(theme==='light'?'#f6f6f6':'#080808');
+      const key=theme+background;if(key===last)return;last=key;
+      bars.setTheme({theme,background}).catch(()=>{last=''});
+    };
+    new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','style','class']});
+    window.addEventListener('pageshow',sync);sync();
+  }).catch(()=>{});
+}
 // Capture the browser install prompt even if device features load later.
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();window.LightCityDeferredInstallPrompt=event});
 window.addEventListener('appinstalled',()=>{window.LightCityDeferredInstallPrompt=null});
@@ -109,13 +126,16 @@ const incoming=createLinkRouter({window,router:app.router,player:app.services.pl
 // Keep the shell header aligned with the scrolling page.
 {
   const outlet=document.querySelector('#view'), header=document.querySelector('body > header');
-  let frame=0;
+  let frame=0,lastScroll=outlet.scrollTop,hidden=0;
   const syncHeader=()=>{
     frame=0;
-    const height=header.offsetHeight;
+    const height=header.offsetHeight,scroll=Math.max(0,outlet.scrollTop);
     document.body.style.setProperty('--lc-header-height',height+'px');
     const fixedPlayer=document.body.classList.contains('lc-v2-watch-active')||document.body.classList.contains('lc-v2-quiz-active');
-    document.body.style.setProperty('--lc-header-scroll',(-Math.min(fixedPlayer?0:outlet.scrollTop,height))+'px');
+    if(fixedPlayer||scroll<=0)hidden=0;
+    else hidden=Math.max(0,Math.min(height,hidden+scroll-lastScroll));
+    lastScroll=scroll;
+    document.body.style.setProperty('--lc-header-scroll',(-hidden)+'px');
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(syncHeader)};
   outlet.addEventListener('scroll',schedule,{passive:true});

@@ -794,7 +794,7 @@ body.lc-v2-watch-pending #player:not([hidden]){visibility:hidden}
 
 
 /* The page header travels with the content; navigation stays accessible. */
-body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active)>header { position:fixed; z-index:40; top:0; left:0; right:0; translate:0 var(--lc-header-scroll, 0px); }
+body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active)>header { position:fixed; z-index:40; top:0; left:0; right:0; translate:0 var(--lc-header-scroll, 0px); transition:translate .2s cubic-bezier(.4, 0, .2, 1); }
 body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view { position:fixed; top:0; right:0; bottom:calc(60px + env(safe-area-inset-bottom)); left:0; height:auto; padding-top:calc(var(--lc-header-height, 74px) + 24px); }
 @media(min-width:901px) {
   body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view { left:var(--desktop-rail-width); bottom:0; padding-top:calc(var(--lc-header-height, 66px) + 24px); }
