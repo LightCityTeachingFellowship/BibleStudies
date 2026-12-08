@@ -1,5 +1,22 @@
 // Search timestamped captions without sending the user's query to another service.
 const words = text => String(text || '').toLocaleLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu) || [];
+// Automatic captions may repeat the end of one cue at the start of the next.
+function joinCues(group) {
+  const combined=[];
+  const normalize=token=>token.toLocaleLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'');
+  for(const cue of group){
+    const next=cue.text.trim().split(/\s+/);
+    let overlap=Math.min(combined.length,next.length);
+    while(overlap>0){
+      let match=true;
+      for(let i=0;i<overlap;i++)if(normalize(combined[combined.length-overlap+i])!==normalize(next[i])||!normalize(next[i])){match=false;break;}
+      if(match)break;
+      overlap--;
+    }
+    combined.push(...next.slice(overlap));
+  }
+  return combined.join(' ');
+}
 export function searchTranscript(cues, query) {
   if (!Array.isArray(cues)) return [];
   const rows = cues.filter(c => Number.isFinite(c.start) && c.start >= 0 && typeof c.text === 'string' && c.text.trim()).sort((a,b) => a.start-b.start);
@@ -11,7 +28,7 @@ export function searchTranscript(cues, query) {
     for(let i=0;i<within.length;){
       const group=[within[i++]];
       while(i<within.length&&group.length<4&&within[i].start-group[0].start<=20)group.push(within[i++]);
-      results.push({start:Math.max(start,group[0].start),text:group.map(row=>row.text.trim()).join(' '),score:2});
+      results.push({start:Math.max(start,group[0].start),text:joinCues(group),score:2});
     }
     return results;
   }
@@ -24,7 +41,7 @@ export function searchTranscript(cues, query) {
     if(next<0)return [];
     const group=[rows[next]];
     while(next+group.length<rows.length&&group.length<4&&rows[next+group.length].start-rows[next].start<=20)group.push(rows[next+group.length]);
-    return [{start,text:group.map(row=>row.text.trim()).join(' '),score:2}];
+    return [{start,text:joinCues(group),score:2}];
   }
   const wanted = words(value).slice(0, 20);
   if (!wanted.length) return [];
@@ -40,7 +57,7 @@ export function searchTranscript(cues, query) {
     const score = phrase ? 2 : hits / wanted.length;
     const first = wanted.find(w => words(rows[i].text).includes(w));
     if (!first) continue;
-    matches.push({start: rows[i].start, text: group.map(c => c.text.trim()).join(' '), score});
+    matches.push({start: rows[i].start, text: joinCues(group), score});
   }
   const ranked = matches.sort((a,b) => b.score-a.score || a.start-b.start), selected = [];
   for (const match of ranked) {

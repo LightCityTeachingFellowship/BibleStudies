@@ -16,5 +16,8 @@ const fragments=Array.from({length:8},(_,i)=>({start:1260+i*3,end:1263+i*3,text:
 assert.deepEqual(searchTranscript(fragments,'21').map(x=>x.text),['part0 part1 part2 part3','part4 part5 part6 part7']);
 assert.deepEqual(searchTranscript(fragments,'21:03').map(x=>x.text),['part1 part2 part3 part4']);
 assert.equal(searchTranscript(fragments,'21:03')[0].start,1263);
+const rolling=[{start:1260,end:1264,text:'fear, but of power and of love'},{start:1263,end:1267,text:'of power and of love and of a sound'},{start:1266,end:1270,text:'and of a sound mind.'}];
+assert.equal(searchTranscript(rolling,'21')[0].text,'fear, but of power and of love and of a sound mind.');
+assert.equal(searchTranscript(rolling,'power love')[0].text,'fear, but of power and of love and of a sound mind.');
 console.log('Transcript search checks passed');
 

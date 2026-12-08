@@ -1,4 +1,4 @@
-import {searchTranscript} from './transcript-search.mjs?v=time-search-4';
+import {searchTranscript} from './transcript-search.mjs?v=time-search-5';
 const time=value=>{const n=Math.floor(value),h=Math.floor(n/3600),m=Math.floor(n/60)%60,s=n%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`};
 export function createTimestampSearch({document,services}) {
  const root=document.createElement('section'),trigger=document.createElement('button'),label=document.createElement('span'),icon=document.createElement('span'),dialog=document.createElement('dialog'),heading=document.createElement('h2'),close=document.createElement('button'),description=document.createElement('p'),form=document.createElement('form'),input=document.createElement('input'),status=document.createElement('p'),list=document.createElement('div'),help=document.createElement('details'),helpToggle=document.createElement('summary'),helpText=document.createElement('div');
