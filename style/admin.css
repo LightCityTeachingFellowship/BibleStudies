@@ -160,7 +160,7 @@ h2 {
 }
 .studio-row {
   display: grid;
-  grid-template-columns: 88px 1fr auto;
+  grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 18px;
   padding: 20px 0;
   border-top: 1px solid #e3e6eb;

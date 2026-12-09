@@ -20,7 +20,7 @@ studio_app: true
     </script>
     {% include pwa-head.html %}
     {% include browse-head.html %}
-    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=learning-sharing-1">
+    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=library-layout-1">
     <script
       type="module"
       src="{{ '/script/admin.mjs' | relative_url }}?v=library-refresh-1"
@@ -35,7 +35,7 @@ studio_app: true
       type="module"
       src="{{ '/script/admin-service-schedule.mjs' | relative_url }}?v=communion-text-2"
     ></script>
-    <link rel="stylesheet" href="{{ '/style/admin-shell.css' | relative_url }}?v=studio-theme-1">
+    <link rel="stylesheet" href="{{ '/style/admin-shell.css' | relative_url }}?v=studio-label-1">
     <script
       type="module"
       src="{{ '/script/admin-shell.mjs' | relative_url }}?v=calendar-events-1"
@@ -189,8 +189,7 @@ studio_app: true
       </header>
       <main id="studio-main" class="studio-main">
         <div class="studio-page-actions">
-          <span>LIGHTCITY STUDIO</span
-          ><button id="admin-refresh" type="button" hidden>Refresh Studio</button>
+          <button id="admin-refresh" type="button" hidden>Refresh Studio</button>
         </div>
         <section id="admin-gate" class="studio-panel">
           <h2>Admin sign-in</h2>

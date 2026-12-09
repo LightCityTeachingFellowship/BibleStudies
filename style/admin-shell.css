@@ -6,6 +6,7 @@
   --studio-muted: #737c74;
   --studio-line: #e4e6df;
   --studio-canvas: #f6f5f0;
+  --lc-card-border-radius: 10px;
   background: var(--studio-canvas);
   color: var(--studio-ink);
 }
@@ -310,14 +311,9 @@
 .studio-page-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   margin-bottom: 12px;
-}
-.studio-page-actions > span {
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  color: var(--studio-muted);
 }
 .studio-shell #admin-refresh {
   padding: 8px 13px;
