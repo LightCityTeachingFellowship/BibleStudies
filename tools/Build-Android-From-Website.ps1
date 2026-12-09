@@ -35,6 +35,10 @@ Write-Host "Building Android version $version (code $code)."
 $buildFolder = Join-Path $website '_windows-build-latest'
 & $websiteBuilder
 if (-not (Test-Path -LiteralPath (Join-Path $buildFolder 'v2\index.html') -PathType Leaf)) { throw 'Website build did not finish.' }
+& npm ci --prefix (Join-Path $PSScriptRoot 'asset-build')
+if ($LASTEXITCODE -ne 0) { throw 'Installing build optimization tools failed.' }
+& node (Join-Path $PSScriptRoot 'asset-build\optimize.mjs') $buildFolder
+if ($LASTEXITCODE -ne 0) { throw 'Website asset optimization failed.' }
 & python $packager --website-build $buildFolder --check-only
 if ($LASTEXITCODE -ne 0) { throw 'Website validation failed.' }
 & python $packager --website-build $buildFolder

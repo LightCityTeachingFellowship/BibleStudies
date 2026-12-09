@@ -25,6 +25,6 @@ assert.equal(web.rememberedMemberLibrary(user), null);
 web.clearMemberCache();
 assert.equal(web.data.size, 0);
 assert.equal(setup(true).memberCacheKey, 'lc-android-member-library-v1');
-assert.match(source, /if\(!retain\)\{clearMemberCache\(\);publish\(null\);\}/);
+assert.match(source, /if\s*\(\s*!retain\s*\)\s*\{\s*clearMemberCache\(\);\s*publish\(null\);\s*\}/);
 console.log('PASS: website cache restores only the same account, expires, validates entries and clears on denial; Android remains separate.');
 

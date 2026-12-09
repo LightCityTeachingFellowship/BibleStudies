@@ -1,172 +1,331 @@
 {% include v2-legacy-redirect.html %}
 {% unless page.studio_app == true %}
-<style>html[data-lc-initial-dark],html[data-lc-initial-dark] body:not(.lightmode){background-color:#121212;color:#eee;color-scheme:dark}</style>
-<script>
-(() => {
-  let theme;
-  try { theme = localStorage.getItem('theme'); } catch {}
-  let systemDark = false;
-  try { systemDark = matchMedia('(prefers-color-scheme: dark)').matches; } catch {}
-  const dark = theme === 'darkMODE' || (theme !== 'lightMODE' && systemDark);
-  const root = document.documentElement;
-  root.toggleAttribute('data-lc-initial-dark', dark);
-  if (!dark) return;
-  // Apply the theme as soon as the parser creates the body, before page content paints.
-  const markBody = () => {
-    if (!document.body) return;
-    document.body.classList.add('darkmode');
-    observer.disconnect();
-  };
-  const observer = new MutationObserver(markBody);
-  observer.observe(root, { childList: true });
-  markBody();
-})();
-</script>
+  <style>
+    html[data-lc-initial-dark],
+    html[data-lc-initial-dark] body:not(.lightmode) {
+      background-color: #121212;
+      color: #eee;
+      color-scheme: dark;
+    }
+  </style>
+  <script>
+    (() => {
+      let theme;
+      try {
+        theme = localStorage.getItem('theme');
+      } catch {}
+      let systemDark = false;
+      try {
+        systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+      } catch {}
+      const dark = theme === 'darkMODE' || (theme !== 'lightMODE' && systemDark);
+      const root = document.documentElement;
+      root.toggleAttribute('data-lc-initial-dark', dark);
+      if (!dark) return;
+      // Apply the theme as soon as the parser creates the body, before page content paints.
+      const markBody = () => {
+        if (!document.body) return;
+        document.body.classList.add('darkmode');
+        observer.disconnect();
+      };
+      const observer = new MutationObserver(markBody);
+      observer.observe(root, { childList: true });
+      markBody();
+    })();
+  </script>
 {% endunless %}
 {% if page.layout contains 'QandA' or page.url == '/TeachingQuiz/' %}
-{% include quiz-app-head.html %}
+  {% include quiz-app-head.html %}
 {% else %}
-{% include social-preview.html %}
-{% include site-shell-start.html %}
-<script defer src="{{ '/script/navigation-prefetch.js' | relative_url }}?v=mobile-speed-1"></script>
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://us-central1-perceptive-zoo-424115-j6.cloudfunctions.net" crossorigin>
-{% unless page.studio_app == true %}
-<link rel="modulepreload" href="{{ '/script/site-shell.mjs' | relative_url }}?v=android-startup-1">
-{% endunless %}
-{% if site.members_enabled == true %}
-<script>
-// Set before the first paint; authentication is still verified by Firebase.
-document.documentElement.classList.add('lc-member-restoring');
-setTimeout(() => {
-  if (document.documentElement.classList.contains('lc-member-restoring')) document.documentElement.classList.add('lc-member-restore-slow');
-}, 15000);
-</script>
+  {% include social-preview.html %}
+  {% include site-shell-start.html %}
+  <script
+    defer
+    src="{{ '/script/navigation-prefetch.js' | relative_url }}?v=mobile-speed-1"
+  ></script>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link
+    rel="preconnect"
+    href="https://us-central1-perceptive-zoo-424115-j6.cloudfunctions.net"
+    crossorigin
+  >
+  {% unless page.studio_app == true %}
+    <link
+      rel="modulepreload"
+      href="{{ '/script/site-shell.mjs' | relative_url }}?v=android-startup-1"
+    >
+  {% endunless %}
+  {% if site.members_enabled == true %}
+    <script>
+      // Set before the first paint; authentication is still verified by Firebase.
+      document.documentElement.classList.add('lc-member-restoring');
+      setTimeout(() => {
+        if (document.documentElement.classList.contains('lc-member-restoring'))
+          document.documentElement.classList.add('lc-member-restore-slow');
+      }, 15000);
+    </script>
+  {% endif %}
+  <style>
+    .lc-member-loading {
+      display: none !important;
+    }
+    /* Reserve account surfaces before modules run; do not paint the guest view during restoration. */
+    .lc-member-restoring [data-hub-library],
+    .lc-member-restoring [data-hub-mobile-library],
+    .lc-member-restoring [data-hub-account],
+    .lc-member-restoring [data-hub-mobile-account],
+    .lc-member-restoring [data-hub-view='playlists'] {
+      display: none !important;
+    }
+    .lc-member-restoring [data-hub-profile] {
+      position: relative;
+      min-height: 120px;
+    }
+    .lc-member-restoring [data-hub-profile] > * {
+      visibility: hidden;
+    }
+    .lc-member-restoring [data-hub-profile]::after {
+      content: 'Restoring your account…';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      font-size: 1rem;
+      font-weight: 400;
+    }
+    .lc-member-restoring [data-hub-content] {
+      visibility: hidden;
+    }
+    .lc-member-restoring #member-google-option,
+    .lc-member-restoring #member-form,
+    .lc-member-restoring #member-google-form,
+    .lc-member-restoring #member-verification {
+      display: none !important;
+    }
+    .lc-member-restoring .home-featured > :not(.lc-member-loading),
+    .lc-member-restoring #video-category-tabs,
+    .lc-member-restoring #videotab-container {
+      visibility: hidden;
+    }
+    .lc-member-restoring .home-featured {
+      position: relative;
+      pointer-events: none;
+    }
+    .lc-member-restoring .home-featured > .lc-member-loading {
+      display: flex !important;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .lc-member-restoring .videos-container > .lc-member-loading {
+      display: flex !important;
+      min-height: 35vh;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .lc-member-load-slow {
+      display: none;
+    }
+    .lc-member-restore-slow .lc-member-load-normal {
+      display: none;
+    }
+    .lc-member-restore-slow .lc-member-load-slow {
+      display: inline;
+    }
+  </style>
+  <meta name="theme-color" content="#322348">
+  {% if page.studio_app == true %}
+    <link rel="manifest" href="{{ '/studio.webmanifest' | relative_url }}">
+    <meta name="apple-mobile-web-app-title" content="LightCity Studio">
+  {% else %}
+    <link rel="manifest" href="{{ '/manifest.webmanifest' | relative_url }}">
+  {% endif %}
+  <link rel="apple-touch-icon" href="{{ '/images/pwa-192.png' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/style/pwa.css' | relative_url }}?v=compact-continue-2">
+  <script defer src="{{ '/pwa-config.js' | relative_url }}?v=branded-auth-1"></script>
+  {% if page.studio_app == true %}
+    <script
+      defer
+      src="{{ '/script/studio-install.js' | relative_url }}?v=1"
+      data-base="{{ '/' | relative_url }}"
+    ></script>
+  {% else %}
+    <script
+      defer
+      src="{{ '/script/pwa.js' | relative_url }}?v=android-push-2"
+      data-base="{{ '/' | relative_url }}"
+    ></script>
+  {% endif %}
+  <script
+    type="module"
+    src="{{ '/script/members.js' | relative_url }}?v=timestamp-search-1"
+    data-lightcity-members
+    data-enabled="{% if site.members_enabled == true %}true{% else %}false{% endif %}"
+  ></script>
+  <link rel="stylesheet" href="{{ '/style/stream-feedback.css' | relative_url }}?v=messages-2">
+  <link
+    rel="stylesheet"
+    href="{{ '/style/audio-controls.css' | relative_url }}?v=studio-controls-3"
+  >
+  <script
+    type="module"
+    src="{{ '/script/media-switch.js' | relative_url }}?v=navigation-shell-1"
+  ></script>
+  <script defer src="{{ '/script/media-duration.js' | relative_url }}?v=1"></script>
+  <script
+    defer
+    src="{{ '/script/audio-links.js' | relative_url }}?v=mobile-speed-1"
+    data-lightcity-audio-links
+    data-base="{{ '/' | relative_url }}"
+  ></script>
+
+  {% include video-list.html %}
+  <script type="application/json" id="lc-public-video-data">
+    { {% assign personal_public_count = 0 %}{% for personal_id in public_video_ids %}{% unless member_video_ids contains personal_id %}{% if personal_id.size == 11 %}{% if personal_public_count > 0 %},{% endif %}{% assign personal_video = site.data.videos | where: 'id', personal_id | first %}{{ personal_id | jsonify }}:{{ personal_video.title | jsonify | replace: '<', '\u003c' }}{% assign personal_public_count = personal_public_count | plus: 1 %}{% endif %}{% endunless %}{% endfor %} }
+  </script>
+  <script
+    type="module"
+    src="{{ '/script/video-personal.js' | relative_url }}?v=mobile-speed-1"
+    data-lightcity-personal
+    data-base="{{ '/' | relative_url }}"
+  ></script>
+
+  <script
+    type="module"
+    src="{{ '/script/study.js' | relative_url }}?v=related-refresh-1"
+    data-lightcity-study
+    data-base="{{ '/' | relative_url }}"
+    data-catalog="{{ '/study-catalog.json' | relative_url }}"
+  ></script>
+
+  <script type="application/json" id="lc-public-video-replacements">
+    { {% assign replacement_comma = '' %}{% for replacement in site.data.video_replacements %}{% if replacement.visibility == 'public' %}{% if public_video_ids contains replacement.to %}{% unless member_video_ids contains replacement.to %}{{ replacement_comma }}{{ replacement.from | jsonify | replace: '<', '\u003c' }}:{{ replacement.to | jsonify | replace: '<', '\u003c' }}{% assign replacement_comma = ',' %}{% endunless %}{% endif %}{% endif %}{% endfor %} }
+  </script>
+
+  {% unless page.studio_app == true %}
+    <link rel="stylesheet" href="{{ '/style/study-hub.css' | relative_url }}?v=app-theme-1">
+    <script
+      type="module"
+      src="{{ '/script/account-hub.mjs' | relative_url }}?v=settings-layout-1"
+    ></script>
+    <link rel="stylesheet" href="{{ '/style/calendar.css' | relative_url }}?v=1">
+    <script type="module" src="{{ '/script/prayer-member.mjs' | relative_url }}?v=1"></script>
+    <script type="module" src="{{ '/script/returning-member.mjs' | relative_url }}?v=2"></script>
+    {% include site-shell-config.html %}
+    <link rel="stylesheet" href="{{ '/style/site-shell.css' | relative_url }}?v=loading-1">
+    {% unless page.url == '/Home/' or page.url == '/members/' %}
+      <link
+        rel="modulepreload"
+        href="{{ '/script/account-hub.mjs' | relative_url }}?v=settings-layout-1"
+      >
+      <link rel="modulepreload" href="{{ '/script/hub-core.mjs' | relative_url }}">
+      <link rel="modulepreload" href="{{ '/script/site-shell-core.mjs' | relative_url }}">
+    {% endunless %}
+    <script
+      type="module"
+      src="{{ '/script/site-shell.mjs' | relative_url }}?v=android-startup-1"
+      data-lightcity-shell
+    ></script>
+  {% endunless %}
+  {% if page.layout contains 'articleTEMPLATE'
+    or page.layout contains 'summaryTEMPLATE'
+    or page.url == '/StudyResource/'
+  %}
+    <link rel="stylesheet" href="{{ '/style/reading-settings.css' | relative_url }}?v=4">
+    <script type="module" src="{{ '/script/reading-settings.mjs' | relative_url }}?v=3"></script>
+  {% endif %}
 {% endif %}
+
 <style>
-.lc-member-loading {display:none!important;}
-/* Reserve account surfaces before modules run; do not paint the guest view during restoration. */
-.lc-member-restoring [data-hub-library],.lc-member-restoring [data-hub-mobile-library],
-.lc-member-restoring [data-hub-account],.lc-member-restoring [data-hub-mobile-account],
-.lc-member-restoring [data-hub-view="playlists"] {display:none!important;}
-.lc-member-restoring [data-hub-profile] {position:relative;min-height:120px;}
-.lc-member-restoring [data-hub-profile] > * {visibility:hidden;}
-.lc-member-restoring [data-hub-profile]::after {content:'Restoring your account…';position:absolute;inset:0;display:flex;align-items:center;font-size:1rem;font-weight:400;}
-.lc-member-restoring [data-hub-content] {visibility:hidden;}
-.lc-member-restoring #member-google-option,.lc-member-restoring #member-form,
-.lc-member-restoring #member-google-form,.lc-member-restoring #member-verification {display:none!important;}
-.lc-member-restoring .home-featured > :not(.lc-member-loading),
-.lc-member-restoring #video-category-tabs,
-.lc-member-restoring #videotab-container {visibility:hidden;}
-.lc-member-restoring .home-featured {position:relative; pointer-events:none;}
-.lc-member-restoring .home-featured > .lc-member-loading {display:flex!important; position:absolute; inset:0; align-items:center; justify-content:center; padding:24px; text-align:center;}
-.lc-member-restoring .videos-container > .lc-member-loading {display:flex!important; min-height:35vh; align-items:center; justify-content:center; text-align:center;}
-.lc-member-load-slow {display:none;}
-.lc-member-restore-slow .lc-member-load-normal {display:none;}
-.lc-member-restore-slow .lc-member-load-slow {display:inline;}
-</style>
-<meta name="theme-color" content="#322348">
-{% if page.studio_app == true %}
-<link rel="manifest" href="{{ '/studio.webmanifest' | relative_url }}">
-<meta name="apple-mobile-web-app-title" content="LightCity Studio">
-{% else %}
-<link rel="manifest" href="{{ '/manifest.webmanifest' | relative_url }}">
-{% endif %}
-<link rel="apple-touch-icon" href="{{ '/images/pwa-192.png' | relative_url }}">
-<link rel="stylesheet" href="{{ '/style/pwa.css' | relative_url }}?v=compact-continue-2">
-<script defer src="{{ '/pwa-config.js' | relative_url }}?v=branded-auth-1"></script>
-{% if page.studio_app == true %}
-<script defer src="{{ '/script/studio-install.js' | relative_url }}?v=1" data-base="{{ '/' | relative_url }}"></script>
-{% else %}
-<script defer src="{{ '/script/pwa.js' | relative_url }}?v=android-push-2" data-base="{{ '/' | relative_url }}"></script>
-{% endif %}
-<script type="module" src="{{ '/script/members.js' | relative_url }}?v=timestamp-search-1" data-lightcity-members data-enabled="{% if site.members_enabled == true %}true{% else %}false{% endif %}"></script>
-<link rel="stylesheet" href="{{ '/style/stream-feedback.css' | relative_url }}?v=messages-2">
-<link rel="stylesheet" href="{{ '/style/audio-controls.css' | relative_url }}?v=studio-controls-3">
-<script type="module" src="{{ '/script/media-switch.js' | relative_url }}?v=navigation-shell-1"></script>
-<script defer src="{{ '/script/media-duration.js' | relative_url }}?v=1"></script>
-<script defer src="{{ '/script/audio-links.js' | relative_url }}?v=mobile-speed-1" data-lightcity-audio-links data-base="{{ '/' | relative_url }}"></script>
-
-{% include video-list.html %}
-<script type="application/json" id="lc-public-video-data">{ {% assign personal_public_count = 0 %}{% for personal_id in public_video_ids %}{% unless member_video_ids contains personal_id %}{% if personal_id.size == 11 %}{% if personal_public_count > 0 %},{% endif %}{% assign personal_video = site.data.videos | where: 'id', personal_id | first %}{{ personal_id | jsonify }}:{{ personal_video.title | jsonify | replace: '<', '\u003c' }}{% assign personal_public_count = personal_public_count | plus: 1 %}{% endif %}{% endunless %}{% endfor %} }</script>
-<script type="module" src="{{ '/script/video-personal.js' | relative_url }}?v=mobile-speed-1" data-lightcity-personal data-base="{{ '/' | relative_url }}"></script>
-
-<script type="module" src="{{ '/script/study.js' | relative_url }}?v=related-refresh-1" data-lightcity-study data-base="{{ '/' | relative_url }}" data-catalog="{{ '/study-catalog.json' | relative_url }}"></script>
-
-<script type="application/json" id="lc-public-video-replacements">{ {% assign replacement_comma = '' %}{% for replacement in site.data.video_replacements %}{% if replacement.visibility == 'public' %}{% if public_video_ids contains replacement.to %}{% unless member_video_ids contains replacement.to %}{{ replacement_comma }}{{ replacement.from | jsonify | replace: '<', '\u003c' }}:{{ replacement.to | jsonify | replace: '<', '\u003c' }}{% assign replacement_comma = ',' %}{% endunless %}{% endif %}{% endif %}{% endfor %} }</script>
-
-{% unless page.studio_app == true %}
-<link rel="stylesheet" href="{{ '/style/study-hub.css' | relative_url }}?v=app-theme-1">
-<script type="module" src="{{ '/script/account-hub.mjs' | relative_url }}?v=settings-layout-1"></script>
-<link rel="stylesheet" href="{{ '/style/calendar.css' | relative_url }}?v=1"><script type="module" src="{{ '/script/prayer-member.mjs' | relative_url }}?v=1"></script>
-<script type="module" src="{{ '/script/returning-member.mjs' | relative_url }}?v=2"></script>
-{% include site-shell-config.html %}
-<link rel="stylesheet" href="{{ '/style/site-shell.css' | relative_url }}?v=loading-1">
-{% unless page.url == '/Home/' or page.url == '/members/' %}
-<link rel="modulepreload" href="{{ '/script/account-hub.mjs' | relative_url }}?v=settings-layout-1">
-<link rel="modulepreload" href="{{ '/script/hub-core.mjs' | relative_url }}">
-<link rel="modulepreload" href="{{ '/script/site-shell-core.mjs' | relative_url }}">
-{% endunless %}
-<script type="module" src="{{ '/script/site-shell.mjs' | relative_url }}?v=android-startup-1" data-lightcity-shell></script>
-{% endunless %}
-{% if page.layout contains 'articleTEMPLATE' or page.layout contains 'summaryTEMPLATE' or page.url == '/StudyResource/' %}
-<link rel="stylesheet" href="{{ '/style/reading-settings.css' | relative_url }}?v=4">
-<script type="module" src="{{ '/script/reading-settings.mjs' | relative_url }}?v=3"></script>
-{% endif %}
-
-{% endif %}
-
-<style>
-.lc-native-mini:not([hidden]){display:flex;align-items:center;gap:.65rem;position:fixed;z-index:90;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));padding:.65rem .8rem;border:1px solid #555;border-radius:var(--lc-card-border-radius);background:#202020;color:#fff;box-shadow:0 4px 16px #0005}
-.lc-native-mini a{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit}
-body.lc-native-mini-active #watch-player,body.lc-native-mini-active #watch-mini-controls{visibility:hidden!important}
-body.lc-native-mini-active .lc-native-mini:not([hidden]){z-index:1003}
-.lc-native-mini button{flex:none;min-height:40px;padding:0 .7rem;border:1px solid #666;border-radius:var(--lc-card-border-radius);background:transparent;color:inherit;font:inherit}
+  .lc-native-mini:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    position: fixed;
+    z-index: 90;
+    inset-inline: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #555;
+    border-radius: var(--lc-card-border-radius);
+    background: #202020;
+    color: #fff;
+    box-shadow: 0 4px 16px #0005;
+  }
+  .lc-native-mini a {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: inherit;
+  }
+  body.lc-native-mini-active #watch-player,
+  body.lc-native-mini-active #watch-mini-controls {
+    visibility: hidden !important;
+  }
+  body.lc-native-mini-active .lc-native-mini:not([hidden]) {
+    z-index: 1003;
+  }
+  .lc-native-mini button {
+    flex: none;
+    min-height: 40px;
+    padding: 0 0.7rem;
+    border: 1px solid #666;
+    border-radius: var(--lc-card-border-radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
 </style>
 <script type="module">
-if (globalThis.androidBridge && globalThis.Capacitor?.nativePromise) {
-  const watchPage = /\/Watch\/?$/i.test(location.pathname);
-  const { registerPlugin } = await import({{ '/script/native/capacitor-core.mjs' | relative_url | jsonify }});
-  const audio = registerPlugin('LightCityAudio');
-  const bar = document.createElement('aside');
-  bar.className = 'lc-native-mini';
-  bar.setAttribute('aria-label', 'Current audio');
-  bar.hidden = true;
-  const title = document.createElement('a');
-  const toggle = document.createElement('button');
-  const stop = document.createElement('button');
-  toggle.type = stop.type = 'button';
-  stop.textContent = 'Stop';
-  bar.append(title, toggle, stop);
-  document.body.append(bar);
-  let playing = false, latestState = {};
-  const render = state => {
-    latestState = state;
-    const showOnWatch = document.body.classList.contains('lc-watch-minimized') && document.body.classList.contains('lc-watch-mini-audio');
-    bar.hidden = !/^[\w-]{11}$/.test(state.videoId || '') || Boolean(state.ended) || (watchPage && !showOnWatch);
-    document.body.classList.toggle('lc-native-mini-active', watchPage && !bar.hidden);
-    if (bar.hidden) return;
-    playing = Boolean(state.playing);
-    const url = new URL({{ '/Watch/' | relative_url | jsonify }}, location.origin);
-    url.search = new URLSearchParams({ v: state.videoId, mode: 'audio' });
-    title.href = url.href;
-    title.textContent = state.title || 'LightCity audio';
-    toggle.textContent = playing ? 'Pause' : 'Play';
-  };
-  const refresh = () => audio.state().then(render).catch(() => { bar.hidden = true; });
-  title.onclick = event => {
-    if (!watchPage) return;
-    event.preventDefault();
-    document.getElementById('watch-browse-return')?.click();
-  };
-  toggle.onclick = () => (playing ? audio.pause() : audio.play()).finally(refresh).catch(console.warn);
-  stop.onclick = () => audio.stop().then(() => {
-    if (watchPage) document.getElementById('watch-browse-close')?.click();
-  }).finally(refresh).catch(console.warn);
-  if (watchPage) new MutationObserver(() => render(latestState)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  audio.addListener('state', render).catch(console.warn);
-  window.addEventListener('pageshow', refresh);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-  refresh();
-}
+  if (globalThis.androidBridge && globalThis.Capacitor?.nativePromise) {
+    const watchPage = /\/Watch\/?$/i.test(location.pathname);
+    const { registerPlugin } = await import({{ '/script/native/capacitor-core.mjs' | relative_url | jsonify }});
+    const audio = registerPlugin('LightCityAudio');
+    const bar = document.createElement('aside');
+    bar.className = 'lc-native-mini';
+    bar.setAttribute('aria-label', 'Current audio');
+    bar.hidden = true;
+    const title = document.createElement('a');
+    const toggle = document.createElement('button');
+    const stop = document.createElement('button');
+    toggle.type = stop.type = 'button';
+    stop.textContent = 'Stop';
+    bar.append(title, toggle, stop);
+    document.body.append(bar);
+    let playing = false, latestState = {};
+    const render = state => {
+      latestState = state;
+      const showOnWatch = document.body.classList.contains('lc-watch-minimized') && document.body.classList.contains('lc-watch-mini-audio');
+      bar.hidden = !/^[\w-]{11}$/.test(state.videoId || '') || Boolean(state.ended) || (watchPage && !showOnWatch);
+      document.body.classList.toggle('lc-native-mini-active', watchPage && !bar.hidden);
+      if (bar.hidden) return;
+      playing = Boolean(state.playing);
+      const url = new URL({{ '/Watch/' | relative_url | jsonify }}, location.origin);
+      url.search = new URLSearchParams({ v: state.videoId, mode: 'audio' });
+      title.href = url.href;
+      title.textContent = state.title || 'LightCity audio';
+      toggle.textContent = playing ? 'Pause' : 'Play';
+    };
+    const refresh = () => audio.state().then(render).catch(() => { bar.hidden = true; });
+    title.onclick = event => {
+      if (!watchPage) return;
+      event.preventDefault();
+      document.getElementById('watch-browse-return')?.click();
+    };
+    toggle.onclick = () => (playing ? audio.pause() : audio.play()).finally(refresh).catch(console.warn);
+    stop.onclick = () => audio.stop().then(() => {
+      if (watchPage) document.getElementById('watch-browse-close')?.click();
+    }).finally(refresh).catch(console.warn);
+    if (watchPage) new MutationObserver(() => render(latestState)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    audio.addListener('state', render).catch(console.warn);
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    refresh();
+  }
 </script>
