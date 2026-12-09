@@ -377,12 +377,15 @@ header button,
   min-height: 35px;
   min-width: 40px;
 }
-#close-player {
+#resize-player,#close-player {
   /*background:red!important;*/
   font:
     400 25px / 1 "Outfit",
     "Segoe UI",
     sans-serif;
+}
+#close-player {
+  /*background:red!important;*/
 }
 body:has(> #view) > nav a {
   min-height: 60px;
