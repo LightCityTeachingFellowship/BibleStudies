@@ -292,6 +292,10 @@ body:not(.lc-v2-watch-active) #player.is-audio #audio-mini {
   align-items: center;
   gap: 8px;
   padding: 10px;
+  border: 1px solid var(--border);
+}
+#audio-mini button {
+  white-space: nowrap;
 }
 #audio-title {
   flex: 1;
@@ -299,6 +303,9 @@ body:not(.lc-v2-watch-active) #player.is-audio #audio-mini {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+#audio-toggle, #audio-stop {
+  border: 1px solid var(--border);
 }
 dialog {
   max-width: min(90vw, 420px);
@@ -398,10 +405,6 @@ body:not(.lc-v2-watch-active) #player.is-audio:not([hidden]) {
   width: calc(100vw - 24px);
   max-width: 620px;
 }
-#audio-mini button {
-  white-space: nowrap;
-}
-
 body:has(> #view) > nav a[aria-current="page"] {
   color: var(--accent);
 }

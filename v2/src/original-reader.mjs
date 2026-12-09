@@ -72,7 +72,7 @@ export function mountOriginalReader({
       child.head.append(style);
       const chromeStyle = child.createElement("link");
       chromeStyle.rel = "stylesheet";
-      chromeStyle.href = "/style/app-reader-chrome.css?v=12";
+      chromeStyle.href = "/style/app-reader-chrome.css?v=related-layout-1";
       const chromeReady = new Promise((resolve) => {
         chromeStyle.addEventListener("load", resolve, { once: true });
         chromeStyle.addEventListener("error", resolve, { once: true });

@@ -455,3 +455,24 @@ body .lc-study-related-row > .lc-library-share-feedback {
   grid-column: 1 / -1;
   grid-row: 3;
 }
+
+/* On wider reading pages, keep recommendations compact and easy to scan. */
+@media (min-width: 620px) {
+  body .lc-study-related [data-study-related-list] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+  body .lc-study-related-row {
+    grid-template-columns: minmax(110px, 38%) minmax(0, 1fr);
+    grid-template-rows: min-content min-content;
+    align-content: start;
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
+  }
+  body .lc-study-related-copy strong {
+    font-size: 16px !important;
+  }
+}

@@ -3,7 +3,7 @@ import {
   waitForReadingSession,
 } from "./reading-navigation.mjs?v=1";
 import { createViewLoading } from "./view-loading.mjs";
-import { mountOriginalReader } from "./original-reader.mjs?v=yahweh-1";
+import { mountOriginalReader } from "./original-reader.mjs?v=related-layout-1";
 // Only publications in the verified audience's catalogue may be displayed.
 export function createReaderView({
   document,

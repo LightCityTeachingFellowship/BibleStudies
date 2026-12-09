@@ -324,7 +324,7 @@ const routes = [
         title: "Reading",
         loadingScreen: true,
         load: async () =>
-          (await import("./src/reader-view.mjs?v=yahweh-1")).createReaderView({
+          (await import("./src/reader-view.mjs?v=related-layout-1")).createReaderView({
             document,
             url,
             services,
