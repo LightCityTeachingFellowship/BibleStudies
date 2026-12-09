@@ -366,7 +366,7 @@ export function createWatchView({ document, services, url }) {
     try {
       const [catalogue, core] = await Promise.all([
         services.resources.get("publications"),
-        import("/script/study-core.mjs?v=related-date-1"),
+        import("/script/study-core.mjs?v=related-ranked-1"),
       ]);
       if (
         disposed ||
@@ -392,23 +392,20 @@ export function createWatchView({ document, services, url }) {
           catalogue.publications || [],
           videos,
         );
-      for (const row of matched.reading || []) {
-        if (row.entry?.url)
-          relatedList.append(
-            relatedRow({
-              item: row.entry,
-              reason: row.reason,
-              type: "reading",
-            }),
-          );
+      const candidates = [
+        ...(matched.reading || [])
+          .filter((row) => row.entry?.url)
+          .map((row) => ({ item: row.entry, reason: row.reason, type: "reading", score: row.score })),
+        ...(matched.media || [])
+          .filter((item) => item.id !== state.id)
+          .map((item) => ({ item, reason: item.reason, type: "video", score: item.score })),
+      ];
+      function renderRelated() {
+        const ranked = core.rankRelatedCandidates(candidates);
+        relatedList.replaceChildren(...ranked.map(relatedRow));
+        related.hidden = !candidates.length;
       }
-      for (const item of matched.media || []) {
-        if (item.id !== state.id)
-          relatedList.append(
-            relatedRow({ item, reason: item.reason, type: "video" }),
-          );
-      }
-      related.hidden = !relatedList.children.length;
+      renderRelated();
       // Archive lookup is independent so a slow or unavailable archive never holds up the other suggestions.
       void services.resources
         .get("archive")
@@ -469,14 +466,16 @@ export function createWatchView({ document, services, url }) {
             }))
             .filter((row) => row.score > 0 && !chosen.has(row.id))
             .sort((a, b) => b.score - a.score);
-          for (const match of [...suggestions, ...titleMatches].slice(0, 3)) {
+          for (const match of [...suggestions, ...titleMatches]) {
             const item = rows.get(match.id);
-            if (item)
-              relatedList.append(
-                relatedRow({ item, reason: match.reason, type: "archive" }),
-              );
+            if (item) candidates.push({
+              item,
+              reason: match.reason,
+              type: "archive",
+              score: match.score,
+            });
           }
-          related.hidden = !relatedList.children.length;
+          renderRelated();
         })
         .catch(() => {});
     } catch {

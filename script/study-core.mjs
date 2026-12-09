@@ -140,13 +140,16 @@ export function relatedResources(current, entries, videos) {
   const sameDate = (days) => [...days].some((day) => dates.has(day));
   const ranked = (item, linked, days) => {
     const byDate = sameDate(days);
+    const candidateWords = words(item.title || item.entry?.title);
+    const overlap = [...candidateWords].filter((word) => own.has(word)).length;
+    const matchScore = linked + (byDate ? 20 : 0) + overlap;
+    const similarity = overlap && own.size && candidateWords.size
+      ? (2 * overlap) / (own.size + candidateWords.size)
+      : 0;
     return {
       ...item,
-      score:
-        linked +
-        (byDate ? 20 : 0) +
-        [...words(item.title || item.entry?.title)].filter((w) => own.has(w))
-          .length,
+      matchScore,
+      score: matchScore + similarity * 10,
       reason: linked > 0 ? "explicit" : byDate ? "date" : "title",
     };
   };
@@ -160,15 +163,21 @@ export function relatedResources(current, entries, videos) {
         contentDates(e.date, e.title),
       ),
     )
-    .filter((r) => r.score >= 2)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 4);
+    .filter((r) => r.matchScore >= 2)
+    .sort((a, b) => b.score - a.score);
   const media = [...videos]
     .map(([id, title]) =>
       ranked({ id, title }, explicit.has(id) ? 100 : 0, videoDates.get(id)),
     )
-    .filter((v) => v.score >= 3)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
+    .filter((v) => v.matchScore >= 3)
+    .sort((a, b) => b.score - a.score);
   return { reading: scored, media };
+}
+
+// Rank all resource types together, with a preference for current resources.
+export function rankRelatedCandidates(candidates) {
+  return [...candidates].sort((a, b) =>
+    (b.score * (b.type === "archive" ? 0.5 : 1)) -
+    (a.score * (a.type === "archive" ? 0.5 : 1))
+  );
 }

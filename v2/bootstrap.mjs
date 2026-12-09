@@ -342,7 +342,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=watch-menu-fix-1")
+            await import("./src/watch-view.mjs?v=related-ranked-1")
           ).createWatchView({ document, services, url }),
       });
     },
@@ -536,7 +536,7 @@ app.services.getStudy = () =>
   (studyPromise ??= Promise.all([
     import("./src/study-service.mjs?v=app-v2-1"),
     import("/script/study-store.mjs"),
-    import("/script/study-core.mjs?v=related-date-1"),
+    import("/script/study-core.mjs?v=related-ranked-1"),
   ])
     .then(
       ([
