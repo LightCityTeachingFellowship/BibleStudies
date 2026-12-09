@@ -329,6 +329,18 @@ h2 {
   box-sizing: border-box;
   margin-bottom: 16px;
 }
+#admin-ready-dialog .studio-copy-feedback {
+  display: inline-block;
+  margin: 14px 0 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #244d3d;
+  color: #fff;
+  font-size: 14px;
+}
+#admin-ready-dialog .studio-copy-feedback[hidden] {
+  display: none;
+}
 .studio-test-settings {
   margin: 20px 0;
 }

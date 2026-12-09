@@ -20,10 +20,10 @@ studio_app: true
     </script>
     {% include pwa-head.html %}
     {% include browse-head.html %}
-    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=library-layout-1">
+    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=copy-feedback-1">
     <script
       type="module"
-      src="{{ '/script/admin.mjs' | relative_url }}?v=library-refresh-1"
+      src="{{ '/script/admin.mjs' | relative_url }}?v=copy-feedback-1"
     ></script>
     <script
       type="module"
@@ -851,6 +851,7 @@ studio_app: true
               <button id="admin-ready-copy" type="button" class="primary">Copy link</button
               ><button id="admin-ready-close" type="button">Close</button>
             </div>
+            <p id="admin-ready-copy-status" class="studio-copy-feedback" role="status" aria-live="polite" hidden></p>
           </dialog>
         </div>
         <noscript>Enable JavaScript to sign in to LightCity Studio.</noscript>

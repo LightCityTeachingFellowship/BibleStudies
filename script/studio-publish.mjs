@@ -39,16 +39,34 @@ export function setupStudioPublisher({
     timer = null;
   }
   const owned = () => job && api()?.user?.uid === job.uid;
-  async function copy() {
-    const url = get("admin-quick-link").value;
+  let copyFeedbackTimer = null;
+  async function copy(fromDialog = false) {
+    const input = get(fromDialog ? "admin-ready-url" : "admin-quick-link");
+    const feedback = get("admin-ready-copy-status");
+    const url = input.value;
     if (!url) return;
+    if (fromDialog && feedback) {
+      clearTimeout(copyFeedbackTimer);
+      feedback.hidden = true;
+      feedback.textContent = "";
+    }
     try {
       await navigator.clipboard.writeText(url);
       status("Ready link copied.");
+      if (fromDialog && feedback) {
+        feedback.textContent = "Link copied";
+        feedback.hidden = false;
+        copyFeedbackTimer = setTimeout(() => { feedback.hidden = true; }, 3500);
+        copyFeedbackTimer?.unref?.();
+      }
     } catch {
-      get("admin-quick-link").focus();
-      get("admin-quick-link").select();
+      input.focus();
+      input.select();
       status("Select and copy the ready link.");
+      if (fromDialog && feedback) {
+        feedback.textContent = "Couldn’t copy automatically. The link is selected so you can copy it.";
+        feedback.hidden = false;
+      }
     }
   }
   function chime() {
@@ -89,6 +107,8 @@ export function setupStudioPublisher({
           ? "Private test ready"
           : "Ready to share!";
     const dialog = get("admin-ready-dialog");
+    const feedback = get("admin-ready-copy-status");
+    if (feedback) { clearTimeout(copyFeedbackTimer); feedback.hidden = true; feedback.textContent = ""; }
     get("admin-ready-title").textContent = item.title;
     get("admin-ready-url").value = item.url;
     if (dialog?.showModal && !dialog.open) dialog.showModal();
@@ -380,10 +400,7 @@ export function setupStudioPublisher({
     });
   }
   get("admin-quick-copy").addEventListener("click", () => void copy());
-  get("admin-ready-copy").addEventListener("click", () => {
-    get("admin-quick-link").value = get("admin-ready-url").value;
-    void copy();
-  });
+  get("admin-ready-copy").addEventListener("click", () => void copy(true));
   get("admin-ready-close").addEventListener("click", () =>
     get("admin-ready-dialog").close(),
   );
