@@ -153,6 +153,12 @@
       src="{{ '/script/studio-install.js' | relative_url }}?v=1"
       data-base="{{ '/' | relative_url }}"
     ></script>
+    <script
+      defer
+      src="{{ '/script/pwa.js' | relative_url }}?v=studio-notifications-1"
+      data-base="{{ '/' | relative_url }}"
+      data-studio="true"
+    ></script>
   {% else %}
     <script
       defer

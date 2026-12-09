@@ -21,7 +21,7 @@ export async function preparePublication({ root, previous, desired, recordings, 
   if (publish) {
     await writeVideoSharePages(root,plan.videos);
     await mkdir(join(root, 'tools/audio-library/work'), { recursive: true });
-    await writeFile(join(root, 'tools/audio-library/work/publication.json'), JSON.stringify({ videos: plan.videos, sourceIds, titleMetadata }));
+    await writeFile(join(root, 'tools/audio-library/work/publication.json'), JSON.stringify({ videos: plan.videos, sourceIds, titleMetadata, live: live.map(({videoId,active,replay,expiresAt}) => ({videoId,active,replay,expiresAt})) }));
     // These are build-only copies. The checkout is disposable; the user's source
     // ID files remain desired input for the Windows helper and later builds.
     for (const audience of ['public', 'members']) await writeFile(join(root, `_includes/video-ids-${audience}.txt`), plan.videos.filter(v => (v.visibility === 'public' ? 'public' : 'members') === audience).map(v => v.id).join('\n') + '\n');

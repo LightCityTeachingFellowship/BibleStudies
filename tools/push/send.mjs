@@ -1,3 +1,5 @@
+import {readFile} from 'node:fs/promises';
+import {liveNotification} from '../members/functions/live-notification.mjs';
 import {configuredNotification} from '../members/functions/notification-templates.mjs';
 import {splitReplacementNotifications,publishedNotificationLibrary} from '../video-replacements.mjs';
 import {initializeApp,cert} from 'firebase-admin/app';
@@ -150,12 +152,15 @@ if(textItems.length) {
  const latest=textItems.at(-1);
  plans.push({items:textItems,data:{id:latest.key,title:textItems.length===1?latest.title:`${textItems.length} new LightCity resources`,body:textItems.length===1?`A new ${latest.kind || 'resource'} is available.`:'New articles or summaries are available.',url:textItems.length===1?latest.url:new URL('Teaching-Articles/',origin).href}});
 }
+let liveEntries=[];
+try{const build=JSON.parse(await readFile('tools/audio-library/work/publication.json','utf8'));if(Array.isArray(build.live))liveEntries=build.live;}catch{/* Live status is optional; recorded notifications still send. */}
 for(const item of pending.filter(item=>item.kind==='video')) plans.push({items:[item],audience:visibilityEnabled?item.visibility:'public',data:await videoNotificationData(item)});
 const subscribers=await db.collection('webPushSubscribers').get();
 const approvedDevices=visibilityEnabled ? await memberDeviceIds(db,getAuth(),subscribers.docs) : new Set();
 for(const plan of plans) {
  const item=plan.items.at(-1),type=item.kind==='video'?'video':item.kind==='Article'?'article':item.kind==='Summary'?'summary':null;
  if(type)plan.data=await configuredNotification(db,type,plan.data,{contentTitle:item.title||plan.data.body,contentType:item.kind});
+ if(item.kind==='video')plan.data=liveNotification(plan.data,item.id.replace(/^video:/,''),liveEntries);
  let failed=false;
  const targets=recipients(subscribers.docs,plan.audience,approvedDevices);
  for(let i=0;i<targets.length;i+=500) {

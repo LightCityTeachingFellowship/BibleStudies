@@ -1,8 +1,9 @@
+import {liveNotification} from './live-notification.mjs';
 import {configuredNotification} from './notification-templates.mjs';
 import {syncStudioBackup} from './studio-removal.mjs';
 import {createHash} from 'node:crypto';
 import {memberDeviceIds,recipients} from './push-audiences.mjs';
-export async function finishDirectPublication({id,db,auth,messaging,github}){
+export async function finishDirectPublication({id,db,auth,messaging,github,live}){
  const ref=db.doc('churchStudioPublications/'+id),job=(await ref.get()).data();
  if(!job?.direct||job.state!=='ready')return;
  const current=await db.doc('churchVideoLibrary/current').get(),video=current.data()?.videos?.find(v=>v.id===id&&v.visibility===job.visibility);
@@ -16,7 +17,8 @@ export async function finishDirectPublication({id,db,auth,messaging,github}){
    else{
     const subscribers=await db.collection('webPushSubscribers').get(),approved=video.visibility==='members'?await memberDeviceIds(db,auth,subscribers.docs):new Set();
     const targets=recipients(subscribers.docs,video.visibility,approved),url='https://lightcityfellowship.com/Watch/?v='+id;
-    const data=await configuredNotification(db,'video',{id:key,title:'Video',body:video.title,url,image:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'},{contentTitle:video.title,contentType:'Video'});
+    let data=await configuredNotification(db,'video',{id:key,title:'Video',body:video.title,url,image:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'},{contentTitle:video.title,contentType:'Video'});
+    try{data=liveNotification(data,id,await live?.catalog?.());}catch{/* A temporary live lookup failure must not prevent notifications. */}
     for(let i=0;i<targets.length;i+=500){
      const batch=targets.slice(i,i+500),refs=batch.map(d=>db.doc('churchStudioPushBatches/'+key+'/tokens/'+createHash('sha256').update(d.data().token).digest('hex')));
      const receipts=await db.getAll(...refs),docs=batch.filter((d,j)=>!receipts[j].exists);

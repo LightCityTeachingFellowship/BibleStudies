@@ -72,7 +72,7 @@ async function showLightCityNotification(payload) {
  try {
   await self.registration.showNotification(data.title || notification.title || 'LightCity', {
    body: data.body || notification.body || 'A new resource is available',
-   icon: new URL('images/pwa-192.png', BASE).href,
+   icon: data.icon || new URL('images/pwa-192.png', BASE).href,
    badge: new URL('images/notification-badge.png', BASE).href,
    ...(image ? { image } : {}), tag: data.id || key || 'lightcity-update',
    // Alert again when a publication replaces its existing notification.

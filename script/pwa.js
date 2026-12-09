@@ -1,5 +1,7 @@
 (() => {
-  const base = new URL(document.currentScript.dataset.base, location.origin);
+  const script = document.currentScript;
+  const base = new URL(script.dataset.base, location.origin);
+  const studioMode = script.dataset.studio === "true";
   if (!("serviceWorker" in navigator)) return;
   let registrationRequest;
   function registerWorker() {
@@ -32,6 +34,7 @@
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const config = globalThis.LIGHTCITY_PUSH;
   const allowInvitations =
+    !studioMode &&
     !document.getElementById("member-page") &&
     !document.querySelector("#chooseCat,#QandA-section,#cat-bibleQuiz-inner");
   const nativePush = window.Capacitor?.isPluginAvailable?.("LightCityPush")
@@ -241,7 +244,7 @@
       !document.hidden
     )
       retryPopup = setTimeout(render, 5000);
-    settings.hidden = !canNotify || (!quizSettings && !active);
+    settings.hidden = studioMode || !canNotify || (!quizSettings && !active);
     if (quizSettings) {
       disable.hidden = !active;
       quizEnable.hidden = active;
@@ -267,6 +270,7 @@
     else if (!installPopup.hidden) snoozeInstall();
   });
   window.addEventListener("beforeinstallprompt", (event) => {
+    if (studioMode) return;
     event.preventDefault();
     prompt = event;
     render();

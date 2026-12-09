@@ -25,3 +25,11 @@ assert.equal(sent.length,1,'silent addition sends no member or public push on in
 assert.equal(store.get('webPushSent/'+key).silent,true);
 assert.equal(store.get('churchStudioPublications/'+id).backedUp,true,'silent additions still back up to the ID list');
 console.log('PASS: silent new publication and backup without any viewer notification.');
+
+const liveId='LIVEtest001', liveKey=createHash('sha256').update('video:'+liveId).digest('hex');
+store.set('churchVideoLibrary/current',{videos:[{id:liveId,title:'Sunday service',visibility:'public'}]});
+store.set('churchStudioPublications/'+liveId,{direct:true,state:'ready',visibility:'public'});
+await finishDirectPublication({...deps,id:liveId,live:{catalog:async()=>[{videoId:liveId,active:true,replay:false,expiresAt:Date.now()+60000}]}});
+assert.equal(sent.at(-1).notification.title,'🔴 Video');
+assert.equal(store.get('webPushSent/'+liveKey).direct,true);
+console.log('PASS: the direct publication path marks active live broadcasts.');

@@ -159,14 +159,14 @@ export const getStudioHelperLibrary=onRequest({...options,secrets:[studioGitHubT
 });
 export const getPublicVideoLibrary=onCall(options,async()=>({videos:await publicVideoLibrary(getFirestore())}));
 export const shareChurchVideo=onRequest({...options,cors:false},(req,res)=>serveVideoShare(req,res,getFirestore()));
-export const finishStudioPublication=onDocumentWritten({document:'churchStudioPublications/{videoId}',region:'us-central1',secrets:[studioGitHubToken],retry:true,timeoutSeconds:180,maxInstances:3},async event=>{
+export const finishStudioPublication=onDocumentWritten({document:'churchStudioPublications/{videoId}',region:'us-central1',secrets:[studioGitHubToken,livePlaybackKey],retry:true,timeoutSeconds:180,maxInstances:3},async event=>{
   const after=event.data?.after.data(),before=event.data?.before.data();
  if(after?.state==='removed'){
   if(before?.state==='removed'&&before?.operationId===after.operationId)return;
   await syncStudioBackup({id:event.params.videoId,db:getFirestore(),github:studioGitHub});return;
  }
  if(after?.state!=='ready'||before?.state==='ready')return;
- await finishDirectPublication({id:event.params.videoId,db:getFirestore(),auth:getAuth(),messaging:getMessaging(),github:studioGitHub});
+ await finishDirectPublication({id:event.params.videoId,db:getFirestore(),auth:getAuth(),messaging:getMessaging(),github:studioGitHub,live});
 });
 export const checkStudioAudioReady=onSchedule({schedule:'every 1 minutes',region:'us-central1',secrets:[livePlaybackKey],timeoutSeconds:120,maxInstances:1},async()=>{
  const pending=await getFirestore().collection('churchStudioPublications').where('state','==','pending').limit(100).get();
