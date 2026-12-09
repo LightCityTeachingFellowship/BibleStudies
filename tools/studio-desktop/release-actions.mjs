@@ -55,7 +55,7 @@ export function createReleaseActions({project,dialog,getWindow,run=execute,reque
   try{
    const pick=await dialog.showOpenDialog(getWindow(),{title:'Select the APK you tested',defaultPath:join(android,'releases'),properties:['openFile'],filters:[{name:'Android app',extensions:['apk']}]});if(pick.canceled||pick.filePaths.length!==1)return;
    const apk=pick.filePaths[0],file=basename(apk),info=await inspect(apk,android,run),tag='v'+info.version;
-   if(file!==`LightCity-${info.version}-production.apk`)throw Error('The APK file name does not match its version.');
+   if(file!==`LightCity v${info.version}.apk` && file!==`LightCity-${info.version}-production.apk`)throw Error('The APK file name does not match its version.');
    const size=(await stat(apk)).size;if(!size||size>512*1024*1024)throw Error('The APK size is unexpected.');
    const bytes=await readFile(apk),hash=sha256(bytes);
    oldUpdate=await readFile(join(project,'android-update.json'),'utf8');oldPage=await readFile(join(project,'downloads.html'),'utf8');const current=JSON.parse(oldUpdate);
@@ -77,7 +77,7 @@ export function createReleaseActions({project,dialog,getWindow,run=execute,reque
    const downloaded=await request(repoApi+'/releases/assets/'+asset.id,{redirect:'manual',headers:{Accept:'application/octet-stream','X-GitHub-Api-Version':'2022-11-28',Authorization:'Bearer '+token}});
    let assetResponse=downloaded;if(downloaded.status===302){const location=new URL(downloaded.headers.get('location'));if(location.protocol!=='https:'||!['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(location.hostname))throw Error('Unexpected GitHub asset download address.');assetResponse=await request(location.href,{redirect:'error'});}
    if(!assetResponse.ok)throw Error('Could not download the uploaded APK for verification.');const uploadedBytes=Buffer.from(await assetResponse.arrayBuffer());if(sha256(uploadedBytes)!==hash)throw Error('The uploaded APK did not match the local file.');
-   const url=`https://github.com/${REPO}/releases/download/${tag}/${file}`;
+   const url=`https://github.com/${REPO}/releases/download/${tag}/${encodeURIComponent(file)}`;
    newPage=updateDownloadPage(oldPage,url);newUpdate=JSON.stringify({...current,versionCode:info.code,versionName:info.version,downloadUrl:url,sha256:hash})+'\n';
    if(await readFile(join(project,'downloads.html'),'utf8')!==oldPage||await readFile(join(project,'android-update.json'),'utf8')!==oldUpdate)throw Error('Website files changed while preparing the draft.');
    await writeFile(join(project,'downloads.html'),newPage);prepared=true;await writeFile(join(project,'android-update.json'),newUpdate);

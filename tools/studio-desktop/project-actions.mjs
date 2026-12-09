@@ -25,14 +25,22 @@ export function createProjectActions({dialog, shell, getWindow, run=execute, hom
   const root=join(dirname(project),'LightCity-Android');
   const script=join(project,'tools','Build-Android-From-Website.ps1');
   await readFile(script);
-  const answer=await dialog.showMessageBox(getWindow(),{type:'question',title:'Build Android app',message:'Build a signed Android APK from this website project?',detail:'This may take several minutes. The APK stays on this computer and is not published.',buttons:['Build APK','Cancel'],defaultId:1,cancelId:1});
+  // To bring back the patch/minor/major chooser, uncomment this block and
+  // replace the confirmation below; then pass releaseTypes[answer.response]
+  // to the build command as -ReleaseType.
+  /*
+  const answer=await dialog.showMessageBox(getWindow(),{type:'question',title:'Choose a release version',message:'What kind of Android release is this?',detail:'Examples based on 1.0.22:\nPatch: fixes and small changes (1.0.22 → 1.0.23).\nMinor: new features (1.0.22 → 1.1.0).\nMajor: significant changes (1.0.22 → 2.0.0).\n\nThe APK stays on this computer and is not published.',buttons:['Patch','Minor','Major','Cancel'],defaultId:0,cancelId:3});
+  const releaseTypes=['Patch','Minor','Major'];
+  if(!releaseTypes[answer.response])return;
+  */
+  const answer=await dialog.showMessageBox(getWindow(),{type:'question',title:'Build Android app',message:'Build a signed Android APK from this website project?',detail:'The patch version increases automatically. The APK stays on this computer and is not published.',buttons:['Build APK','Cancel'],defaultId:0,cancelId:1});
   if(answer.response!==0)return;
   try {
    await run('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',script],{cwd:project,windowsHide:true,maxBuffer:20_000_000,timeout:60*60*1000});
    const gradle=await readFile(join(root,'android','app','build.gradle'),'utf8');
    const version=gradle.match(/^\s*versionName\s+"([0-9A-Za-z._-]+)"\s*$/m)?.[1];
    if(!version)throw Error('Build finished, but the version could not be read.');
-   const apk=join(root,'releases',`LightCity-${version}-production.apk`);
+   const apk=join(root,'releases',`LightCity v${version}.apk`);
    await dialog.showMessageBox(getWindow(),{type:'info',title:'APK ready',message:'Your signed APK is ready.',detail:apk});
    shell.showItemInFolder(apk);
   } catch(error) {

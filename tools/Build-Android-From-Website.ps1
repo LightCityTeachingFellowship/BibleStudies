@@ -1,4 +1,8 @@
-param([switch]$CheckOnly)
+param(
+  [switch]$CheckOnly,
+  [ValidateSet('Patch', 'Minor', 'Major')]
+  [string]$ReleaseType = 'Patch'
+)
 $ErrorActionPreference = 'Stop'
 $website = Split-Path -Parent $PSScriptRoot
 $android = Join-Path (Split-Path -Parent $website) 'LightCity-Android'
@@ -22,11 +26,21 @@ if ($update.versionName -match '^(\d+)\.(\d+)\.(\d+)$') {
 }
 $code = [Math]::Max($oldCode, [int]$update.versionCode) + 1
 $releaseFolder = Join-Path $android 'releases'
+switch ($ReleaseType) {
+  'Major' { $major++; $minor = 0; $patch = 0 }
+  'Minor' { $minor++; $patch = 0 }
+  'Patch' { $patch++ }
+}
 do {
-  $patch++
   $version = "$major.$minor.$patch"
-  $finalApk = Join-Path $releaseFolder "LightCity-$version-production.apk"
-} while (Test-Path -LiteralPath $finalApk)
+  $finalApk = Join-Path $releaseFolder "LightCity v$version.apk"
+  $legacyApk = Join-Path $releaseFolder "LightCity-$version-production.apk"
+  $exists = (Test-Path -LiteralPath $finalApk) -or (Test-Path -LiteralPath $legacyApk)
+  if ($exists -and $ReleaseType -ne 'Patch') {
+    throw "An APK for version $version already exists. Choose another release type or review that file first."
+  }
+  if ($exists) { $patch++ }
+} while ($exists)
 if ($CheckOnly) { Write-Host "Next Android version: $version (code $code). No files changed."; return }
 $updated = [regex]::Replace($gradle, '(?m)^(\s*versionCode\s+)\d+(\s*)$', ('$'+'{1}'+$code+'$'+'{2}'))
 $updated = [regex]::Replace($updated, '(?m)^(\s*versionName\s+)"[^"]+"(\s*)$', ('$'+'{1}'+[char]34+$version+[char]34+'$'+'{2}'))
