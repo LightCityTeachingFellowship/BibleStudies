@@ -8,9 +8,18 @@ permalink: /downloads/
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Download LightCity</title>
+    <script>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('theme'); } catch {}
+        const dark = saved === 'darkMODE' || (saved !== 'lightMODE' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
     {% include pwa-head.html %}
     {% include browse-head.html %}
-    <link rel="stylesheet" href="/v2/app.css?v=downloads-2">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/v2/app.css?v=downloads-menu-2">
   </head>
   <body class="lc-download-page">
     <main class="download-page">

@@ -1,3 +1,11 @@
+// The shared site settings toggle the body's darkmode class.
+// Keep the app's theme variables in step without reloading the page.
+const syncTheme = () => {
+  document.documentElement.dataset.theme = document.body.classList.contains("darkmode") ? "dark" : "light";
+};
+new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+syncTheme();
+
 const section = document.getElementById("download-member"),
   link = document.getElementById("member-app-link");
 function render() {
