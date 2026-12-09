@@ -22,6 +22,9 @@ for (const folder of ['v2','script','style']) for (const file of await walk(join
  if (!['.css','.mjs','.js','.html'].includes(extension) || file.endsWith('.min.js') || (extension === '.html' && folder !== 'v2')) continue;
  const source=await readFile(file,'utf8'); let result;
  if (extension==='.css') {
+  // clean-css does not understand @scope and can move scoped rules outside it.
+  // Leave these styles intact until the optimizer can preserve their scope.
+  if (/@scope\b/i.test(source)) continue;
   const output=new CleanCSS({level:1,rebase:false}).minify(source);
   if(output.errors.length) throw Error(`${file}: ${output.errors.join('; ')}`);
   result=output.styles;

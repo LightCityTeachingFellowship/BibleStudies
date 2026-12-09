@@ -75,6 +75,7 @@ jobs:
         if: steps.readiness.outputs.publish == 'true' && inputs.operation != 'validate'
         run: |
           npm ci --prefix tools/asset-build
+          node tools/asset-build/test-optimize.mjs
           node tools/asset-build/optimize.mjs _site
       - uses: actions/upload-pages-artifact@v3
         if: steps.readiness.outputs.publish == 'true' && inputs.operation != 'validate'
