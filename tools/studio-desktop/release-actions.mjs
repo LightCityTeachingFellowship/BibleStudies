@@ -71,13 +71,15 @@ export function createReleaseActions({project,dialog,getWindow,run=execute,reque
    if(!draft){const response=await api(repoApi+'/releases',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tag_name:tag,target_commitish:'master',name:'LightCity '+info.version,draft:true,prerelease:false})});draft=await response.json();}
    releaseId=draft.id;if(!Number.isSafeInteger(releaseId)||draft.draft!==true)throw Error('GitHub did not return a valid draft release.');
    const assets=await (await api(repoApi+'/releases/'+releaseId+'/assets?per_page=100')).json();
-   if(assets.some(x=>x.name!==file)||assets.filter(x=>x.name===file).length>1)throw Error('The draft has unexpected attachments. Review it on GitHub.');
+   // GitHub can replace spaces with dots when naming release assets.
+   const acceptedNames=new Set([file,file.replace(/ /g,'.')]);
+   if(assets.length>1||assets.some(x=>!acceptedNames.has(x.name)))throw Error('The draft has unexpected attachments. Review it on GitHub.');
    let asset=assets[0];if(!asset){const uploaded=await api(`https://uploads.github.com/repos/${REPO}/releases/${releaseId}/assets?name=${encodeURIComponent(file)}`,{method:'POST',headers:{'Content-Type':'application/vnd.android.package-archive'},body:bytes});asset=await uploaded.json();}
-   if(!Number.isSafeInteger(asset.id)||asset.name!==file||asset.size!==size)throw Error('The uploaded APK metadata did not match.');
+   if(!Number.isSafeInteger(asset.id)||!acceptedNames.has(asset.name)||asset.size!==size||(asset.state&&asset.state!=='uploaded'))throw Error('The uploaded APK metadata did not match.');
    const downloaded=await request(repoApi+'/releases/assets/'+asset.id,{redirect:'manual',headers:{Accept:'application/octet-stream','X-GitHub-Api-Version':'2022-11-28',Authorization:'Bearer '+token}});
    let assetResponse=downloaded;if(downloaded.status===302){const location=new URL(downloaded.headers.get('location'));if(location.protocol!=='https:'||!['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(location.hostname))throw Error('Unexpected GitHub asset download address.');assetResponse=await request(location.href,{redirect:'error'});}
    if(!assetResponse.ok)throw Error('Could not download the uploaded APK for verification.');const uploadedBytes=Buffer.from(await assetResponse.arrayBuffer());if(sha256(uploadedBytes)!==hash)throw Error('The uploaded APK did not match the local file.');
-   const url=`https://github.com/${REPO}/releases/download/${tag}/${encodeURIComponent(file)}`;
+   const url=`https://github.com/${REPO}/releases/download/${tag}/${encodeURIComponent(asset.name)}`;
    newPage=updateDownloadPage(oldPage,url);newUpdate=JSON.stringify({...current,versionCode:info.code,versionName:info.version,downloadUrl:url,sha256:hash})+'\n';
    if(await readFile(join(project,'downloads.html'),'utf8')!==oldPage||await readFile(join(project,'android-update.json'),'utf8')!==oldUpdate)throw Error('Website files changed while preparing the draft.');
    await writeFile(join(project,'downloads.html'),newPage);prepared=true;await writeFile(join(project,'android-update.json'),newUpdate);
