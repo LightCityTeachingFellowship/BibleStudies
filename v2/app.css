@@ -156,6 +156,7 @@ header #account {
   border-radius: var(--lc-card-border-radius);
   overflow: visible;
   max-width: none;
+  border: 1px solid var(--border);
 }
 .lc-v2-featured-art {
   position: relative;
@@ -240,6 +241,7 @@ body:has(> #view) > nav a:focus-visible {
   border-radius: var(--lc-card-border-radius);
   overflow: hidden;
   box-shadow: 0 4px 20px #0009;
+  border: 1px solid var(--border)
 }
 #player-actions {
   display: flex;
@@ -2235,6 +2237,8 @@ body:not(.lc-v2-watch-active):has(#player.is-audio:not([hidden])) #view {
   background: #000;
 }
 .lc-v2-watch-title-row {
+  position: relative;
+  z-index: 40;
   grid-row: 2;
   display: flex;
   align-items: flex-start;
@@ -3629,7 +3633,7 @@ body.lc-v2-inline-active #player .lc-inline-audio select {
   border-radius: var(--lc-card-border-radius);
   background: var(--panel);
   box-shadow: 0 8px 24px #0005;
-  z-index: 50;
+  z-index: 999;
 }
 #view .lc-content-menu-action,
 #search-dialog .lc-content-menu-action {
@@ -6303,7 +6307,7 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
 }
 #view .lc-timestamp-help-popover {
   position: absolute;
-  z-index: 5;
+  z-index: 999;
   top: calc(100% + 8px);
   right: 0;
   width: min(280px, calc(100vw - 32px));

@@ -342,7 +342,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=time-search-5")
+            await import("./src/watch-view.mjs?v=watch-menu-fix-1")
           ).createWatchView({ document, services, url }),
       });
     },
