@@ -7,7 +7,7 @@ class Element{
  querySelectorAll(selector){return this.children.flatMap(n=>[...(selector[0]==='.'?n.className===selector.slice(1)?[n]:[]:n.tagName===selector?[n]:[]),...n.querySelectorAll(selector)]);}
  querySelector(s){return this.querySelectorAll(s)[0]||null;}focus(){this.focused=true;}select(){this.selected=true;}
 }
-const ids=['content','account','gate','signin','signout','refresh','status','totals','quick','quick-result','quick-link','quick-copy','quick-form','search','tabs','results','list','more','audio-pending'];
+const ids=['loading','content','account','gate','signin','signout','refresh','status','totals','quick','quick-result','quick-link','quick-copy','quick-form','search','tabs','results','list','more','audio-pending'];
 const nodes=Object.fromEntries(ids.map(id=>['admin-'+id,new Element()]));
 const descendants=element=>element.children.flatMap(child=>[child,...descendants(child)]);
 const document={getElementById:id=>nodes[id]||Object.values(nodes).flatMap(descendants).find(element=>element.id===id),createElement:tag=>new Element(tag)};let replacement;
@@ -17,6 +17,12 @@ let copied,shared,confirmed=false,removed=[];window.confirm=()=>confirmed;const 
 const client={enabled:true,user:{uid:'owner',email:data.account},ready:Promise.resolve(),getAdminDashboard:async()=>data,removeStudioVideo:async id=>{removed.push(id);data.videos=data.videos.filter(v=>v.id!==id);},signOut:async()=>{client.user=null;}};
 const ui=setupAdmin({document,window,navigator,api:()=>client,loadArchive:async()=>({recordings:[{id:'a'.repeat(32),title:'Old fellowship message',group:'Fellowship Days',year:'2018'}]})});const settle=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};await settle();
 assert.equal(nodes['admin-content'].hidden,false);assert.equal(nodes['admin-gate'].hidden,true);assert.equal(nodes['admin-totals'].children.length,4);
+assert.equal(nodes['admin-loading'].hidden,true);
+nodes['admin-quick'].value='keep this draft';
+window.handlers['lightcity-members-changed']();
+assert.equal(nodes['admin-content'].hidden,false,'same-account catalogue updates keep the dashboard visible');
+assert.equal(nodes['admin-quick'].value,'keep this draft','background updates preserve drafts');
+await settle();
 assert.equal(nodes['admin-totals'].children[1].children[0].textContent,'2');
 const audioTab=nodes['admin-tabs'].children.find(button=>button.dataset.tab==='Audio');
 audioTab.handlers.click();

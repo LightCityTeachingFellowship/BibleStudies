@@ -372,7 +372,9 @@ export function setupAdmin({
     const silent = quiet && owner === api()?.user?.uid && !!owner;
     if (!silent) {
       clear();
-      status("Checking access…");
+      byId("admin-gate").hidden = true;
+      if (byId("admin-loading")) byId("admin-loading").hidden = false;
+      status("");
       byId("admin-refresh").hidden = true;
     }
     const client = api();
@@ -383,10 +385,12 @@ export function setupAdmin({
       byId("admin-signout").hidden = !client?.user;
       byId("admin-account").textContent = client?.user?.email || "";
       if (!client?.enabled) {
+        byId("admin-gate").hidden = false;
         status("Sign-in is not configured yet.");
         return;
       }
       if (!client.user || client.user.isAnonymous) {
+        byId("admin-gate").hidden = false;
         status("Sign in to open your admin dashboard.");
         return;
       }
@@ -477,6 +481,9 @@ export function setupAdmin({
               : "The dashboard could not load. Use Refresh to retry.",
       );
       byId("admin-refresh").hidden = false;
+    } finally {
+      if (current === generation && byId("admin-loading"))
+        byId("admin-loading").hidden = true;
     }
   }
   for (const [key, label] of [
@@ -563,7 +570,9 @@ export function setupAdmin({
       if (url) void copy(url, byId("admin-quick-result"));
     });
   }
-  window.addEventListener("lightcity-members-changed", () => void load());
+  window.addEventListener("lightcity-members-changed", () => {
+    void load({ quiet: !!owner && owner === api()?.user?.uid });
+  });
   const refreshShared = () => {
     if (window.LightCityDesktop || document.visibilityState === "visible")
       void load({ quiet: true });

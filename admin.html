@@ -20,10 +20,10 @@ studio_app: true
     </script>
     {% include pwa-head.html %}
     {% include browse-head.html %}
-    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=copy-feedback-1">
+    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=access-loading-1">
     <script
       type="module"
-      src="{{ '/script/admin.mjs' | relative_url }}?v=copy-feedback-1"
+      src="{{ '/script/admin.mjs' | relative_url }}?v=access-loading-1"
     ></script>
     <script
       type="module"
@@ -191,7 +191,11 @@ studio_app: true
         <div class="studio-page-actions">
           <button id="admin-refresh" type="button" hidden>Refresh Studio</button>
         </div>
-        <section id="admin-gate" class="studio-panel">
+        <section id="admin-loading" class="studio-access-loading" role="status" aria-live="polite">
+          <span class="studio-access-spinner" aria-hidden="true"></span>
+          <p>Checking access…</p>
+        </section>
+        <section id="admin-gate" class="studio-panel" hidden>
           <h2>Admin sign-in</h2>
           <p>Use the Google account assigned to manage LightCity.</p>
           <button id="admin-signin" class="primary" disabled>Sign in with Google</button>
