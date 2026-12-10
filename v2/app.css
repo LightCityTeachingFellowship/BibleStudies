@@ -638,7 +638,7 @@ body.lc-v2-watch-active .lc-player-slot {
   display: flex;
   background: var(--panel);
   border-radius: var(--lc-card-border-radius);
-  margin: 12px 0;
+  margin: 20px 0;
 }
 .lc-v2-bible-links a {
   display: flex;
@@ -5989,7 +5989,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
 /* Explore resources: descriptive cards with a responsive two-column layout. */
 #view .lc-v2-home .lc-v2-explore {
   grid-template-columns: 1fr;
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 #view .lc-v2-home .lc-v2-explore a {
   display: flex;
@@ -5998,7 +5999,7 @@ body.lc-v2-watch-pending #player:not([hidden]) {
   justify-content: flex-start;
   gap: 22px;
   min-height: 210px;
-  padding: 2rem;
+  padding: 1.5rem;
   border-radius: var(--lc-card-border-radius);
   text-align: left;
 }
@@ -6029,15 +6030,31 @@ body.lc-v2-watch-pending #player:not([hidden]) {
 }
 #view .lc-v2-home .lc-v2-explore-description {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
   font-weight: 400;
 }
 @media (max-width: 600px) {
   #view .lc-v2-home .lc-v2-explore a {
     min-height: 0;
-    padding: 24px;
+    padding: 1rem;
     gap: 18px;
+  }
+}
+@media (max-width: 450px) {
+    #view .lc-v2-home .lc-v2-explore a {
+      padding: 12px;
+      gap: 14px;
+    }
+  #view .lc-v2-home .lc-v2-shortcut-icon {
+    width: 46px;
+    height: 46px;
+  }
+  #view .lc-v2-home .lc-v2-explore-title {
+    font-size: clamp(15px, 1.6vw, 23px);
+  }
+  #view .lc-v2-home .lc-v2-explore-description {
+    font-size: 12px;
   }
 }
 @media (min-width: 640px) {
