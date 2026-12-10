@@ -1043,8 +1043,11 @@ body:has(> #view) > nav a[aria-current="page"]::after {
   padding: 11px 24px;
   border-radius: 30px;
 }
-.lc-v2-home > section {
+.lc-v2-home > section:first-of-type {
   margin-top: 65px;
+}
+.lc-v2-home > section {
+  margin-top: 40px;
 }
 .lc-v2-home > section > h2,
 .lc-v2-continue h2 {
@@ -6209,7 +6212,7 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
 }
 @media (max-width: 500px) {
   .lc-v2-home > section {
-    margin-top: 20px;
+    margin-top: 30px;
   }
   #view .lc-v2-home-intro {
     text-align: center;
