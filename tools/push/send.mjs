@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {liveNotification} from '../members/functions/live-notification.mjs';
 import {configuredNotification} from '../members/functions/notification-templates.mjs';
 import {splitReplacementNotifications,publishedNotificationLibrary} from '../video-replacements.mjs';
-import {initializeApp,cert} from 'firebase-admin/app';
+import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import {getFirestore,FieldValue} from 'firebase-admin/firestore';
 import {getMessaging} from 'firebase-admin/messaging';
 import {createHash} from 'node:crypto';
@@ -14,7 +14,7 @@ const origin=new URL(process.env.SITE_URL);
 if(origin.protocol !== 'https:' || !origin.pathname.endsWith('/') || origin.search || origin.hash) throw Error('SITE_URL must be an HTTPS base URL ending in /');
 const dryRun = process.env.DRY_RUN === 'true';
 const baselineOnly = process.env.BASELINE_ONLY === 'true';
-initializeApp({credential:cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});
+initializeApp({credential:process.env.FIREBASE_SERVICE_ACCOUNT ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) : applicationDefault()});
 const db=getFirestore(), messaging=getMessaging();
 
 function notificationMessage(data) {

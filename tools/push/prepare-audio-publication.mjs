@@ -1,7 +1,7 @@
 import {mergeStudioVideos} from '../members/functions/direct-library.mjs';
 import {readinessJson} from './readiness-network.mjs';
 import { writeVideoSharePages } from '../share-previews.mjs';
-import { initializeApp, cert } from 'firebase-admin/app';
+import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { writeFile, appendFile, mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -40,7 +40,7 @@ async function main() {
   const root = fileURLToPath(new URL('../..', import.meta.url));
   let desired = await loadVideoLibrary(root);
   const declared = await loadReplacements(root);
-  const credential = cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT));
+  const credential = process.env.FIREBASE_SERVICE_ACCOUNT ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) : applicationDefault();
   initializeApp({ credential });
   const db = getFirestore();
   const snapshot = await db.doc('churchVideoLibrary/current').get();
@@ -49,7 +49,7 @@ async function main() {
   if (!snapshot.exists) throw Error('Publish the existing library baseline before enabling this workflow.');
   let playbackKey = process.env.LIVE_AUDIO_PLAYBACK_KEY;
   if (!playbackKey) {
-    const project = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT).project_id;
+    const project = process.env.GOOGLE_CLOUD_PROJECT || JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
     const token = await credential.getAccessToken();
     const secret=await readinessJson('Playback credential lookup',`https://secretmanager.googleapis.com/v1/projects/${project}/secrets/LIVE_AUDIO_PLAYBACK_KEY/versions/latest:access`,{
       headers:{Authorization:`Bearer ${token.access_token}`},timeoutMs:20000,

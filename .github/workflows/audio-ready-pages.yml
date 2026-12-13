@@ -36,6 +36,11 @@ jobs:
         with:
           fetch-depth: 0
           ref: master
+      - name: Authenticate website publishing to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/792419084813/locations/global/workloadIdentityPools/github-pages/providers/github
+          service_account: github-pages-publisher@perceptive-zoo-424115-j6.iam.gserviceaccount.com
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -45,7 +50,6 @@ jobs:
         id: readiness
         run: node tools/push/prepare-audio-publication.mjs
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           LIVE_AUDIO_PLAYBACK_KEY: ${{ secrets.LIVE_AUDIO_PLAYBACK_KEY }}
           YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
           LIVE_AUDIO_GATEWAY: ${{ vars.LIVE_AUDIO_GATEWAY }}
@@ -103,16 +107,12 @@ jobs:
         if: steps.readiness.outputs.publish == 'true' && inputs.operation != 'validate'
         run: node tools/push/sync-members.mjs
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           AUDIO_READY_LIBRARY: tools/audio-library/work/publication.json
       - name: Confirm generated summary and quiz page links
         if: steps.readiness.outputs.publish == 'true' && inputs.operation != 'validate'
         run: node tools/push/confirm-learning-files.mjs
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Notify after publishing; replacements remain silent
         if: steps.readiness.outputs.publish == 'true' && inputs.operation != 'validate' && vars.WEB_PUSH_ENABLED == 'true'
         run: node tools/push/send.mjs
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           SITE_URL: ${{ vars.SITE_URL }}

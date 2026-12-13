@@ -1,7 +1,7 @@
 import {publicationTransaction} from './publication-transaction.mjs';
 import {applyTitles} from '../video-title-refresh.mjs';
 import {mergeStudioVideos,acknowledgeStudio} from '../members/functions/direct-library.mjs';
-import { initializeApp, cert } from 'firebase-admin/app';
+import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { fileURLToPath } from 'node:url';
 import { loadVideoLibrary } from '../video-library.mjs';
@@ -16,7 +16,7 @@ const revision=process.env.GITHUB_ACTIONS==='true'?execFileSync('git',['rev-pars
 const isAncestor=(a,b)=>{try{execFileSync('git',['merge-base','--is-ancestor',a,b],{cwd:root,stdio:'ignore'});return true;}catch(error){if(error.status===1)return false;throw Error('Cannot verify the publication revision. Fetch complete Git history before syncing.');}};
 if (process.env.DRY_RUN === 'true') { console.log(`Validated ${current.length} library records. No remote changes.`); }
 else {
- initializeApp({credential:cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))});const db=getFirestore();
+ initializeApp({credential:process.env.FIREBASE_SERVICE_ACCOUNT ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) : applicationDefault()});const db=getFirestore();
  const outcome=await publicationTransaction(db,async tx=>{const ref=db.doc('churchVideoLibrary/current'),previous=await tx.get(ref);
   const studioRef=db.doc('churchVideoLibrary/studio'),studio=await tx.get(studioRef),sourceIds=prepared?.sourceIds||current.map(v=>v.id);
   const latest=applyTitles(mergeStudioVideos(current,studio.data(),{sourceIds}),prepared?.titleMetadata||{});
