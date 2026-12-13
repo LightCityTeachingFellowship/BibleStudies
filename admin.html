@@ -42,7 +42,7 @@ studio_app: true
     ></script>
     <script type="module" src="{{ '/script/admin-prayer-groups.mjs' | relative_url }}?v=1"></script>
     <script type="module" src="/script/admin-invitations.mjs?v=1"></script>
-    <script type="module" src="/script/admin-notifications.mjs?v=service-time-1"></script>
+    <script type="module" src="/script/admin-notifications.mjs?v=service-images-1"></script>
     <script type="module" src="/script/admin-stream-device.mjs?v=1"></script>
     <script type="module" src="/script/admin-calendar.mjs?v=1"></script>
     <script type="module" src="{{ '/script/studio-live-handoff.mjs' | relative_url }}?v=3"></script>
@@ -328,6 +328,13 @@ studio_app: true
               <p id="notice-help"></p>
               <button type="button" id="notice-save">Save automatic notification</button>
               <p id="notice-status" role="status"></p>
+            </section>
+            <section class="studio-panel notice-panel notice-groups">
+              <span class="notice-eyebrow">SERVICE REMINDERS</span>
+              <h2>Service reminder images</h2>
+              <p>Choose an image for each service. Clear the link to restore its original thumbnail.</p>
+              <div id="notice-services"></div>
+              <p id="notice-service-image-status" role="status" aria-live="polite"></p>
             </section>
             <section class="studio-panel notice-panel notice-groups">
               <span class="notice-eyebrow">PRAYER GROUPS</span>

@@ -49,6 +49,7 @@ async function load() {
     defaults = data.types || {};
     serviceReminderMinutes = data.serviceReminderMinutes ?? 30;
     renderGroups(data.prayerGroupImages || {});
+    renderServices(data.serviceImages || {});
     const select = get("notice-type");
     select.replaceChildren();
     for (const key of Object.keys(names)) {
@@ -309,3 +310,31 @@ window.addEventListener(
   () => void loadSchedules(),
 );
 void loadSchedules();
+
+function renderServices(saved) {
+  const root = get('notice-services');
+  root.replaceChildren();
+  for (const [key, name, filename] of [['sunday','Sunday Fellowship','sunday-fellowship'],['bible','Bible Study','bible-study'],['prayer','Prayer Meeting','prayer-meeting']]) {
+    const card = document.createElement('article'); card.className = 'notice-group-card';
+    const header = document.createElement('div'); header.className = 'notice-group-heading';
+    const preview = document.createElement('img'); preview.alt = ''; const fallback = '/images/service-reminders/' + filename + '.png'; preview.src = saved[key] || fallback;
+    const title = document.createElement('strong'); title.textContent = name; header.append(preview,title);
+    const label = document.createElement('label'); label.textContent = 'Image link'; const link = document.createElement('input'); link.type = 'url'; link.placeholder = 'Use original thumbnail'; link.value = saved[key] || ''; label.append(link);
+    const uploadLabel = document.createElement('label'); uploadLabel.textContent = 'Upload an image'; const upload = document.createElement('input'); upload.type = 'file'; upload.accept = 'image/png,image/jpeg,image/webp'; uploadLabel.append(upload);
+    const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save image';
+    save.onclick = async () => {
+      const status = get('notice-service-image-status'); save.disabled = true; status.textContent = 'Saving ' + name + ' image…';
+      try {
+        let url = link.value.trim(); const file = upload.files[0];
+        if (file) {
+          if (!['image/png','image/jpeg','image/webp'].includes(file.type)) throw Error('Choose a PNG, JPEG or WebP image.');
+          const bitmap = await createImageBitmap(file); const canvas = document.createElement('canvas'); const scale = Math.min(1, 1280 / bitmap.width, 720 / bitmap.height); canvas.width = Math.max(1,Math.round(bitmap.width * scale)); canvas.height = Math.max(1,Math.round(bitmap.height * scale)); canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close();
+          const raw = canvas.toDataURL('image/jpeg',0.78).split(',')[1]; if (raw.length > 530000) throw Error('This image is too large. Please choose a smaller image.');
+          url = (await api().manageNotifications({action:'image',base64:raw})).url;
+        }
+        await api().manageNotifications({action:'saveServiceImage',service:key,image:url}); saved[key]=url; link.value=url; upload.value=''; preview.src=url||fallback; status.textContent=name + ' image saved for future reminders.';
+      } catch(e) { status.textContent=e.message || 'Could not save image.'; } finally { save.disabled=false; }
+    };
+    card.append(header,label,uploadLabel,save); root.append(card);
+  }
+}

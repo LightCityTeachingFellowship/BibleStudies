@@ -12,6 +12,7 @@
 .notice-panel > p,
 .notice-panel > .notice-eyebrow,
 .notice-panel > #notice-groups,
+.notice-panel > #notice-services,
 .notice-panel > button,
 .notice-panel > [role="status"] {
   grid-column: 1/-1;
@@ -68,7 +69,7 @@
 .notice-panel > button.primary {
   background: #ffbf19;
 }
-#notice-groups {
+#notice-groups, #notice-services {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
@@ -106,7 +107,7 @@
   .notice-panel > label {
     grid-column: 1/-1;
   }
-  #notice-groups {
+  #notice-groups, #notice-services {
     grid-template-columns: 1fr;
   }
 }
@@ -137,3 +138,5 @@
     flex-direction: column;
   }
 }
+
+#notice-services .notice-group-heading img { width: 120px; height: auto; aspect-ratio: 16 / 9; }

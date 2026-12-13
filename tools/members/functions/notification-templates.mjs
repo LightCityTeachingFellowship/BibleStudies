@@ -46,9 +46,13 @@ export async function configuredNotification(db,type,original,values={}) {
  const snapshot=await db.doc('churchStudioPublications/notification-center/settings/current').get();
  const settings=snapshot.data()||{},custom=settings.templates?.[type];
  const group=String(values.group||'').toUpperCase();
+ const serviceTitle=String(values.serviceTitle||'').toLowerCase();
+ const serviceKey=type==='service'?( /\bprayer\s*(?:meeting|service)\b/.test(serviceTitle)?'prayer':/\bbible\s*study\b/.test(serviceTitle)?'bible':/\bsunday\s*fellowship\b/.test(serviceTitle)?'sunday':''):'';
+ const serviceFile={sunday:'sunday-fellowship',bible:'bible-study',prayer:'prayer-meeting'}[serviceKey];
+ const serviceImage=serviceKey?(settings.serviceImages?.[serviceKey]||'https://lightcityfellowship.com/images/service-reminders/'+serviceFile+'.png'):'';
  const groupImage=type.startsWith('prayer')&&['MAN','OX','LION','EAGLE'].includes(group)?settings.prayerGroupImages?.[group]||'https://lightcityfellowship.com/images/prayer-groups/'+group.toLowerCase()+'.png':'';
- if(!custom)return groupImage?{...original,image:groupImage}:original;
+ if(!custom)return groupImage||serviceImage?{...original,image:groupImage||serviceImage}:original;
  const rendered=renderNotificationTemplate(type,custom,values);
  if(!rendered.title||!rendered.body)throw Error('Notification template has missing information.');
- return {...original,title:rendered.title,body:rendered.body,...((groupImage||rendered.image)?{image:groupImage||rendered.image}:{})};
+ return {...original,title:rendered.title,body:rendered.body,...((groupImage||serviceImage||rendered.image)?{image:groupImage||serviceImage||rendered.image}:{})};
 }

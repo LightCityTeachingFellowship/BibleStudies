@@ -14,7 +14,7 @@ export function createNotificationCenter(deps){
    const [doc,communion]=await Promise.all([db.doc('churchStudioPublications/notification-center/settings/current').get(),db.doc('churchStudioPublications/prayer-groups/communion-settings/current').get()]);
    const templates={...(doc.data()?.templates||{})},old=communion.data();
    if(!templates.communion&&old?.title&&old?.body)templates.communion={title:old.title,body:old.body,image:''};
-   return {templates,types:NOTIFICATION_TYPES,prayerGroupImages:doc.data()?.prayerGroupImages||{},serviceReminderMinutes:doc.data()?.serviceReminderMinutes??30};
+   return {templates,types:NOTIFICATION_TYPES,prayerGroupImages:doc.data()?.prayerGroupImages||{},serviceImages:doc.data()?.serviceImages||{},serviceReminderMinutes:doc.data()?.serviceReminderMinutes??30};
   }
   if(data.action==='save'){
    if(!Object.hasOwn(NOTIFICATION_TYPES,data.type))throw new fail('invalid-argument','Choose a notification type.');
@@ -43,6 +43,11 @@ export function createNotificationCenter(deps){
    let url;try{url=new URL(data.url||'https://lightcityfellowship.com/');if(url.protocol!=='https:'||url.hostname!=='lightcityfellowship.com'||url.username||url.password)throw Error()}catch{throw new fail('invalid-argument','Use a LightCity website link.')}
    const first=Date.parse(timing.startDate+'T'+timing.time+':00+01:00');if(first<=now())throw new fail('invalid-argument','Choose a future date and time in Nigeria.');
    const id=randomUUID();await db.doc('churchStudioPublications/notification-center/schedules/'+id).set({...timing,...copy,url:url.href,audience:data.audience,createdBy:uid,createdAt:now(),enabled:true});return {ok:true,id};
+  }
+  if(data.action==='saveServiceImage'){
+   if(!['sunday','bible','prayer'].includes(data.service))throw new fail('invalid-argument','Choose a service.');
+   let image;try{image=validateNotificationTemplate({title:'Service',body:'Service',image:data.image}).image}catch(e){throw new fail('invalid-argument',e.message)}
+   await db.doc('churchStudioPublications/notification-center/settings/current').set({serviceImages:{[data.service]:image}},{merge:true});return {ok:true};
   }
   if(data.action==='saveGroupImage'){
    if(!['MAN','OX','LION','EAGLE'].includes(data.group))throw new fail('invalid-argument','Choose a prayer group.');
