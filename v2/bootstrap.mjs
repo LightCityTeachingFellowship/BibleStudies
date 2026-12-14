@@ -129,7 +129,7 @@ function ensurePlayerStyles() {
 const getPlayerAdapter = () => {
   ensurePlayerStyles();
   return (playerAdapterPromise ??= Promise.all([
-    import("/script/media-switch.js?v=repeat-handoff-1"),
+    import("/script/media-switch.js?v=screen-awake-1"),
     import("/script/watch-access.mjs?v=shared-link-1"),
     import("./src/lightcity-player-adapter.mjs?v=background-play-1"),
     import("./src/background-switch.mjs?v=background-play-1"),
@@ -253,7 +253,7 @@ const routes = [
         title: "LightCity Calendar",
         load: async () =>
           (
-            await import("./src/calendar-view.mjs?v=calendar-events-1")
+            await import("./src/calendar-view.mjs?v=calendar-wording-1")
           ).createCalendarView({ document, url, services, api }),
       });
     },

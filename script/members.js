@@ -379,6 +379,10 @@ api.learning = async (data) => {
   await api.ready;
   return call("getChurchLearning", { ...data, accountUid: api.user?.uid });
 };
+api.getVideoCaptions = async (videoId) => {
+  await api.ready;
+  return call("getVideoCaptions", { videoId });
+};
 api.manageVideoCaptions = async (data) => {
   await api.ready;
   return call("manageVideoCaptions", { ...data, accountUid: api.user?.uid });

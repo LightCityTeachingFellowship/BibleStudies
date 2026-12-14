@@ -4,7 +4,7 @@ import {createCalendarEvents,matchesCalendarQuestion} from './calendar-events.mj
 import {createHash,randomUUID} from 'node:crypto';
 import {requireStudioAdmin} from './studio-publishing.mjs';
 import {nextService,DEFAULT_SERVICE_SCHEDULE,validateServiceSchedule} from './service-schedule.mjs';
-import {GROUPS,DEFAULT_PRAYER_SETTINGS,ZONE,DAY,dateKey,validDate,instant,addDays,weekday,weekOwner,familyPrayerForDate,prayerForDate,prayerRange,prayerPaused,validatePrayerSettings,contentDate,monthBounds} from './prayer-calendar-core.mjs';
+import {GROUPS,DEFAULT_PRAYER_SETTINGS,ZONE,DAY,dateKey,validDate,instant,addDays,weekday,weekOwner,familyPrayerForDate,searchFamilyPrayers,prayerForDate,prayerRange,prayerPaused,validatePrayerSettings,contentDate,monthBounds} from './prayer-calendar-core.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const safeUid=uid=>typeof uid==='string'&&uid.length>0&&uid.length<=128&&!uid.includes('/');
 const safePhone=value=>typeof value==='string'&&(!value||/^\+[1-9]\d{7,14}$/.test(value));
@@ -68,6 +68,7 @@ export function createPrayerCalendar(deps){
    catch{issues.push('Some recording dates could not be searched.');}
    try{for(const row of [...await readings(),...(person?privateCatalog:[])])if(['Article','Summary'].includes(row.kind)&&validDate(row.date)&&matchesCalendarQuestion(row,query))found.events.push({id:row.kind+'-'+String(row.url),kind:row.kind,title:row.title,date:row.date});}
    catch{issues.push('Some publications could not be searched.');}
+   if(person)found.events.push(...searchFamilyPrayers(query,dateKey(now())));
    found.events.sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title));return {events:found.events.slice(0,30),issues};
   },
   manageEvents:calendarEvents.manage,
@@ -79,8 +80,8 @@ export function createPrayerCalendar(deps){
    for(const video of visible){const date=dates.get(video.id);if(!date||date<start||date>end)continue;events.push({id:'video-'+video.id,kind:'Video',title:video.title,date,url:'/Watch/?v='+video.id,...(audio.has(video.id)?{audioUrl:'/Watch/?v='+video.id+'&mode=audio'}:{})});}
    for(const row of [...readingResult,...(person?privateCatalog:[])]){if(!['Article','Summary'].includes(row.kind)||!validDate(row.date)||row.date<start||row.date>end)continue;try{const url=new URL(row.url,'https://lightcityfellowship.com');if(url.origin!=='https://lightcityfellowship.com')continue;events.push({id:row.kind+'-'+url.pathname,kind:row.kind,title:row.title,date:row.date,url:url.pathname});}catch{}}
    try{events.push(...await calendarEvents.range(!!person,start,end));}catch{issues.push('Calendar events could not refresh.');}
-   const selectedMonth=monthBounds(request.data.month);if(person&&addDays(selectedMonth.end,1)>=plannedStart){const today=dateKey(now());for(let day=plannedStart;day<=addDays(selectedMonth.end,1);day=addDays(day,1)){const entry=(config.scheduleHistory||[]).filter(x=>x.effectiveDate<=day).sort((a,b)=>b.effectiveDate.localeCompare(a.effectiveDate))[0],active=entry?{...config,...entry.settings}:day<today?{...config,anchorSunday:'2025-07-13',anchorGroup:'MAN'}:config,event=prayerForDate(day,active);if(!event)continue;if(day<today){const {startAt,endAt,...historical}=event;events.push({...historical,paused:false,historical:true});}else events.push(event);}}
-   if(person)for(let day=start;day<=end;day=addDays(day,1)){const family=familyPrayerForDate(day);if(family)events.push({id:'family-prayer-'+day,kind:'Family',title:family.family,date:day,description:'Family prayer for the week · Sunday to Saturday'});}
+   const selectedMonth=monthBounds(request.data.month);if(person&&addDays(selectedMonth.end,1)>=plannedStart){const today=dateKey(now());for(let day=plannedStart;day<=addDays(selectedMonth.end,1);day=addDays(day,1)){const entry=(config.scheduleHistory||[]).filter(x=>x.effectiveDate<=day).sort((a,b)=>b.effectiveDate.localeCompare(a.effectiveDate))[0],active=entry?{...config,...entry.settings}:day<today?{...config,anchorSunday:'2025-07-13',anchorGroup:'MAN'}:config,event=prayerForDate(day,active);if(!event)continue;if(day<today){events.push({...event,paused:false,historical:true,timeEstimated:!entry||entry.effectiveDate==='2025-07-13'});}else events.push(event);}}
+   if(person)for(let day=start;day<=end;day=addDays(day,1)){const family=familyPrayerForDate(day);if(family)events.push({id:'family-prayer-'+day,kind:'Family',title:family.family,date:day,description:'Is the family prayed for this week.'});}
    return {events,issues,serverNow:now(),timeZone:ZONE,...(person?{prayer:{settings:{...validatePrayerSettings(config),forceDates:config.forceDates||[]},self:await self(person,config),leaders:await leaderNames(config)}}:{})};
   },
   async mine(request){const person=await member(request,true),config=await settings(),today=dateKey(now());return {settings:{...validatePrayerSettings(config),forceDates:config.forceDates||[]},self:await self(person,config),leaders:await leaderNames(config),events:prayerRange(addDays(today,-1),addDays(today,1),config),weekOwner:weekOwner(today,config),serverNow:now()};},

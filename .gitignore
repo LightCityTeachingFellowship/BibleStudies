@@ -55,3 +55,20 @@ client_secret*.json
 # Local Windows website builds
 /_windows-build-*/
 /_windows-build.lock
+
+# Local Studio preview and Python caches
+/_local_studio_preview/
+/_local_calendar_preview/
+/_local_calendar_server.log
+/_local_calendar_server.err
+__pycache__/
+*.py[cod]
+
+# Unfinished local Shorts work
+/script/clip-caption-suggestions.mjs
+/tools/members/functions/clips.mjs
+/tools/members/functions/test-caption-clips.mjs
+/tools/members/functions/test-clips.mjs
+/tools/shorts-local-preview.py
+/v2/shorts/
+/v2/src/shorts-view.mjs

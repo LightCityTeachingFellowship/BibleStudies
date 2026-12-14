@@ -69,7 +69,7 @@ console.log('PASS: complete rotation, per-group hours, pauses, local dates, hist
 
 clock=instant('2026-11-23','12:00');
 const historical=await api.calendar(member('alice',{month:'2024-01'}));
-assert.ok(historical.events.some(e=>e.kind==='Prayer'&&e.date==='2024-01-28'&&e.group==='MAN'&&e.historical&&!e.startAt),'historical prayer begins on January 28 with no invented time');
+assert.ok(historical.events.some(e=>e.kind==='Prayer'&&e.date==='2024-01-28'&&e.group==='MAN'&&e.historical&&e.startAt&&e.timeEstimated),'historical prayer uses a clearly labelled estimated time');
 assert.ok(!historical.events.some(e=>e.kind==='Prayer'&&e.date<'2024-01-28'));
 const july=await api.calendar(member('alice',{month:'2025-07'}));
 assert.deepEqual(july.events.filter(e=>e.kind==='Prayer'&&e.date>='2025-07-13'&&e.date<='2025-07-19').map(e=>e.group),['MAN','MAN','OX','LION','EAGLE']);
@@ -113,3 +113,9 @@ const familyReminder=calls.slice(familyBefore).find(c=>c.tokens[0]==='alice-toke
 assert.ok(familyReminder);assert.match(familyReminder.notification.body,/The Richard Akinwale Family/);
 assert.ok([...store.entries()].some(([key,value])=>key.startsWith('churchVideoActivity/alice/prayerInbox/')&&value.body.includes('The Richard Akinwale Family')));
 console.log('PASS: member-only family calendar and configured prayer reminders.');
+
+const familyStartSearch=await api.searchEvents(member('alice',{query:'which family kicked started the family prayers and when'}));
+assert.ok(familyStartSearch.events.some(e=>e.title==='The Aharone Family'&&e.date==='2026-08-02'));
+assert.ok(!(await api.searchEvents({data:{query:'when was family prayers started'}})).events.some(e=>e.kind==='Family'));
+assert.ok((await api.searchEvents(member('alice',{query:'Richard Akinwale family'}))).events.some(e=>e.date==='2026-12-13'));
+console.log('PASS: private family prayer search and initial rotation.');

@@ -55,6 +55,17 @@ export function familyPrayerForDate(date) {
   const weeks = Math.round((Date.parse(sunday + "T12:00:00Z") - Date.parse(FAMILY_PRAYER_START + "T12:00:00Z")) / (7 * DAY));
   return {family: FAMILY_PRAYER_ROTATION[weeks % FAMILY_PRAYER_ROTATION.length], startDate: sunday, endDate: addDays(sunday, 6), round: Math.floor(weeks / FAMILY_PRAYER_ROTATION.length) + 1};
 }
+export function searchFamilyPrayers(query, today = dateKey(Date.now())) {
+  const q = String(query || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const isStart = /\b(start|started|starting|begin|began|beginning|first|kick|kicked)\b/.test(q);
+  const familyWords = /\b(family|families|prayer|prayers)\b/.test(q);
+  const matched = FAMILY_PRAYER_ROTATION.map((family, index) => ({family,index})).filter(({family}) => { const words = family.toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !['the','family','sister'].includes(w)); return words.some(w => tokens.includes(w)); });
+  if (familyWords && isStart && !matched.length) return [{id:'family-start',kind:'Family',title:FAMILY_PRAYER_ROTATION[0],date:FAMILY_PRAYER_START,description:'First recorded family prayer week (calculated from the current rotation).'}];
+  if (!matched.length) return [];
+  const limit = Math.max(0,Math.floor((Date.parse(addDays(today,126)+'T12:00:00Z')-Date.parse(FAMILY_PRAYER_START+'T12:00:00Z'))/(7*DAY)));
+  const found=[]; for(let n=0;n<=limit;n++){const item=matched.find(x=>x.index===n%FAMILY_PRAYER_ROTATION.length);if(item)found.push({id:'family-week-'+n,kind:'Family',title:item.family,date:addDays(FAMILY_PRAYER_START,n*7),description:'Family prayer week'});} return found.slice(-30);
+}
 export const PRAYER_START = "2024-01-28",
   PRAYER_ROTATION_CHANGE = "2025-07-13";
 export function weekOwner(date, settings) {

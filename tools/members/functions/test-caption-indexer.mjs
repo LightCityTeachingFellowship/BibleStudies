@@ -23,3 +23,27 @@ seenTokens.length=0;savedByChannel.length=0;
 assert.deepEqual(await createCaptionIndexer({db:db2,save:async v=>savedByChannel.push(v),credentials:()=>JSON.stringify([connectionA,connectionB]),send:send2,now:()=>1001}).run(),{checked:1,indexed:1});
 assert.deepEqual(seenTokens,['Bearer b']);
 console.log('Previously skipped videos are retried after adding a channel.');
+
+// Replacement publication immediately targets the new recording, without scanning the backlog.
+const {newCaptionReplacementIds}=await import('./caption-indexer.mjs');
+assert.deepEqual(newCaptionReplacementIds([{id:first,visibility:'members'}],[{id:second,visibility:'members',replaces:[first]}]),[second]);
+assert.deepEqual(newCaptionReplacementIds([{id:second,visibility:'members',replaces:[first]}],[{id:second,visibility:'members',replaces:[first]}]),[]);
+assert.deepEqual(newCaptionReplacementIds([],[{id:second,visibility:'pending',replaces:[first]}]),[]);
+let clock=1000,ready=false,requests=[];
+const replacementState=new Map();
+const replacementDb={doc(path){return {path,async get(){return {data:()=>({videos:[{id:first,visibility:'public'},{id:second,visibility:'members',replaces:[first]}]})}},async set(value){replacementState.set(path,value)}}},async getAll(...refs){return refs.map(ref=>({exists:replacementState.has(ref.path),data:()=>replacementState.get(ref.path)}))}};
+const replacementSend=async input=>{const u=new URL(input);if(u.hostname==='oauth2.googleapis.com')return response({access_token:'token'});if(u.pathname.endsWith('/videos')){const id=u.searchParams.get('id');requests.push(id);return response({items:[{id,snippet:{channelId}}]})}if(u.pathname.endsWith('/captions'))return response({items:ready?[{id:'track',snippet:{language:'en'}}]:[]});return response('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nGod is good.\n')};
+const replacementIndexer=createCaptionIndexer({db:replacementDb,save:async v=>saved.push(v),credentials:config.credentials,send:replacementSend,now:()=>clock});
+assert.deepEqual(await replacementIndexer.run({onlyIds:[second]}),{checked:1,indexed:0});
+assert.deepEqual(requests,[second]);
+assert.equal(replacementState.get('churchVideoActivity/captions/index/'+second).nextAttempt,clock+3600000);
+ready=true;assert.deepEqual(await replacementIndexer.run({replacementsOnly:true,maxItems:2}),{checked:0,indexed:0});
+clock+=3600000;assert.deepEqual(await replacementIndexer.run({replacementsOnly:true,maxItems:2}),{checked:1,indexed:1});
+assert.equal(saved.at(-1).videoId,second);
+console.log('Replacement publication and delayed caption retry checks passed');
+// Existing replacements previously postponed for a week also enter the hourly retry path.
+replacementState.set('churchVideoActivity/captions/index/'+second,{reason:'no-captions',checkedAt:1000,nextAttempt:1000+7*86400000});
+clock=1000+3600000;requests.length=0;
+assert.deepEqual(await replacementIndexer.run({replacementsOnly:true,maxItems:2}),{checked:1,indexed:1});
+assert.deepEqual(requests,[second]);
+console.log('Existing replacement retry check passed');

@@ -114,7 +114,7 @@ header #account {
   border: 1px solid var(--border);
   border-radius: var(--lc-card-border-radius);
   padding: 11px;
-  margin: 0 8px 18px 0;
+  margin: 5px 8px 18px 0;
   max-width: 100%;
 }
 #view button {
@@ -1043,7 +1043,7 @@ body:has(> #view) > nav a[aria-current="page"]::after {
   padding: 11px 24px;
   border-radius: 30px;
 }
-.lc-v2-home > section:first-of-type {
+.lc-v2-home > section:first-of-type,#view .lc-v2-home>.lc-v2-returning-member {
   margin-top: 65px;
 }
 .lc-v2-home > section {
@@ -2597,7 +2597,7 @@ body.lc-v2-watch-active .lc-shared-player-viewport {
 }
 #view .lc-calendar .lc-cal-day {
   min-height: 85px;
-  border-radius: var(--lc-card-border-radius);
+  border-radius: 5px;
   text-align: left;
   padding: 12px;
   display: flex;
@@ -5680,7 +5680,7 @@ body.lc-v2-watch-pending #player:not([hidden]) {
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   #view
-    :is(.lc-v2-featured-image-link, .lc-browse-viewport, .lc-related-image)
+    :is(.lc-v2-featured-image-link, .lc-browse-viewport, .lc-related-image, .lc-cal-video-cover)
     img,
   #view .lc-v2-library .lc-hub-cover img {
     transition:
@@ -5691,7 +5691,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
     :is(
       .lc-v2-featured-image-link,
       .lc-browse-viewport,
-      .lc-related-image
+      .lc-related-image,
+      .lc-cal-video-cover
     ):hover
     img,
   #view .lc-v2-library .lc-hub-cover:hover img {
@@ -5708,7 +5709,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
     :is(
       .lc-v2-featured-image-link,
       .lc-browse-viewport,
-      .lc-related-image
+      .lc-related-image,
+      .lc-cal-video-cover
     ):active
     img {
     filter: brightness(0.8);
@@ -5722,7 +5724,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-browse-card,
       .lc-archive-card,
       .lc-hub-resource,
-      .lc-publication-card
+      .lc-publication-card,
+      .lc-cal-event
     )
     :is(button:not(:disabled):not(.lc-browse-viewport), summary):hover {
     filter: brightness(1.18);
@@ -5737,7 +5740,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-browse-card,
       .lc-archive-card,
       .lc-hub-resource,
-      .lc-publication-card
+      .lc-publication-card,
+      .lc-cal-event
     )
     a:not(.lc-related-image):hover {
     color: color-mix(in srgb, var(--text) 78%, var(--accent));
@@ -5748,7 +5752,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-browse-card,
       .lc-archive-card,
       .lc-hub-resource,
-      .lc-publication-card
+      .lc-publication-card,
+      .lc-cal-event
     )
     :is(button:not(:disabled):not(.lc-browse-viewport), summary, a) {
     transition:
@@ -5766,7 +5771,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-browse-card,
       .lc-archive-card,
       .lc-hub-resource,
-      .lc-publication-card
+      .lc-publication-card,
+      .lc-cal-event
     )
     :is(
       button[aria-pressed="true"]:not(:disabled):not(.lc-browse-viewport),
@@ -5810,7 +5816,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
           .lc-browse-card,
           .lc-archive-card,
           .lc-hub-resource,
-          .lc-publication-card
+          .lc-publication-card,
+          .lc-cal-event
         )
         :is(button:not(:disabled):not(.lc-browse-viewport), summary),
       .lc-v2-watch-actions button[aria-pressed="true"],
@@ -5843,7 +5850,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
           .lc-browse-card,
           .lc-archive-card,
           .lc-hub-resource,
-          .lc-publication-card
+          .lc-publication-card,
+          .lc-cal-event
         )
         :is(button:not(:disabled):not(.lc-browse-viewport), summary),
       .lc-v2-watch-actions button[aria-pressed="true"],
@@ -5876,6 +5884,7 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-v2-continue-title,
       .lc-v2-continue-library,
       .lc-browse-title-row h2 a,
+      .lc-cal-video-link,
       .lc-related-title,
       .lc-publication-card h2 a,
       .lc-publication-side-entry a,
@@ -5893,6 +5902,7 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-v2-continue-title,
       .lc-v2-continue-library,
       .lc-browse-title-row h2 a,
+      .lc-cal-video-link,
       .lc-related-title,
       .lc-publication-card h2 a,
       .lc-publication-side-entry a,
@@ -5901,7 +5911,8 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-hub-quiz-title,
       .lc-hub-quiz-resume,
       .lc-search-result-title
-    ):hover {
+    ):hover,
+  #view :is(.lc-browse-card, .lc-hub-resource, .lc-cal-event) :is(.lc-browse-title-row h2 a, .lc-hub-title-line > a, .lc-cal-video-link):hover {
     color: color-mix(in srgb, var(--text) 82%, var(--border));
     text-decoration: none;
   }
@@ -5922,6 +5933,7 @@ body.lc-v2-watch-pending #player:not([hidden]) {
       .lc-v2-continue-title,
       .lc-v2-continue-library,
       .lc-browse-title-row h2 a,
+      .lc-cal-video-link,
       .lc-related-title,
       .lc-publication-card h2 a,
       .lc-publication-side-entry a,

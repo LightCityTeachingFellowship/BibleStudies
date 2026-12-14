@@ -1,5 +1,7 @@
-import { mountCalendarSearch } from "/script/calendar-search.mjs";
+import { mountCalendarSearch } from "/script/calendar-search.mjs?v=calendar-wording-1";
 import { offsetAt } from "/script/service-countdown-core.mjs";
+import { calendarThumbnail, previewCalendar, previewFamilySearch } from "/script/calendar-display.mjs";
+import { calendarVideoMenu } from "/script/calendar-video-menu.mjs";
 import {
   dateKey,
   addDays,
@@ -12,7 +14,7 @@ export function createCalendarView({ document, url, services, api }) {
   const root = document.createElement("section");
   root.className = "lc-calendar";
   root.innerHTML =
-    '<div class="lc-cal-heading"><div><p class="lc-cal-eyebrow">OUR DAYS TOGETHER</p><h1>LightCity Calendar</h1><p data-cal-zone></p></div><a href="/v2/">Home →</a></div><section data-cal-prayer hidden></section><section class="lc-cal-panel"><div class="lc-cal-tools"><button type="button" data-cal-prev aria-label="Previous month">←</button><h2 data-cal-month></h2><button type="button" data-cal-next aria-label="Next month">→</button><button type="button" data-cal-today>Today</button><label>Jump to month<input data-cal-jump type="month" min="1900-01" max="2100-12"></label></div><p data-cal-status role="status" aria-live="polite">Loading calendar…</p><div class="lc-cal-legend"><span class="lc-cal-content">Published resources</span><span class="lc-cal-service">Church service</span><span class="lc-cal-prayer">Group prayer</span><span class="lc-cal-event-mark">Events</span></div><div class="lc-cal-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div data-cal-grid class="lc-cal-grid" role="group" aria-label="Choose a date"></div><button data-cal-retry type="button" hidden>Retry loading</button></section><section class="lc-cal-panel lc-cal-agenda" aria-labelledby="v2-calendar-day-title"><h2 id="v2-calendar-day-title" data-cal-day-title></h2><div data-cal-agenda></div></section>';
+    '<div class="lc-cal-heading"><div><p class="lc-cal-eyebrow">OUR DAYS TOGETHER</p><h1>LightCity Calendar</h1><p data-cal-zone></p></div><a href="/v2/">Home →</a></div><section data-cal-prayer hidden></section><section class="lc-cal-panel lc-cal-agenda" aria-labelledby="v2-calendar-day-title"><h2 id="v2-calendar-day-title" data-cal-day-title></h2><div data-cal-agenda></div></section><section class="lc-cal-panel lc-cal-month-panel"><div class="lc-cal-tools"><button type="button" data-cal-prev aria-label="Previous month">←</button><h2 data-cal-month></h2><button type="button" data-cal-next aria-label="Next month">→</button><button type="button" data-cal-today>Today</button><label>Jump to month<input data-cal-jump type="month" min="1900-01" max="2100-12"></label></div><p data-cal-status role="status" aria-live="polite">Loading calendar…</p><div class="lc-cal-legend"><span class="lc-cal-content">Published resources</span><span class="lc-cal-service">Church service</span><span class="lc-cal-prayer">Group prayer</span><span class="lc-cal-event-mark">Events</span></div><div class="lc-cal-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div data-cal-grid class="lc-cal-grid" role="group" aria-label="Choose a date"></div><button data-cal-retry type="button" hidden>Retry loading</button></section>';
   const get = (name) => root.querySelector("[data-cal-" + name + "]"),
     el = (tag, text, cls) => {
       const n = document.createElement(tag);
@@ -39,13 +41,15 @@ export function createCalendarView({ document, url, services, api }) {
     cache = new Map();
   const search = mountCalendarSearch({
     document,
-    host: root.querySelector(".lc-cal-panel"),
+    host: root.querySelector(".lc-cal-month-panel"),
+    previewResults: query => previewFamilySearch(query, payload, document.location.hostname),
     api: () => api,
     onChoose: (date) => {
       selected = date;
       month = date.slice(0, 7);
       payload = null;
       paint();
+      root.querySelector(".lc-cal-agenda").scrollIntoView({behavior:"smooth",block:"start"});
       void load();
     },
   });
@@ -123,6 +127,7 @@ export function createCalendarView({ document, url, services, api }) {
           next,
         );
         paint();
+        root.querySelector(".lc-cal-agenda").scrollIntoView({behavior:"smooth",block:"start"});
       };
       grid.append(b);
     }
@@ -144,23 +149,23 @@ export function createCalendarView({ document, url, services, api }) {
         ),
       );
     for (const event of rows) {
+      const videoHref = event.kind === "Video" && /^\/Watch\/\?v=[A-Za-z0-9_-]{11}$/.test(event.url || "") ? event.url : "";
       const row = el(
         "article",
         "",
         "lc-cal-event " + String(event.kind || "").toLowerCase(),
       );
-      if (event.group) {
-        const img = el("img");
-        img.src =
-          "/images/prayer-groups/" + String(event.group).toLowerCase() + ".png";
-        img.alt = "";
-        row.append(img);
-      }
+      const thumbnail = calendarThumbnail(event);
+      if (thumbnail) { const img=el("img"); img.src=thumbnail; img.alt=""; img.loading="lazy"; img.className="lc-cal-thumbnail"; if(videoHref){const cover=el("a", "", "lc-cal-video-cover");cover.href=videoHref;cover.tabIndex=-1;cover.setAttribute("aria-hidden","true");cover.append(img);row.append(cover);}else row.append(img); }
       const body = el("div");
-      body.append(el("span", event.kind, "lc-cal-kind"), el("h3", event.title));
-      if (event.description) body.append(el("p", event.description));
-      if (event.historical)
-        body.append(el("small", "Historical schedule · time not recorded."));
+      const heading=el("h3", event.title);
+      if(videoHref){ const link=el("a",event.title,"lc-cal-video-link");link.href=videoHref;heading.replaceChildren(link); }
+      body.append(el("span", ({Service:"Church meeting",Prayer:"Group prayer",Family:"Family prayer"})[event.kind] || event.kind, "lc-cal-kind"));
+      if (event.group) { const img=el("img"); img.src="/images/prayer-groups/"+String(event.group).toLowerCase()+".png"; img.alt=""; img.className="lc-cal-prayer-image"; body.append(img); }
+      body.append(heading);
+      if(videoHref){const feedback=el("p","","lc-calendar-action-status");feedback.setAttribute("role","status");const menu=calendarVideoMenu({document,services,event,status:feedback});if(menu)body.append(menu,feedback);}
+      if (event.kind === "Family") body.append(el("p", "Is the family prayed for this week."));
+      else if (event.description) body.append(el("p", event.description));
       if (event.startAt) {
         body.append(
           el(
@@ -239,7 +244,7 @@ export function createCalendarView({ document, url, services, api }) {
         ],
         [event.audioUrl, "Listen →"],
       ]) {
-        if (!href) continue;
+        if (!href || videoHref) continue;
         try {
           const parsed = new URL(href, document.location.origin);
           if (
@@ -294,7 +299,7 @@ export function createCalendarView({ document, url, services, api }) {
       owner = uid;
       const result = await api.getCalendar(month);
       if (disposed || ticket !== generation) return;
-      payload = result;
+      payload = previewCalendar(result, document.location.hostname);
       cache.set(key, result);
       paint();
       get("status").textContent = result.issues?.join(" ") || "";
@@ -326,7 +331,7 @@ export function createCalendarView({ document, url, services, api }) {
       if (!document.querySelector("link[data-v2-calendar-styles]")) {
         const css = document.createElement("link");
         css.rel = "stylesheet";
-        css.href = "/style/calendar.css?v=calendar-events-1";
+        css.href = "/style/calendar.css?v=calendar-wording-1";
         css.dataset.v2CalendarStyles = "";
         document.head.append(css);
       }

@@ -1,5 +1,7 @@
-import { mountCalendarSearch } from "./calendar-search.mjs";
+import { mountCalendarSearch } from "./calendar-search.mjs?v=calendar-prayer-layout-1";
 import { offsetAt } from "./service-countdown-core.mjs";
+import { calendarThumbnail, previewCalendar, previewFamilySearch } from "./calendar-display.mjs";
+import { calendarVideoMenu } from "./calendar-video-menu.mjs";
 import {
   dateKey,
   addDays,
@@ -103,6 +105,7 @@ function paint() {
       selected = d;
       history.replaceState(null, "", "?date=" + d);
       paint();
+      root.querySelector(".lc-cal-agenda").scrollIntoView({behavior:"smooth",block:"start"});
     };
     grid.append(b);
   }
@@ -124,19 +127,19 @@ function paint() {
       ),
     );
   for (const event of rows) {
+    const videoHref = event.kind === "Video" && /^\/Watch\/\?v=[A-Za-z0-9_-]{11}$/.test(event.url || "") ? event.url : "";
     const row = el("article", "", "lc-cal-event " + event.kind.toLowerCase());
-    if (event.group) {
-      const img = el("img");
-      img.src = "/images/prayer-groups/" + event.group.toLowerCase() + ".png";
-      img.alt = "";
-      row.append(img);
-    }
+    const thumbnail = calendarThumbnail(event);
+    if (thumbnail) { const img=el("img"); img.src=thumbnail; img.alt=""; img.loading="lazy"; img.className="lc-cal-thumbnail"; if(videoHref){const cover=el("a", "", "lc-cal-video-cover");cover.href=videoHref;cover.tabIndex=-1;cover.setAttribute("aria-hidden","true");cover.append(img);row.append(cover);}else row.append(img); }
     const body = el("div");
-    body.append(el("span", event.kind, "lc-cal-kind"), el("h3", event.title));
-    if (event.description) body.append(el("p", event.description));
-    if (event.family) body.append(el("p", "Family to pray for: " + event.family));
-    if (event.historical)
-      body.append(el("small", "Historical schedule · time not recorded."));
+    const heading=el("h3", event.title);
+    if(videoHref){const link=el("a",event.title,"lc-cal-video-link");link.href=videoHref;heading.replaceChildren(link);}
+    body.append(el("span", ({Service:"Church meeting",Prayer:"Group prayer",Family:"Family prayer"})[event.kind] || event.kind, "lc-cal-kind"));
+      if (event.group) { const img=el("img"); img.src="/images/prayer-groups/"+String(event.group).toLowerCase()+".png"; img.alt=""; img.className="lc-cal-prayer-image"; body.append(img); }
+      body.append(heading);
+    if(videoHref){const feedback=el("p","","lc-calendar-action-status");feedback.setAttribute("role","status");const menu=calendarVideoMenu({document,event,status:feedback});if(menu)body.append(menu,feedback);}
+    if (event.kind === "Family") body.append(el("p", "Is the family prayed for this week."));
+      else if (event.description) body.append(el("p", event.description));
     if (event.startAt) {
       body.append(
         el("p", time(event.startAt) + (event.paused ? " · Prayer paused" : "")),
@@ -199,7 +202,7 @@ function paint() {
         body.append(join);
       }
     }
-    if (event.url) {
+    if (event.url && !videoHref) {
       const a = el(
         "a",
         event.kind === "Video"
@@ -209,7 +212,7 @@ function paint() {
       a.href = event.url;
       body.append(a);
     }
-    if (event.audioUrl) {
+    if (event.audioUrl && !videoHref) {
       const a = el("a", "Listen →");
       a.href = event.audioUrl;
       body.append(a);
@@ -251,7 +254,7 @@ async function load() {
     owner = uid;
     const result = await api().getCalendar(month);
     if (ticket !== generation) return;
-    payload = result;
+    payload = previewCalendar(result, location.hostname);
     cache.set(key, result);
     paint();
     get("calendar-status").textContent = result.issues?.join(" ") || "";
@@ -278,13 +281,15 @@ function move(delta) {
 if (root) {
   const search = mountCalendarSearch({
     document,
-    host: root.querySelector(".lc-cal-panel"),
+    host: root.querySelector(".lc-cal-month-panel"),
+    previewResults: query => previewFamilySearch(query, payload, location.hostname),
     api,
     onChoose: (date) => {
       selected = date;
       month = date.slice(0, 7);
       payload = null;
       paint();
+      root.querySelector(".lc-cal-agenda").scrollIntoView({behavior:"smooth",block:"start"});
       void load();
     },
   });

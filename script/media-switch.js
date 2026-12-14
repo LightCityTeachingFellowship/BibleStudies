@@ -8,6 +8,7 @@ import {
   playbackDiagnostics,
   recordPlaybackEvent,
 } from "./playback-health.mjs?v=1";
+import { keepVideoScreenAwake } from "./video-screen-awake.mjs?v=1";
 import { mountAudioControls } from "./audio-controls.mjs?v=controls-4";
 import { personal } from "./video-personal.js?v=search-1";
 import { createModeSwitch } from "./media-mode-core.mjs?v=background-play-1";
@@ -88,6 +89,7 @@ export function trackYouTube(frame, { autoplay = false } = {}) {
           () => reject(Error("Video player unavailable")),
           15000,
         );
+        const screenAwake = keepVideoScreenAwake(frame);
         new YT.Player(frame, {
           events: {
             onReady: async (event) => {
@@ -168,6 +170,7 @@ export function trackYouTube(frame, { autoplay = false } = {}) {
                   if (document.visibilityState === "hidden") save();
                 };
                 const releaseHistory = () => {
+                  screenAwake.dispose();
                   clearInterval(historyTimer);
                   window.removeEventListener?.("pagehide", save);
                   document.removeEventListener?.(
@@ -212,6 +215,7 @@ export function trackYouTube(frame, { autoplay = false } = {}) {
                 player.playVideo();
             },
             onStateChange: (event) => {
+              screenAwake.setPlaying(event.data === 1 && frameOwners.get(frame)?.mode !== "audio");
               if (event.data === 1) frame.lcLastPlayingAt = Date.now();
               if (event.data === 2 && document.visibilityState !== "hidden")
                 frame.lcLastPlayingAt = 0;
@@ -237,6 +241,7 @@ export function trackYouTube(frame, { autoplay = false } = {}) {
               } catch {}
             },
             onError: () => {
+              screenAwake.dispose();
               clearTimeout(timer);
               reject(Error("Video unavailable"));
             },

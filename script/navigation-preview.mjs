@@ -74,6 +74,7 @@ if (typeof document !== "undefined") {
           ({ registerPlugin }) => ({
             audio: registerPlugin("LightCityAudio"),
             auth: registerPlugin("FirebaseAuthentication"),
+      screen: registerPlugin("LightCitySystemBars"),
           }),
         ));
       },

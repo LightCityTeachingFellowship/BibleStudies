@@ -21,10 +21,10 @@ permalink: /Calendar/
       defer
       src="{{ '/script/victorScripts/dropDownMenu.js' | relative_url }}?v=shared-header-2"
     ></script>
-    <link rel="stylesheet" href="{{ '/style/calendar.css' | relative_url }}?v=calendar-events-1">
+    <link rel="stylesheet" href="{{ '/style/calendar.css' | relative_url }}?v=calendar-wording-1">
     <script
       type="module"
-      src="{{ '/script/calendar.mjs' | relative_url }}?v=family-prayer-1"
+      src="{{ '/script/calendar.mjs' | relative_url }}?v=calendar-wording-1"
     ></script>
   </head>
   <body class="app-home">
@@ -40,7 +40,11 @@ permalink: /Calendar/
         <a href="{{ '/Home/' | relative_url }}">Home →</a>
       </div>
       <section id="calendar-prayer" hidden></section>
-      <section class="lc-cal-panel">
+      <section class="lc-cal-panel lc-cal-agenda" aria-labelledby="calendar-day-title">
+        <h2 id="calendar-day-title"></h2>
+        <div id="calendar-agenda"></div>
+      </section>
+      <section class="lc-cal-panel lc-cal-month-panel">
         <div class="lc-cal-tools">
           <button id="calendar-prev" type="button" aria-label="Previous month">←</button>
           <h2 id="calendar-month"></h2>
@@ -64,10 +68,7 @@ permalink: /Calendar/
         <div id="calendar-grid" class="lc-cal-grid" role="group" aria-label="Choose a date"></div>
         <button id="calendar-retry" type="button" hidden>Retry loading</button>
       </section>
-      <section class="lc-cal-panel lc-cal-agenda" aria-labelledby="calendar-day-title">
-        <h2 id="calendar-day-title"></h2>
-        <div id="calendar-agenda"></div>
-      </section>
+
     </main>
     {% include theme-toggle.html %}
     {% include site-short-footer.html %}

@@ -376,3 +376,68 @@
 :root[data-theme] .lc-calendar {
   font-family: var(--lc-font-body, Inter, system-ui, sans-serif);
 }
+/* Selected day: a compact agenda above the month grid. */
+.lc-calendar .lc-cal-agenda { padding: clamp(18px, 3vw, 32px);}
+.lc-cal-agenda > h2 { margin: 0 0 18px; font-size: clamp(21px, 2.3vw, 29px); letter-spacing: -.025em; }
+.lc-cal-agenda > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.lc-calendar .lc-cal-event { min-width: 0; padding: 16px; margin: 0; border: 1px solid var(--cal-border, #ddd); border-radius: 14px; background: var(--cal-day, #f6f7f5); align-items: flex-start; }
+.lc-calendar .lc-cal-event > div { min-width: 0; flex: 1; }
+.lc-calendar .lc-cal-event h3 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.lc-calendar .lc-cal-event img.lc-cal-thumbnail { width: 128px; height: auto; aspect-ratio: 16 / 9; border-radius: 9px; object-fit: cover; background: #162d24; flex: none; }
+.lc-calendar .lc-cal-event small { display: block; margin-top: 8px; opacity: .75; }
+@media (max-width: 600px) { .lc-calendar .lc-cal-event img.lc-cal-thumbnail { width: 108px; } .lc-calendar .lc-cal-event { padding: 12px; gap: 12px; } }
+/* Calendar videos share the app's vertical, full-card navigation pattern. */
+.lc-calendar .lc-cal-event.video { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; text-decoration: none; color: inherit; }
+.lc-calendar .lc-cal-event.video img.lc-cal-thumbnail { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0; object-fit: cover; }
+.lc-calendar .lc-cal-event.video > div { width: 100%; box-sizing: border-box; padding: 16px; }
+.lc-calendar .lc-cal-event.prayer { flex-direction: column; align-items: flex-start; }
+/* Calendar search follows the app's compact search field. */
+.lc-calendar .lc-cal-search { display:flex; align-items:stretch; gap:0; margin:0 0 22px; border:1px solid var(--cal-border,#555); border-radius:999px; background:var(--cal-surface,#fff); overflow:visible; flex-wrap:wrap; }
+.lc-calendar .lc-cal-search-label { flex:1 1 auto; min-width:0; font-size:0; }
+.lc-calendar .lc-cal-search input { box-sizing:border-box; height:46px; padding:0 18px; font: 400 16px inherit; font-size:16px; border:0; border-radius:999px 0 0 999px; outline-offset:-3px; }
+.lc-calendar .lc-cal-search > button { flex:0 0 54px; display:grid; place-items:center; padding:0; border:0; border-left:1px solid var(--cal-border,#555); border-radius:0 999px 999px 0; }
+.lc-calendar .lc-cal-search > button svg { width:21px; height:21px; }
+.lc-calendar .lc-cal-search [role="status"], .lc-calendar .lc-cal-search-results { padding:0 16px; }
+.lc-calendar .lc-cal-search [role="status"]:not(:empty), .lc-calendar .lc-cal-search-results:not(:empty) { padding-bottom:12px; }
+.lc-calendar .lc-cal-agenda { scroll-margin-top:88px; }
+/* Keep the whole video card clickable without nesting controls in a link. */
+.lc-calendar .lc-cal-event.video { position:relative; }
+.lc-calendar .lc-cal-event.video > div { position:relative; padding-right:50px; }
+.lc-calendar .lc-cal-event.video .lc-cal-video-link { color:inherit; text-decoration:none; margin:0; }
+.lc-calendar .lc-cal-event.video .lc-cal-video-link::after { content:""; position:absolute; inset:0; z-index:1; }
+.lc-calendar .lc-cal-event.video:has(.lc-calendar-video-menu[open]) { overflow:visible; z-index:20; }
+.lc-calendar .lc-cal-event.video:has(.lc-calendar-video-menu[open]) img.lc-cal-thumbnail { border-radius:14px 14px 0 0; }
+.lc-calendar-video-menu { position:absolute; z-index:3; top:34px; right:9px; }
+.lc-calendar-video-menu summary { list-style:none; cursor:pointer; min-width:36px; min-height:36px; display:grid; place-items:center; font-size:26px; line-height:1; border-radius:50%; }
+.lc-calendar-video-menu summary::-webkit-details-marker { display:none; }
+.lc-calendar-video-options { position:absolute; top:40px; right:0; z-index:35; width:min(250px,calc(100vw - 60px)); padding:6px; box-sizing:border-box; border:1px solid var(--cal-border,#555); border-radius:12px; background:var(--cal-surface,#fff); box-shadow:0 8px 24px #0008; }
+.lc-calendar .lc-calendar-video-options button { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border:0; border-radius:8px; text-align:left; background:transparent; }
+.lc-calendar-video-options svg { display:block; width:21px; height:21px; }
+.lc-calendar .lc-cal-event.video .lc-cal-video-cover { display:block; width:100%; margin:0; text-decoration:none; }
+.lc-calendar .lc-calendar-action-status:empty { display:none; }
+.lc-calendar .lc-calendar-action-status { font-size:13px; opacity:.8; }
+
+.lc-calendar .lc-cal-video-cover { overflow:hidden; }
+/* One search field, matching the app header. Results remain outside its border. */
+.lc-calendar .lc-cal-search { display:block; margin:0 0 22px; padding:0; border:0; border-radius:0; background:transparent; }
+.lc-calendar .lc-cal-search-field { display:flex; align-items:stretch; height:46px; min-width:0; overflow:hidden; border:1px solid var(--cal-border,#555); border-radius:999px; background:transparent; }
+.lc-calendar .lc-cal-search-label { display:block; flex:1 1 auto; min-width:0; margin:0; }
+.lc-calendar .lc-cal-search-field input,
+#view .lc-calendar .lc-cal-search-field input { display:block; box-sizing:border-box; width:100%; height:100%; min-width:0; margin:0; padding:0 18px; font:inherit; font-size:16px; color:inherit; background:transparent; border:0; border-radius:0; box-shadow:none; outline-offset:-3px; }
+.lc-calendar .lc-cal-search-field input::placeholder { color:inherit; opacity:.72; }
+.lc-calendar .lc-cal-search-field > button,
+#view .lc-calendar .lc-cal-search-field > button { flex:0 0 58px; display:grid; place-items:center; min-width:0; height:100%; margin:0; padding:0; color:inherit; background:transparent; border:0; border-left:1px solid var(--cal-border,#555); border-radius:0; box-shadow:none; }
+.lc-calendar .lc-cal-search-field > button svg { width:21px; height:21px; }
+.lc-calendar .lc-cal-search [role="status"]:not(:empty) { padding:10px 0 0; }
+.lc-calendar .lc-cal-search-results:not(:empty) { display:grid; gap:6px; padding:10px 0 0; }
+.lc-calendar .lc-cal-event.prayer .lc-cal-kind { display:block; }
+.lc-calendar .lc-cal-event.prayer img.lc-cal-prayer-image { display:block; margin:10px 0; }
+.lc-calendar .lc-cal-search-field:focus-within { border-color:var(--accent,#d4a400); box-shadow:0 0 0 1px var(--accent,#d4a400); }
+.lc-calendar .lc-cal-search-field input:focus,
+#view .lc-calendar .lc-cal-search-field input:focus { outline:none; box-shadow:none; }
+/* Prayer label above the group emblem and details. */
+.lc-calendar .lc-cal-event.prayer > div { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:14px; align-content:start; }
+.lc-calendar .lc-cal-event.prayer .lc-cal-kind { grid-column:1 / -1; margin-bottom:10px; }
+.lc-calendar .lc-cal-event.prayer img.lc-cal-prayer-image { grid-column:1; grid-row:2 / span 5; margin:0; }
+.lc-calendar .lc-cal-event.prayer > div > :not(.lc-cal-kind):not(.lc-cal-prayer-image) { grid-column:2; }
+.lc-calendar .lc-cal-event.prayer h3 { margin-top:0; }

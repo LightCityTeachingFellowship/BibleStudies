@@ -26,6 +26,7 @@ async function plugins() {
     ({ registerPlugin }) => ({
       audio: registerPlugin("LightCityAudio"),
       auth: registerPlugin("FirebaseAuthentication"),
+      screen: registerPlugin("LightCitySystemBars"),
     }),
   ));
 }
@@ -130,4 +131,12 @@ export async function clearPausedNativeAudio(videoId) {
   } catch {
     return false;
   }
+}
+
+// Only the Android shell implements this method; older app versions ignore it.
+export async function setNativeVideoScreenAwake(awake) {
+  try {
+    const p = await plugins();
+    if (p?.screen) await p.screen.setScreenAwake({ awake });
+  } catch {}
 }

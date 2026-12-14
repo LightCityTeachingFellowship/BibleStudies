@@ -1,4 +1,4 @@
-import {createCaptionIndexer} from './caption-indexer.mjs';
+import {createCaptionIndexer,newCaptionReplacementIds} from './caption-indexer.mjs';
 import {createCaptionSearch} from './caption-search.mjs';
 import {createNotificationCenter} from './notification-center.mjs';
 import {createAudioArchive} from './audio-archive.mjs';
@@ -96,6 +96,10 @@ const captionCredentials=defineSecret('YOUTUBE_CAPTIONS_CONNECTION');
 const secondCaptionCredentials=defineSecret('YOUTUBE_CAPTIONS_CONNECTION_2');
 const captionIndexer=createCaptionIndexer({db:getFirestore(),save:captionSearch.save,credentials:()=>JSON.stringify([JSON.parse(captionCredentials.value()),JSON.parse(secondCaptionCredentials.value())])});
 export const indexVideoCaptions=onSchedule({schedule:'every 24 hours',region:'us-central1',maxInstances:1,timeoutSeconds:900,secrets:[captionCredentials,secondCaptionCredentials]},async()=>{await captionIndexer.run();});
+// Replacement uploads receive an early, limited caption check instead of waiting for the daily batch.
+export const indexReplacementCaptions=onDocumentWritten({document:'churchVideoLibrary/current',region:'us-central1',serviceAccount:'caption-indexer@perceptive-zoo-424115-j6.iam.gserviceaccount.com',maxInstances:1,timeoutSeconds:180,secrets:[captionCredentials,secondCaptionCredentials]},async event=>{const ids=newCaptionReplacementIds(event.data?.before?.data()?.videos,event.data?.after?.data()?.videos);if(ids.length)await captionIndexer.run({onlyIds:ids,maxItems:2});});
+// Captions may be generated after publication. Retry just the replacement queue at a limited rate.
+export const retryReplacementCaptions=onSchedule({schedule:'every 60 minutes',region:'us-central1',serviceAccount:'caption-indexer@perceptive-zoo-424115-j6.iam.gserviceaccount.com',maxInstances:1,timeoutSeconds:180,secrets:[captionCredentials,secondCaptionCredentials]},async()=>{await captionIndexer.run({replacementsOnly:true,maxItems:2});});
 const learning=createLearning({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value(),legacy:JSON.parse(readFileSync(new URL('./quiz-catalog.json',import.meta.url),'utf8'))});
 const learningKey=defineSecret('LEARNING_OPENAI_API_KEY');
 const learningAI=createLearningAI({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value(),apiKey:()=>learningKey.value(),recordings:()=>audio.catalog.registered(),transcode:createLearningMedia(audio.sign)});
