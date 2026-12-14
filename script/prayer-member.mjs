@@ -82,6 +82,7 @@ function paint() {
         " owns this week.",
     ),
   );
+  if (event.family) body.append(el("p", "Family to pray for: " + event.family));
   const calendar = el("a", "Prayer calendar →");
   calendar.href = "/Calendar/";
   body.append(calendar);

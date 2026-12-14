@@ -134,6 +134,7 @@ function paint() {
     const body = el("div");
     body.append(el("span", event.kind, "lc-cal-kind"), el("h3", event.title));
     if (event.description) body.append(el("p", event.description));
+    if (event.family) body.append(el("p", "Family to pray for: " + event.family));
     if (event.historical)
       body.append(el("small", "Historical schedule · time not recorded."));
     if (event.startAt) {

@@ -791,7 +791,7 @@ const loadDeviceFeatures = () => {
   prayerStyle.rel = "stylesheet";
   prayerStyle.href = "/style/calendar.css?v=theme-font-audit-1";
   document.head.append(prayerStyle);
-  void import("/script/prayer-member.mjs?v=1").catch(() => {});
+  void import("/script/prayer-member.mjs?v=family-1").catch(() => {});
   const css = document.createElement("link");
   css.rel = "stylesheet";
   css.href = "/style/pwa.css?v=theme-font-audit-1";

@@ -98,3 +98,18 @@ await api.manage(request('communion-settings-save',{title:'Special Communion',bo
 clock=instant('2026-12-24','12:00');beforeCommunion=calls.length;await api.manage(request('communion-send'));assert.equal(calls.length,beforeCommunion+2);assert.ok(calls.slice(beforeCommunion).every(c=>c.notification.title==='Special Communion'&&c.notification.body==='Please prepare.'));
 assert.equal((await api.manage(request('communion-settings-get'))).settings.title,'Special Communion');
 console.log('PASS: communion wording defaults, edits, validation and authorization.');
+
+// Family rotation is visible only to members, including days without a group meeting.
+clock=instant('2026-12-14','12:00');
+const familyCalendar=await api.calendar(member('alice',{month:'2026-12'}));
+assert.equal(familyCalendar.events.find(e=>e.kind==='Family'&&e.date==='2026-12-14')?.title,'The Richard Akinwale Family');
+assert.equal(familyCalendar.events.find(e=>e.kind==='Family'&&e.date==='2026-12-20')?.title,'The Cyril Benjamin Family');
+assert.ok(!(await api.calendar({data:{month:'2026-12'}})).events.some(e=>e.kind==='Family'));
+const activeGroup=prayerForDate('2026-12-15',store.get(settingsPath)).group;
+store.set('churchStudioPublications/prayer-groups/members/alice',{group:activeGroup});
+store.set('churchStudioPublications/notification-center/settings/current',{templates:{prayerMorning:{title:'{group} prayer',body:'Please pray today.',image:''}}});
+clock=instant('2026-12-15','09:00');const familyBefore=calls.length;await api.reminders();
+const familyReminder=calls.slice(familyBefore).find(c=>c.tokens[0]==='alice-token');
+assert.ok(familyReminder);assert.match(familyReminder.notification.body,/The Richard Akinwale Family/);
+assert.ok([...store.entries()].some(([key,value])=>key.startsWith('churchVideoActivity/alice/prayerInbox/')&&value.body.includes('The Richard Akinwale Family')));
+console.log('PASS: member-only family calendar and configured prayer reminders.');

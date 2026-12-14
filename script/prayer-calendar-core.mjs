@@ -39,6 +39,22 @@ export const addDays = (date, days) =>
     .toISOString()
     .slice(0, 10);
 export const weekday = (date) => new Date(date + "T12:00:00Z").getUTCDay();
+// First known week; the second round began on 6 December 2026.
+export const FAMILY_PRAYER_START = "2026-08-02";
+export const FAMILY_PRAYER_ROTATION = Object.freeze([
+  "The Aharone Family", "The Richard Akinwale Family", "The Cyril Benjamin Family",
+  "The Elisha Olulerewa Family", "The Daniel Oliseh Family", "The Michael Sydney Family",
+  "The Lukman Belo-Osagie Family", "The Chris Bute Family", "The Adekunle Adeniran Family",
+  "The Stanislaus Ogunowo Family", "The Wilson Obeto Family", "The Innocent Offiong Family",
+  "The Victor Samuel Family", "The Samuel Elyah Family", "The Liveth Ambrose Family",
+  "Sister Kellie Eliab", "Sister Diane Nduonofit", "Sister Ayo Sunmola",
+]);
+export function familyPrayerForDate(date) {
+  if (!validDate(date) || date < FAMILY_PRAYER_START) return null;
+  const sunday = addDays(date, -weekday(date));
+  const weeks = Math.round((Date.parse(sunday + "T12:00:00Z") - Date.parse(FAMILY_PRAYER_START + "T12:00:00Z")) / (7 * DAY));
+  return {family: FAMILY_PRAYER_ROTATION[weeks % FAMILY_PRAYER_ROTATION.length], startDate: sunday, endDate: addDays(sunday, 6), round: Math.floor(weeks / FAMILY_PRAYER_ROTATION.length) + 1};
+}
 export const PRAYER_START = "2024-01-28",
   PRAYER_ROTATION_CHANGE = "2025-07-13";
 export function weekOwner(date, settings) {
@@ -67,6 +83,7 @@ export function prayerForDate(date, settings) {
     date,
     group,
     owner,
+    family: familyPrayerForDate(date)?.family || null,
     startAt,
     endAt: startAt + settings.durationMinutes * 60000,
     paused: prayerPaused(date, settings),
