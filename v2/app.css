@@ -6510,3 +6510,14 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
     font-size: 24px;
   }
 }
+
+/* Keep Library filters readable and scrollable on narrow screens. */
+#view .lc-v2-library div.lc-hub-filters {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+#view .lc-v2-library .lc-hub-filters > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
