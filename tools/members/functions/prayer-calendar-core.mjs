@@ -49,22 +49,32 @@ export const FAMILY_PRAYER_ROTATION = Object.freeze([
   "The Victor Samuel Family", "The Samuel Elyah Family", "The Liveth Ambrose Family",
   "Sister Kellie Eliab", "Sister Diane Nduonofit", "Sister Ayo Sunmola",
 ]);
-export function familyPrayerForDate(date) {
+export function familyPrayerForDate(date, schedule = {}) {
   if (!validDate(date) || date < FAMILY_PRAYER_START) return null;
   const sunday = addDays(date, -weekday(date));
   const weeks = Math.round((Date.parse(sunday + "T12:00:00Z") - Date.parse(FAMILY_PRAYER_START + "T12:00:00Z")) / (7 * DAY));
-  return {family: FAMILY_PRAYER_ROTATION[weeks % FAMILY_PRAYER_ROTATION.length], startDate: sunday, endDate: addDays(sunday, 6), round: Math.floor(weeks / FAMILY_PRAYER_ROTATION.length) + 1};
+  const revision = (Array.isArray(schedule?.revisions) ? schedule.revisions : []).filter(r => validDate(r.effectiveDate) && r.effectiveDate <= sunday && Array.isArray(r.families) && r.families.length).sort((a,b) => b.effectiveDate.localeCompare(a.effectiveDate))[0];
+  let family = FAMILY_PRAYER_ROTATION[weeks % FAMILY_PRAYER_ROTATION.length];
+  if (revision) {
+    const elapsed = Math.round((Date.parse(sunday + "T12:00:00Z") - Date.parse(revision.effectiveDate + "T12:00:00Z")) / (7 * DAY));
+    const index = ((Number(revision.anchorIndex || 0) + elapsed) % revision.families.length + revision.families.length) % revision.families.length;
+    family = revision.families[index];
+  }
+  const override = schedule?.overrides?.[sunday];
+  const families = Array.isArray(override) && override.length ? override : [family];
+  return {family: families.join(" and "), families, startDate: sunday, endDate: addDays(sunday, 6), round: Math.floor(weeks / FAMILY_PRAYER_ROTATION.length) + 1};
 }
-export function searchFamilyPrayers(query, today = dateKey(Date.now())) {
+export function searchFamilyPrayers(query, today = dateKey(Date.now()), schedule = {}) {
   const q = String(query || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const tokens = q.split(/\s+/).filter(Boolean);
   const isStart = /\b(start|started|starting|begin|began|beginning|first|kick|kicked)\b/.test(q);
   const familyWords = /\b(family|families|prayer|prayers)\b/.test(q);
-  const matched = FAMILY_PRAYER_ROTATION.map((family, index) => ({family,index})).filter(({family}) => { const words = family.toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !['the','family','sister'].includes(w)); return words.some(w => tokens.includes(w)); });
+  const names = new Set([...FAMILY_PRAYER_ROTATION, ...(schedule?.revisions || []).flatMap(r => r.families || []), ...Object.values(schedule?.overrides || {}).flat()]);
+  const matched = [...names].filter(family => typeof family === 'string' && family.toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !['the','family','sister'].includes(w)).some(w => tokens.includes(w)));
   if (familyWords && isStart && !matched.length) return [{id:'family-start',kind:'Family',title:FAMILY_PRAYER_ROTATION[0],date:FAMILY_PRAYER_START,description:'First recorded family prayer week (calculated from the current rotation).'}];
   if (!matched.length) return [];
   const limit = Math.max(0,Math.floor((Date.parse(addDays(today,126)+'T12:00:00Z')-Date.parse(FAMILY_PRAYER_START+'T12:00:00Z'))/(7*DAY)));
-  const found=[]; for(let n=0;n<=limit;n++){const item=matched.find(x=>x.index===n%FAMILY_PRAYER_ROTATION.length);if(item)found.push({id:'family-week-'+n,kind:'Family',title:item.family,date:addDays(FAMILY_PRAYER_START,n*7),description:'Family prayer week'});} return found.slice(-30);
+  const found=[]; for(let n=0;n<=limit;n++){const date=addDays(FAMILY_PRAYER_START,n*7),item=familyPrayerForDate(date,schedule);if(item.families.some(f=>matched.includes(f)))found.push({id:'family-week-'+n,kind:'Family',title:item.family,date,description:'Family prayer week'});} return found.slice(-30);
 }
 export const PRAYER_START = "2024-01-28",
   PRAYER_ROTATION_CHANGE = "2025-07-13";
@@ -94,7 +104,7 @@ export function prayerForDate(date, settings) {
     date,
     group,
     owner,
-    family: familyPrayerForDate(date)?.family || null,
+    family: familyPrayerForDate(date, settings.familySchedule)?.family || null,
     startAt,
     endAt: startAt + settings.durationMinutes * 60000,
     paused: prayerPaused(date, settings),

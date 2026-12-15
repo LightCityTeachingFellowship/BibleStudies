@@ -1138,3 +1138,8 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .studio-access-spinner { animation: none; }
 }
+
+.studio-prayer-families { margin:24px 0; padding:20px; border:1px solid var(--border,#ddd); border-radius:14px; }
+.studio-prayer-families label { display:grid; gap:6px; margin:12px 0; }
+.studio-prayer-families textarea { width:100%; box-sizing:border-box; resize:vertical; font:inherit; }
+.studio-prayer-families h4 { margin-top:24px; }

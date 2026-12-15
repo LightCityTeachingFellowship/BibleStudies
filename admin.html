@@ -20,7 +20,7 @@ studio_app: true
     </script>
     {% include pwa-head.html %}
     {% include browse-head.html %}
-    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=access-loading-1">
+    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=family-schedule-2">
     <script
       type="module"
       src="{{ '/script/admin.mjs' | relative_url }}?v=access-loading-1"
@@ -40,7 +40,7 @@ studio_app: true
       type="module"
       src="{{ '/script/admin-shell.mjs' | relative_url }}?v=calendar-events-1"
     ></script>
-    <script type="module" src="{{ '/script/admin-prayer-groups.mjs' | relative_url }}?v=1"></script>
+    <script type="module" src="{{ '/script/admin-prayer-groups.mjs' | relative_url }}?v=family-schedule-2"></script>
     <script type="module" src="/script/admin-invitations.mjs?v=1"></script>
     <script type="module" src="/script/admin-notifications.mjs?v=service-images-1"></script>
     <script type="module" src="/script/admin-stream-device.mjs?v=1"></script>
@@ -733,6 +733,7 @@ studio_app: true
                 Open this section to load prayer groups.
               </p>
               <form id="admin-prayer-form" hidden></form>
+<section id="admin-family-prayer" class="studio-prayer-families" aria-label="Family prayer schedule"></section>
               <h3>Assign church members</h3>
               <p class="muted">
                 Group and member contact changes save separately. Only approved church members are

@@ -38,7 +38,8 @@ export function createCalendarView({ document, url, services, api }) {
     disposed = false,
     unsubscribe,
     owner = "",
-    cache = new Map();
+    cache = new Map(),
+    clockOffset = 0, activeSignature = "", prayerTimer;
   const search = mountCalendarSearch({
     document,
     host: root.querySelector(".lc-cal-month-panel"),
@@ -70,8 +71,11 @@ export function createCalendarView({ document, url, services, api }) {
             (a.startAt || Infinity) - (b.startAt || Infinity) ||
             String(a.title).localeCompare(String(b.title)),
         );
+  const prayerActive = event => event.kind === "Prayer" && !event.paused && Number.isFinite(event.startAt) && Number.isFinite(event.endAt) && Date.now() + clockOffset >= event.startAt && Date.now() + clockOffset < event.endAt;
+  const activeKey = () => (payload?.events || []).filter(prayerActive).map(e => e.id).join("|");
   function paint() {
     if (disposed) return;
+    activeSignature = activeKey();
     get("month").textContent = new Intl.DateTimeFormat(undefined, {
       month: "long",
       year: "numeric",
@@ -163,6 +167,7 @@ export function createCalendarView({ document, url, services, api }) {
       body.append(el("span", ({Service:"Church meeting",Prayer:"Group prayer",Family:"Family prayer"})[event.kind] || event.kind, "lc-cal-kind"));
       if (event.group) { const img=el("img"); img.src="/images/prayer-groups/"+String(event.group).toLowerCase()+".png"; img.alt=""; img.className="lc-cal-prayer-image"; body.append(img); }
       body.append(heading);
+      if (event.group && prayerActive(event)) body.append(el("span", "Praying now", "lc-cal-praying-now"));
       if(videoHref){const feedback=el("p","","lc-calendar-action-status");feedback.setAttribute("role","status");const menu=calendarVideoMenu({document,services,event,status:feedback});if(menu)body.append(menu,feedback);}
       if (event.kind === "Family") body.append(el("p", "Is the family prayed for this week."));
       else if (event.description) body.append(el("p", event.description));
@@ -203,9 +208,7 @@ export function createCalendarView({ document, url, services, api }) {
           ),
         );
         if (
-          !event.paused &&
-          Date.now() >= event.startAt &&
-          Date.now() < event.endAt &&
+          prayerActive(event) &&
           payload.prayer?.self.group !== event.group
         ) {
           const join = el("button", "Ask to join on WhatsApp");
@@ -299,6 +302,7 @@ export function createCalendarView({ document, url, services, api }) {
       owner = uid;
       const result = await api.getCalendar(month);
       if (disposed || ticket !== generation) return;
+      clockOffset = Number.isFinite(result.serverNow) ? result.serverNow - Date.now() : 0;
       payload = previewCalendar(result, document.location.hostname);
       cache.set(key, result);
       paint();
@@ -328,10 +332,11 @@ export function createCalendarView({ document, url, services, api }) {
   return {
     element: root,
     activate() {
+      prayerTimer = setInterval(() => { if (!document.hidden && activeKey() !== activeSignature) paint(); }, 30000);
       if (!document.querySelector("link[data-v2-calendar-styles]")) {
         const css = document.createElement("link");
         css.rel = "stylesheet";
-        css.href = "/style/calendar.css?v=calendar-wording-1";
+        css.href = "/style/calendar.css?v=prayer-now-2";
         css.dataset.v2CalendarStyles = "";
         document.head.append(css);
       }
@@ -362,6 +367,7 @@ export function createCalendarView({ document, url, services, api }) {
       paint();
     },
     dispose() {
+      clearInterval(prayerTimer);
       search.destroy();
       disposed = true;
       ++generation;

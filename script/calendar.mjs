@@ -33,7 +33,8 @@ let month = selected.slice(0, 7),
   payload = null,
   generation = 0,
   owner = "",
-  cache = new Map();
+  cache = new Map(),
+  clockOffset = 0, activeSignature = "";
 const time = (t) =>
   new Intl.DateTimeFormat(undefined, {
     timeZone: zone,
@@ -53,7 +54,10 @@ function filtered(date) {
         a.title.localeCompare(b.title),
     );
 }
+const prayerActive = event => event.kind === "Prayer" && !event.paused && Number.isFinite(event.startAt) && Number.isFinite(event.endAt) && Date.now() + clockOffset >= event.startAt && Date.now() + clockOffset < event.endAt;
+const activeKey = () => (payload?.events || []).filter(prayerActive).map(e => e.id).join("|");
 function paint() {
+  activeSignature = activeKey();
   get("calendar-month").textContent = new Intl.DateTimeFormat(undefined, {
     month: "long",
     year: "numeric",
@@ -137,6 +141,7 @@ function paint() {
     body.append(el("span", ({Service:"Church meeting",Prayer:"Group prayer",Family:"Family prayer"})[event.kind] || event.kind, "lc-cal-kind"));
       if (event.group) { const img=el("img"); img.src="/images/prayer-groups/"+String(event.group).toLowerCase()+".png"; img.alt=""; img.className="lc-cal-prayer-image"; body.append(img); }
       body.append(heading);
+    if (event.group && prayerActive(event)) body.append(el("span", "Praying now", "lc-cal-praying-now"));
     if(videoHref){const feedback=el("p","","lc-calendar-action-status");feedback.setAttribute("role","status");const menu=calendarVideoMenu({document,event,status:feedback});if(menu)body.append(menu,feedback);}
     if (event.kind === "Family") body.append(el("p", "Is the family prayed for this week."));
       else if (event.description) body.append(el("p", event.description));
@@ -172,9 +177,7 @@ function paint() {
         ),
       );
       if (
-        !event.paused &&
-        Date.now() >= event.startAt &&
-        Date.now() < event.endAt &&
+        prayerActive(event) &&
         payload.prayer?.self.group !== event.group
       ) {
         const join = el("button", "Ask to join on WhatsApp");
@@ -254,6 +257,7 @@ async function load() {
     owner = uid;
     const result = await api().getCalendar(month);
     if (ticket !== generation) return;
+    clockOffset = Number.isFinite(result.serverNow) ? result.serverNow - Date.now() : 0;
     payload = previewCalendar(result, location.hostname);
     cache.set(key, result);
     paint();
@@ -275,6 +279,7 @@ function move(delta) {
   month = next;
   selected = month + "-01";
   payload = null;
+  setInterval(() => { if (!document.hidden && activeKey() !== activeSignature) paint(); }, 30000);
   paint();
   void load();
 }

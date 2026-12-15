@@ -253,7 +253,7 @@ const routes = [
         title: "LightCity Calendar",
         load: async () =>
           (
-            await import("./src/calendar-view.mjs?v=calendar-wording-2")
+            await import("./src/calendar-view.mjs?v=prayer-now-2")
           ).createCalendarView({ document, url, services, api }),
       });
     },
@@ -789,9 +789,9 @@ const loadDeviceFeatures = () => {
   void getHub().catch(() => {});
   const prayerStyle = document.createElement("link");
   prayerStyle.rel = "stylesheet";
-  prayerStyle.href = "/style/calendar.css?v=theme-font-audit-1";
+  prayerStyle.href = "/style/calendar.css?v=prayer-now-2";
   document.head.append(prayerStyle);
-  void import("/script/prayer-member.mjs?v=family-1").catch(() => {});
+  void import("/script/prayer-member.mjs?v=popup-2").catch(() => {});
   const css = document.createElement("link");
   css.rel = "stylesheet";
   css.href = "/style/pwa.css?v=theme-font-audit-1";

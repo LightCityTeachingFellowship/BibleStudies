@@ -53,7 +53,7 @@ clock=instant('2026-11-07','18:00');await api.reminders();assert.equal(calls.at(
 clock=instant('2026-11-08','17:30');await api.reminders();assert.equal(calls.at(-1).tokens[0],'bob-token');assert.match(calls.at(-1).notification.title,/OX prayer/);
 clock=instant('2026-11-08','18:10');const join=await api.join(member('alice',{date:'2026-11-08',group:'OX'})).catch(e=>e);assert.equal(join.code,'failed-precondition','missing leader never invents a phone');
 state=await api.manage(request('get'));await api.manage(request('save',{expectedRevision:state.settings.revision,settings:{...state.settings,leaders:{...state.settings.leaders,OX:{uid:'bob',whatsapp:'+2348099999999'}}}}));
-const joined=await api.join(member('alice',{date:'2026-11-08',group:'OX'}));assert.ok(joined.url.startsWith('https://wa.me/2348099999999?text='));assert.match(decodeURIComponent(joined.url),/Alice/);
+const joined=await api.join(member('alice',{date:'2026-11-08',group:'OX'}));assert.ok(joined.url.startsWith('https://wa.me/2348099999999?text='));assert.match(decodeURIComponent(joined.url),/May God bless and keep you Brother, this is Alice/);
 store.set('churchMembers/bob',{active:false});await assert.rejects(api.join(member('alice',{date:'2026-11-08',group:'OX'})),e=>e.code==='failed-precondition');store.set('churchMembers/bob',{active:true});
 await api.manage(request('assign',{uid:'alice',group:'EAGLE'}));state=await api.manage(request('get'));assert.ok(!state.settings.leaders.MAN,'moving a leader clears stale leadership');
 let dateRequests=0;const dateApi=()=>createPrayerCalendar({db,auth,fail:Fail,now:()=>clock,youtubeKey:()=> 'test-key',send:async address=>{if(String(address).startsWith('https://www.googleapis.com/')){dateRequests++;assert.equal(new URL(address).searchParams.get('id'),'undated0001');return {ok:true,json:async()=>({items:[{id:'undated0001',snippet:{publishedAt:'2018-10-20T23:30:00Z'}}]})};}return {ok:true,json:async()=>({publications:[]})};}});
@@ -119,3 +119,26 @@ assert.ok(familyStartSearch.events.some(e=>e.title==='The Aharone Family'&&e.dat
 assert.ok(!(await api.searchEvents({data:{query:'when was family prayers started'}})).events.some(e=>e.kind==='Family'));
 assert.ok((await api.searchEvents(member('alice',{query:'Richard Akinwale family'}))).events.some(e=>e.date==='2026-12-13'));
 console.log('PASS: private family prayer search and initial rotation.');
+
+// Administrators can edit a future rotation and override a week without changing history.
+clock=instant('2026-12-15','12:00');
+let familyState=(await api.manage(request('get'))).settings.familySchedule;
+const names=[...((await import('../script/prayer-calendar-core.mjs')).FAMILY_PRAYER_ROTATION),'The New Family'];
+await assert.rejects(api.manage(member('alice',{action:'family-list-save',families:names,expectedRevision:familyState.revision})),e=>e.code==='permission-denied');
+const savedList=await api.manage(request('family-list-save',{families:names,expectedRevision:familyState.revision}));
+await assert.rejects(api.manage(request('family-list-save',{families:names,expectedRevision:familyState.revision})),e=>e.code==='aborted');
+familyState=savedList.familySchedule;
+const oldWeek=await api.calendar(member('alice',{month:'2026-08'}));
+assert.equal(oldWeek.events.find(e=>e.kind==='Family'&&e.date==='2026-08-02').title,'The Aharone Family');
+const savedWeek=await api.manage(request('family-week-save',{week:'2026-12-15',families:['The Richard Akinwale Family','The New Family'],expectedRevision:familyState.revision}));
+familyState=savedWeek.familySchedule;
+const changedWeek=await api.calendar(member('alice',{month:'2026-12'}));
+assert.equal(changedWeek.events.find(e=>e.kind==='Family'&&e.date==='2026-12-15').title,'The Richard Akinwale Family and The New Family');
+assert.equal((await api.mine(member('alice',{}))).events.find(e=>e.date==='2026-12-15')?.family,'The Richard Akinwale Family and The New Family');
+assert.ok((await api.searchEvents(member('alice',{query:'New family'}))).events.some(e=>e.date==='2026-12-13'));
+await api.manage(request('today'));
+assert.ok([...store.entries()].some(([key,value])=>key.startsWith('churchStudioPublications/prayer-groups/notices/')&&value.body?.includes('Family to pray for this week: The Richard Akinwale Family and The New Family.')));
+await assert.rejects(api.manage(request('family-week-save',{week:'2026-12-15',families:['A','A'],expectedRevision:familyState.revision})),e=>e.code==='invalid-argument');
+await api.manage(request('family-week-save',{week:'2026-12-15',families:[],expectedRevision:familyState.revision}));
+assert.equal((await api.calendar(member('alice',{month:'2026-12'}))).events.find(e=>e.kind==='Family'&&e.date==='2026-12-15').title,'The Richard Akinwale Family');
+console.log('PASS: family list edits, weekly overrides, history, search, access and stale-write protection.');

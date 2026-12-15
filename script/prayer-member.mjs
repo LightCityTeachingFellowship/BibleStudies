@@ -9,6 +9,7 @@ let data = null,
   owner = "",
   generation = 0,
   flight = false;
+const dismissed = new Set();
 function badge() {
   if (!data?.self.group) return null;
   const n = el("a", "", "lc-prayer-badge");
@@ -56,17 +57,30 @@ function paint() {
     banner?.remove();
     return;
   }
-  if (banner?.dataset.session === event.id) return;
+  const session = String(event.id || [event.date, event.group, event.startAt].join(":"));
+  const dismissalKey = "lc-prayer-popup:" + owner + ":" + session;
+  if (banner?.dataset.session === dismissalKey) return;
   banner?.remove();
-  banner = el("section", "", "lc-prayer-banner");
+  let alreadyDismissed = dismissed.has(dismissalKey);
+  try { alreadyDismissed ||= sessionStorage.getItem(dismissalKey) === "1"; } catch {}
+  if (alreadyDismissed || document.querySelector("dialog[open]")) return;
+  banner = el("dialog", "", "lc-prayer-popup");
   banner.id = "prayer-now";
-  banner.dataset.session = event.id;
+  banner.dataset.session = dismissalKey;
+  banner.setAttribute("aria-labelledby", "prayer-popup-title");
+  banner.addEventListener("close", () => {
+    dismissed.add(dismissalKey);
+    try { sessionStorage.setItem(dismissalKey, "1"); } catch {}
+    banner.remove();
+  }, { once: true });
   const img = el("img");
   img.src = "/images/prayer-groups/" + event.group.toLowerCase() + ".png";
   img.alt = event.group + " insignia";
   const body = el("div");
+  const title = el("h2", event.group + " prayer time");
+  title.id = "prayer-popup-title";
   body.append(
-    el("h2", event.group + " prayer time"),
+    title,
     el(
       "p",
       data.self.group === event.group
@@ -82,12 +96,14 @@ function paint() {
         " owns this week.",
     ),
   );
-  if (event.family) body.append(el("p", "Family to pray for: " + event.family));
-  const calendar = el("a", "Prayer calendar →");
+  if (event.family) body.append(el("p", "Family to pray for this week: " + event.family));
+  const actions = el("div", "", "lc-prayer-popup-actions");
+  const calendar = el("a", "Prayer calendar", "lc-prayer-popup-button lc-prayer-popup-primary");
   calendar.href = "/Calendar/";
-  body.append(calendar);
+  calendar.addEventListener("click", () => banner.close());
+  actions.append(calendar);
   if (data.self.group !== event.group) {
-    const join = el("button", "Ask to join");
+    const join = el("button", "Ask to join", "lc-prayer-popup-button");
     join.type = "button";
     join.onclick = async () => {
       join.disabled = true;
@@ -109,10 +125,19 @@ function paint() {
         join.disabled = false;
       }
     };
-    body.append(join);
+    actions.append(join);
   }
-  banner.append(img, body);
-  home.prepend(banner);
+  body.append(actions);
+  const content = el("div", "", "lc-prayer-popup-content");
+  const close = el("button", "", "lc-prayer-popup-close");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close prayer reminder");
+  close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  close.onclick = () => banner.close();
+  content.append(img, body);
+  banner.append(content, close);
+  document.body.append(banner);
+  banner.showModal();
 }
 async function refresh() {
   if (flight) return;

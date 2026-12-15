@@ -441,3 +441,46 @@
 .lc-calendar .lc-cal-event.prayer img.lc-cal-prayer-image { grid-column:1; grid-row:2 / span 5; margin:0; }
 .lc-calendar .lc-cal-event.prayer > div > :not(.lc-cal-kind):not(.lc-cal-prayer-image) { grid-column:2; }
 .lc-calendar .lc-cal-event.prayer h3 { margin-top:0; }
+
+/* Prayer-time reminder */
+dialog.lc-prayer-popup {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-width: 560px;
+  max-height: min(80vh, 640px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid #c2a65b;
+  border-radius: 18px;
+  background: #fff6d8;
+  color: #242c21;
+  box-shadow: 0 20px 70px #0006;
+}
+dialog.lc-prayer-popup::backdrop { background: rgb(0 0 0 / 65%); }
+.lc-prayer-popup-content { display: flex; align-items: flex-start; gap: 18px; }
+.lc-prayer-popup-content > img { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 50%; object-fit: contain; background: white; }
+.lc-prayer-popup-content > div { min-width: 0; }
+.lc-prayer-popup h2 { color: inherit; font-size: 22px; margin: 0 0 10px; }
+.lc-prayer-popup p { color: inherit; margin: 7px 0; line-height: 1.45; }
+.lc-prayer-popup a { color: inherit; display: inline-block; margin-top: 6px; }
+.lc-prayer-popup-close { display: block; margin: 20px 0 0 auto; padding: 9px 20px; border: 1px solid #a08c4f; border-radius: 999px; background: #ffba00; color: #171717; cursor: pointer; }
+@media (max-width: 480px) {
+  dialog.lc-prayer-popup { padding: 20px; }
+  .lc-prayer-popup-content { gap: 12px; }
+  .lc-prayer-popup-content > img { width: 48px; height: 48px; flex-basis: 48px; }
+}
+
+/* Prayer reminder actions and active prayer indicator */
+dialog.lc-prayer-popup { position: relative; padding-right: 55px; }
+.lc-prayer-popup-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:16px; }
+.lc-prayer-popup .lc-prayer-popup-button { display:inline-flex; justify-content:center; align-items:center; min-height:42px; box-sizing:border-box; margin:0; padding:9px 17px; border:1px solid #a08c4f; border-radius:999px; background:transparent; color:#242c21; font:inherit; text-decoration:none; cursor:pointer; }
+.lc-prayer-popup .lc-prayer-popup-primary { background:#ffba00; border-color:#e2a500; }
+.lc-prayer-popup .lc-prayer-popup-button:hover { filter:brightness(.96); }
+.lc-prayer-popup .lc-prayer-popup-close { position:absolute; top:12px; right:12px; display:grid; place-items:center; width:36px; height:36px; margin:0; padding:7px; border:0; border-radius:50%; background:transparent; color:#242c21; cursor:pointer; }
+.lc-prayer-popup-close svg { width:20px; height:20px; }
+.lc-prayer-popup-close:hover { background:#00000012; }
+.lc-cal-praying-now { display:inline-flex; align-items:center; gap:8px; width:fit-content; color:#2d9e66; font-size:.85em; font-weight:700; }
+.lc-cal-praying-now::before { content:""; width:9px; height:9px; border-radius:50%; background:#38c878; box-shadow:0 0 0 4px #38c87830,0 0 12px #38c878; animation:lc-prayer-glow 1.8s ease-in-out infinite; }
+@keyframes lc-prayer-glow { 50% { box-shadow:0 0 0 6px #38c8781c,0 0 16px #38c878; } }
+@media (prefers-reduced-motion: reduce) { .lc-cal-praying-now::before { animation:none; } }
+@media (max-width:480px) { dialog.lc-prayer-popup { padding-right:48px; } }

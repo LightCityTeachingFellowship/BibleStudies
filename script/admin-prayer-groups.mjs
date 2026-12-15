@@ -3,6 +3,10 @@ import {
   weekOwner,
   dateKey,
   prayerForDate,
+  familyPrayerForDate,
+  FAMILY_PRAYER_ROTATION,
+  addDays,
+  weekday,
 } from "./prayer-calendar-core.mjs";
 export function setupPrayerAdmin({
   document,
@@ -23,7 +27,9 @@ export function setupPrayerAdmin({
     generation = 0,
     owner = null,
     busy = false,
-    dirty = false;
+    dirty = false,
+    familyListDirty = false,
+    familyWeekDirty = false;
   const status = (text) => (get("admin-prayer-status").textContent = text);
   function input(type, value, attrs = {}) {
     const n = el("input");
@@ -47,6 +53,43 @@ export function setupPrayerAdmin({
     }
     n.value = value || "";
     return n;
+  }
+  function renderFamily() {
+    const box = get("admin-family-prayer");
+    if (!box || box.childElementCount) return;
+    const schedule = () => state?.settings?.familySchedule || { revision: "initial", revisions: [], overrides: {} };
+    const latest = [...(schedule().revisions || [])].sort((a,b) => b.effectiveDate.localeCompare(a.effectiveDate))[0];
+    const title = el("h3", "Family prayer schedule");
+    const hint = el("p", "Edit the rotation in order, with one family per line. Changes apply from this week onward and keep earlier weeks unchanged.", "muted");
+    const roster = el("textarea"); roster.rows = 8; roster.value = (latest?.families || FAMILY_PRAYER_ROTATION).join("\n");
+    roster.setAttribute("aria-label", "Family prayer rotation");
+    roster.addEventListener("input", () => { familyListDirty = true; });
+    const saveList = el("button", "Save family list"); saveList.type = "button";
+    const output = el("p", "", "muted"); output.setAttribute("role", "status");
+    const date = input("date", dateKey(Date.now()), { "aria-label": "Family prayer week" });
+    const weekly = el("textarea"); weekly.rows = 3; weekly.setAttribute("aria-label", "Families to pray for this week");
+    const weekHint = el("p", "Choose any day in the week. Enter one family per line to change or add families for that Sunday to Saturday. Clear the field to use the regular rotation.", "muted");
+    const showWeek = () => { const day = date.value; if (!day) return; const result=familyPrayerForDate(day,schedule()); weekly.value=(result?.families || []).join("\n"); };
+    let selectedDate = date.value;
+    weekly.addEventListener("input", () => { familyWeekDirty = true; });
+    date.onchange = () => { if (familyWeekDirty && !window.confirm("Discard the unsaved families for this week?")) { date.value = selectedDate; return; } familyWeekDirty = false; selectedDate = date.value; showWeek(); }; showWeek();
+    const saveWeek = el("button", "Save families for week"); saveWeek.type = "button";
+    const lines = input => input.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    async function save(action, values, button) {
+      if (!state || owner !== api()?.user?.uid) return;
+      button.disabled = true; output.textContent = "Saving family schedule…";
+      try { const result = await api().managePrayerGroups({action, ...values, expectedRevision:schedule().revision || "initial"});
+        if (owner !== api()?.user?.uid) return;
+        state.settings.familySchedule = result.familySchedule;
+        if (action === "family-list-save") { familyListDirty = false; if (!familyWeekDirty) showWeek(); }
+        else { familyWeekDirty = false; showWeek(); }
+        output.textContent = "Family schedule saved. The calendar and future reminders will use it.";
+      } catch (error) { output.textContent = error.message || "Could not save the family schedule."; }
+      finally { button.disabled = false; }
+    }
+    saveList.onclick = () => void save("family-list-save", {families:lines(roster)}, saveList);
+    saveWeek.onclick = () => void save("family-week-save", {week:date.value, families:lines(weekly)}, saveWeek);
+    box.append(title, hint, field("Families in rotation", roster), saveList, el("h4", "Families for a specific week"), field("Choose a date", date), weekHint, field("Families to pray for", weekly), saveWeek, output);
   }
   function render() {
     const config = state.settings,
@@ -172,6 +215,7 @@ export function setupPrayerAdmin({
     actions.append(save, today);
     form.append(actions);
     form.hidden = false;
+    renderFamily();
     const list = get("admin-prayer-members");
     list.replaceChildren();
     for (const person of people) {
@@ -236,11 +280,11 @@ export function setupPrayerAdmin({
   async function load() {
     if (busy) return;
     busy = true;
-    const ticket = ++generation,
-      uid = api()?.user?.uid;
+    const ticket = ++generation;
     status("Loading prayer groups and members…");
     try {
       await api()?.ready;
+      const uid = api()?.user?.uid;
       const result = await api().managePrayerGroups({ action: "get" }),
         all = [];
       let pageToken;
@@ -256,8 +300,11 @@ export function setupPrayerAdmin({
       if (ticket !== generation || uid !== api()?.user?.uid) return;
       owner = uid;
       state = result;
+      get("admin-family-prayer")?.replaceChildren();
       people = all;
       dirty = false;
+      familyListDirty = false;
+      familyWeekDirty = false;
       render();
       status(
         "Assign members, choose leaders and save settings. The pause controls below determine when group reminders resume.",
@@ -273,7 +320,7 @@ export function setupPrayerAdmin({
     if (panel.open && !state) void load();
   });
   get("admin-prayer-reload").onclick = () => {
-    if (dirty && !window.confirm("Discard unsaved prayer settings and reload?"))
+    if ((dirty || familyListDirty || familyWeekDirty) && !window.confirm("Discard unsaved prayer settings and reload?"))
       return;
     void load();
   };
@@ -344,11 +391,14 @@ export function setupPrayerAdmin({
       busy = false;
       dirty = false;
       get("admin-prayer-form").replaceChildren();
+      get("admin-family-prayer")?.replaceChildren();
       get("admin-prayer-form").hidden = true;
       get("admin-prayer-members").replaceChildren();
       status("Open this section to load prayer groups.");
     }
+    if (panel.open && !state) void load();
   });
+  if (panel.open) void load();
   return { load };
 }
 if (typeof document !== "undefined") setupPrayerAdmin({ document, window });
