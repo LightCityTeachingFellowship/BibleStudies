@@ -253,7 +253,7 @@ const routes = [
         title: "LightCity Calendar",
         load: async () =>
           (
-            await import("./src/calendar-view.mjs?v=calendar-wording-1")
+            await import("./src/calendar-view.mjs?v=calendar-wording-2")
           ).createCalendarView({ document, url, services, api }),
       });
     },
