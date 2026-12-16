@@ -1,3 +1,5 @@
+import { songStore } from "./song-saved.mjs?v=1";
+import { menuButton } from "./content-menu.mjs";
 import { archiveRecordings, songRecordings } from "/script/audio-archive-api.mjs?v=songs-1";
 export function createArchiveView({ document, services, collection = "messages" }) {
   const songs = collection === "songs";
@@ -9,8 +11,8 @@ export function createArchiveView({ document, services, collection = "messages" 
     status = document.createElement("p"),
     list = document.createElement("div"),
     more = document.createElement("button");
-  section.className = "lc-v2-archive";
-  list.className = "lc-v2-archive-grid";
+  section.className = songs ? "lc-v2-audio site-browse lc-songs-library" : "lc-v2-archive";
+  list.className = songs ? "lc-v2-audio-grid videotab-content videotab-content--active" : "lc-v2-archive-grid";
   heading.textContent = songs ? "LightCity songs" : "Older messages";
   search.type = "search";
   search.placeholder = songs ? "Search songs" : "Search older messages";
@@ -22,6 +24,7 @@ export function createArchiveView({ document, services, collection = "messages" 
   more.type = "button";
   more.textContent = "Show more";
   more.hidden = true;
+  if (songs) { group.hidden = true; series.hidden = true; }
   section.append(heading, search, group, series, status, list, more);
   let rows = [],
     limit = 24,
@@ -40,6 +43,27 @@ export function createArchiveView({ document, services, collection = "messages" 
       );
     list.replaceChildren();
     for (const row of filtered.slice(0, limit)) {
+      if (songs) {
+        const card = document.createElement("article"), cover = document.createElement("a"), label = document.createElement("strong"), duration = document.createElement("span"), titleRow = document.createElement("div"), heading = document.createElement("h2"), titleLink = document.createElement("a"), menu = document.createElement("details"), toggle = document.createElement("summary"), options = document.createElement("div");
+        card.className = "video-box lc-browse-card homeResources-grid-containter bg-color";
+        cover.className = "lc-browse-viewport lc-song-cover";
+        const url = new URL("/v2/watch/", document.location.origin); url.searchParams.set("v", row.id); url.searchParams.set("kind", "archive"); url.searchParams.set("mode", "audio");
+        cover.href = titleLink.href = url.href; cover.setAttribute("aria-label", "Listen to " + row.title);
+        label.textContent = "LIGHTCITY SONGS"; cover.append(label);
+        const seconds = Number(row.durationSeconds);
+        if (Number.isFinite(seconds) && seconds > 0) { duration.className = "lc-browse-duration"; duration.textContent = (seconds >= 3600 ? Math.floor(seconds / 3600) + ":" : "") + String(Math.floor(seconds / 60) % 60).padStart(seconds >= 3600 ? 2 : 1, "0") + ":" + String(Math.floor(seconds % 60)).padStart(2, "0"); cover.append(duration); }
+        titleRow.className = "lc-browse-title-row"; heading.className = "video-title"; titleLink.textContent = row.title; heading.append(titleLink);
+        const playSong = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void services.openWatch({id:row.id,kind:"archive",mode:"audio"}).catch(() => { status.textContent = "Unable to play this song. Please try again."; }); };
+        cover.onclick = titleLink.onclick = playSong;
+        menu.className = "lc-library-menu"; toggle.textContent = "⋮"; toggle.setAttribute("aria-label", "More actions for " + row.title); options.className = "lc-browse-menu-options";
+        const publicUrl = new URL(url.pathname + url.search, "https://lightcityfellowship.com").href;
+        const add = (text, icon, fn) => options.append(menuButton(document, text, icon, async () => { menu.open = false; try { await fn(); } catch { status.textContent = "Unable to complete that action."; } }));
+        add("Save song for later", "save", async () => { const store = songStore(services.session); const wanted = !store.saved(row.id); store.set(row.id,row.title,wanted); status.textContent = wanted ? "Song saved for later." : "Song removed from saved items."; });
+        add("Share", "share", async () => { if (navigator.share) await navigator.share({title:row.title,url:publicUrl}); else { await navigator.clipboard.writeText(publicUrl); status.textContent="Link copied."; } });
+        add("Copy link", "copy", async () => { await navigator.clipboard.writeText(publicUrl); status.textContent="Link copied."; });
+        add("Settings", "settings", async () => services.openSettings?.());
+        menu.append(toggle, options); titleRow.append(heading, menu); card.append(cover, titleRow); list.append(card); continue;
+      }
       const card = document.createElement("article"),
         cover = document.createElement("button"),
         coverLabel = document.createElement("span"),

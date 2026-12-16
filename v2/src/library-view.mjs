@@ -1,3 +1,4 @@
+import { songStore } from "./song-saved.mjs?v=1";
 import { menuButton } from "./content-menu.mjs";
 // Study library using the existing account-scoped stores and collection service.
 export function createLibraryView({ document, api, services }) {
@@ -142,7 +143,7 @@ export function createLibraryView({ document, api, services }) {
       body = el("div", "", "lc-hub-resource-body"),
       label = el(
         "span",
-        entry.type === "media"
+        entry.type === "song" ? "SONG" : entry.type === "media"
           ? entry.row.mode === "audio"
             ? "AUDIO"
             : "VIDEO"
@@ -160,7 +161,11 @@ export function createLibraryView({ document, api, services }) {
     title.append(name);
     summary.setAttribute("aria-label", "Actions for " + name.textContent);
     menu.append(summary, panel);
-    if (entry.type === "media") {
+    if (entry.type === "song") {
+      cover.classList.add("lc-hub-reading-cover"); cover.append(el("span", "LIGHTCITY SONGS"));
+      cover.href = title.href = "/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id);
+      cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"}).catch(() => status.textContent = "Could not open this song."); };
+    } else if (entry.type === "media") {
       cover.dataset.lcDurationId = entry.row.videoId;
       if (entry.row.duration)
         cover.dataset.lcDurationSeconds = entry.row.duration;
@@ -207,7 +212,7 @@ export function createLibraryView({ document, api, services }) {
       );
     }
     const target =
-      entry.type === "media"
+      entry.type === "song" ? "https://lightcityfellowship.com/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id) : entry.type === "media"
         ? "https://lightcityfellowship.com/Watch/?v=" +
           encodeURIComponent(entry.row.videoId) +
           (entry.row.mode === "audio" ? "&mode=audio" : "")
@@ -227,7 +232,9 @@ export function createLibraryView({ document, api, services }) {
       kind === "history" ? "Remove from history" : "Remove saved item",
       "remove",
       async () => {
-        if (entry.type === "media") {
+        if (entry.type === "song") {
+          if (kind === "history") songStore(services.session).removeHistory(entry.row.id); else songStore(services.session).set(entry.row.id, name.textContent, false);
+        } else if (entry.type === "media") {
           if (kind === "history") personal.removeHistory(entry.row.videoId);
           else personal.save(entry.row.videoId, name.textContent, false);
           await personal.flush?.();
@@ -251,7 +258,7 @@ export function createLibraryView({ document, api, services }) {
       status.textContent = "Link copied.";
     });
     add("Settings", "settings", async () => services.openSettings?.());
-    if (hub?.canUseCollections)
+    if (hub?.canUseCollections && entry.type !== "song")
       add("Save to playlist", "playlist", async () =>
         hub.choosePlaylist(
           entry.type === "media"
@@ -266,7 +273,7 @@ export function createLibraryView({ document, api, services }) {
     const line = el("div", "", "lc-hub-title-line");
     line.append(title, menu);
     body.append(label, line);
-    if (kind === "history") {
+    if (kind === "history" && entry.type !== "song") {
       const fraction =
         entry.type === "media"
           ? Number(entry.row.duration) > 0
@@ -403,9 +410,10 @@ export function createLibraryView({ document, api, services }) {
       drawTabs();
       content.replaceChildren();
       status.textContent = "";
-      const saved = rows("saved"),
+      const saved = [...rows("saved"), ...songStore(services.session).rows().map(row => ({type:"song", row, item:{title:row.title}}))].sort((a,b) => (b.row.updatedAt||0)-(a.row.updatedAt||0)),
         history = [
           ...rows("history"),
+          ...songStore(services.session).history().map(row => ({type:"song", row, item:{title:row.title}})),
           ...(quizModule?.quizHistory() || []),
         ].sort((a, b) => activityTime(b.row) - activityTime(a.row));
       if (view === "overview") {
@@ -426,6 +434,7 @@ export function createLibraryView({ document, api, services }) {
           ["all", "All"],
           ["video", "Videos"],
           ["audio", "Audio"],
+          ["song", "Songs"],
           ["Article", "Articles"],
           ["Summary", "Summaries"],
           ...(view === "history" ? [["quiz", "Quizzes"]] : []),
@@ -445,7 +454,7 @@ export function createLibraryView({ document, api, services }) {
         const selected = (view === "saved" ? saved : history).filter(
           (item) =>
             filter === "all" ||
-            (item.type === "quiz"
+            (item.type === "song" ? "song" : item.type === "quiz"
               ? "quiz"
               : item.type === "media"
                 ? item.row.mode === "audio"

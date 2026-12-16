@@ -129,6 +129,7 @@ export function createApplication({
             "/v2/videos": "video",
             "/v2/watch": "video",
             "/v2/audio": "audio",
+            "/v2/songs": "audio",
             "/v2/articles": "Article",
             "/v2/summaries": "Summary",
           }[key] || "all",

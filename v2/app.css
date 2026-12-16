@@ -6521,3 +6521,14 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   flex: 0 0 auto;
   white-space: nowrap;
 }
+
+.lc-song-controls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:1rem}.lc-song-controls button,.lc-song-controls select{border:1px solid var(--border,#444);border-radius:999px;background:transparent;color:inherit;padding:.55rem .85rem;cursor:pointer}.lc-song-controls button[aria-pressed="true"]{background:#ffba00;color:#111;border-color:#ffba00}.lc-song-controls span{flex-basis:100%}
+
+#view .lc-song-cover{display:grid;place-items:center;background:linear-gradient(135deg,#2a2722,#8f690c);color:#fff;text-decoration:none;font-weight:700;letter-spacing:.08em}.lc-song-controls{position:relative;margin:0}.lc-song-controls summary{font-size:22px;min-width:36px}.lc-song-controls .lc-browse-menu-options{top:auto;bottom:36px}.lc-song-controls .lc-browse-menu-options button,.lc-song-controls .lc-browse-menu-options select{display:block;width:100%;border:0;border-radius:5px;padding:8px;background:transparent;color:var(--text);text-align:left}.lc-song-controls .lc-browse-menu-options span{display:block}.lc-songs-library>h2{font-size:2rem}.lc-songs-library>input{max-width:100%}
+
+/* The playback menu is attached to the page to avoid clipping inside the player. */
+.lc-song-popup{position:fixed;z-index:10000;box-sizing:border-box;padding:6px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 8px 24px #0008}.lc-song-popup[hidden]{display:none}.lc-song-popup button,.lc-song-speed{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;border:0;border-radius:7px;padding:10px;background:transparent;color:inherit;text-align:left;font:inherit}.lc-song-popup button{cursor:pointer}.lc-song-popup button:hover{background:#8883}.lc-song-popup svg{width:20px;height:20px;flex:none}.lc-song-speed select{position:static!important;max-width:none!important;height:auto!important;flex:1;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px}.lc-song-popup>span{display:block;padding:0 10px;font-size:12px}.lc-archive-player.lc-audio-artwork{overflow:hidden}.lc-song-controls summary{cursor:pointer;list-style:none}.lc-song-controls summary::-webkit-details-marker{display:none}
+
+.lc-song-popup{max-height:calc(100dvh - 20px);overflow-y:auto}.lc-song-popup select{position:static!important;top:auto!important;right:auto!important;max-width:none!important;height:auto!important}
+
+#view .lc-v2-watch-actions[hidden] { display: none !important; }

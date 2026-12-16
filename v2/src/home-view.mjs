@@ -68,6 +68,7 @@ export function createHomeView({ document, api, services }) {
   for (const [name, href] of [
     ["Videos", "/v2/videos/"],
     ["Audio", "/v2/audio/"],
+    ["Songs", "/v2/songs/"],
     ["Articles", "/v2/articles/"],
     ["Summaries", "/v2/summaries/"] /*['Calendar','/v2/calendar/']*/,
   ]) {
@@ -81,6 +82,8 @@ export function createHomeView({ document, api, services }) {
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 9 6-4v14l-6-4"/></svg>',
       Audio:
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>',
+      Songs:
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg>',
       Articles:
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="2" width="15" height="20" rx="3"/><path d="M9 7h7M9 11h7M9 15h4"/></svg>',
       Summaries:
@@ -106,6 +109,7 @@ export function createHomeView({ document, api, services }) {
         Videos:
           "Watch teachings, worship and prayers videos as we fellowship together.",
         Audio: "Listen to messages and fellowship recordings wherever you are.",
+        Songs: "Listen to songs from LightCity.",
         Articles:
           "Read articles that clearly explains Scriptures and establish true doctrines.",
         Summaries: "Review key points from our teachings and Bible studies.",

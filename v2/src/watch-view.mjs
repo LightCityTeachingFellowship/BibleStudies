@@ -1,3 +1,4 @@
+import { songStore } from "./song-saved.mjs?v=1";
 import { createTimestampSearch } from "./timestamp-search-view.mjs?v=time-search-5";
 import { menuButton } from "./content-menu.mjs";
 import { createViewLoading } from "./view-loading.mjs";
@@ -36,6 +37,7 @@ export function createWatchView({ document, services, url }) {
   settings.dataset.hubWatchSettings = "";
   playlist.dataset.hubPlaylist = "";
   actions.className = "lc-v2-watch-actions";
+  actions.hidden = url.searchParams.get("kind") === "archive";
   watch.type =
     listen.type =
     save.type =
@@ -484,6 +486,10 @@ export function createWatchView({ document, services, url }) {
     }
   }
 
+  const savedSongs = songStore(services.session);
+  let songIds = new Set(), lastSongRecorded = "";
+  void import("/script/audio-archive-api.mjs?v=songs-1").then(m => m.songRecordings()).then(rows => { songIds = new Set(rows.map(r => r.id)); if (!disposed) update(services.player.current); }).catch(() => {});
+  const isSong = state => state?.kind === "archive" && songIds.has(state.id);
   function update(state) {
     if (disposed) return;
     if (
@@ -500,14 +506,20 @@ export function createWatchView({ document, services, url }) {
       if (next.href !== document.location.href)
         window.history.replaceState(window.history.state, "", next.href);
     }
+    if (isSong(state) && state.id !== lastSongRecorded) { try { savedSongs.record(state.id,state.title); lastSongRecorded = state.id; } catch {} }
+    if (!state) lastSongRecorded = "";
     feedbackView?.setVideo(state);
     title.textContent = state?.title || "Now playing";
+    actions.hidden = state ? state.kind === "archive" : url.searchParams.get("kind") === "archive";
     watch.hidden = state?.kind === "archive";
-    save.hidden = playlist.hidden = state?.kind === "archive";
+    listen.hidden = state?.kind === "archive";
+    save.hidden = state?.kind === "archive" && !isSong(state);
+    playlist.hidden = state?.kind === "archive";
     watch.disabled = listen.disabled = save.disabled = !state;
     share.disabled = copy.disabled = !state;
-    save.querySelector("span:last-child").textContent =
-      state && window.LightCityVideos?.saved(state.id)
+    save.querySelector("span:last-child").textContent = isSong(state)
+      ? (savedSongs.saved(state.id) ? "Remove saved song" : "Save song for later")
+      : state && window.LightCityVideos?.saved(state.id)
         ? "Remove saved " + (state.mode === "audio" ? "audio" : "video")
         : "Save " +
           (state?.mode === "audio" ? "audio" : "video") +
@@ -554,6 +566,7 @@ export function createWatchView({ document, services, url }) {
     const item = services.player.current;
     if (!item) return;
     save.disabled = true;
+    if (isSong(item)) { try { const wanted = !savedSongs.saved(item.id); savedSongs.set(item.id,item.title,wanted); update(item); status.textContent = wanted ? "Song saved for later." : "Song removed from saved items."; } catch { status.textContent = "Unable to save this song."; } finally { save.disabled = false; } return; }
     void import("./save-video.mjs?v=app-v2-1")
       .then(({ toggleSavedVideo }) =>
         toggleSavedVideo({ services, id: item.id, title: item.title }),

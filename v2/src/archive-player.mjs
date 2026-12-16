@@ -1,3 +1,4 @@
+import { nextSong } from "./song-queue.mjs?v=1";
 // Archive recordings have their own public endpoint and 32-character IDs.
 export async function createArchivePlayer({
   id,
@@ -9,6 +10,8 @@ export async function createArchivePlayer({
   nativeAudio,
   isAndroid,
   onPlaybackChange = () => {},
+  songs = async () => [],
+  openSong = async () => {},
 }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error("Invalid archive recording");
   const result = await request({ id }),
@@ -81,11 +84,54 @@ export async function createArchivePlayer({
         audio.currentTime = time;
     } catch {}
   };
+  let songControls, onEnded;
+  if (result.collection === "songs") {
+    songControls = document.createElement("details");
+    songControls.className = "lc-library-menu lc-song-controls";
+    const menuToggle = document.createElement("summary"), menuContent = document.createElement("div");
+    menuToggle.textContent = "⋯"; menuToggle.setAttribute("aria-label", "Song playback options");
+    menuContent.className = "lc-song-popup"; menuContent.hidden = true; songControls.append(menuToggle); document.body.append(menuContent);
+    const positionMenu = () => { const rect = menuToggle.getBoundingClientRect(); const width = Math.min(260, document.defaultView.innerWidth - 20), height = menuContent.offsetHeight; menuContent.style.width = width + "px"; menuContent.style.left = Math.max(10, Math.min(rect.right - width, document.defaultView.innerWidth - width - 10)) + "px"; menuContent.style.top = Math.max(10, Math.min(rect.top - height - 8, document.defaultView.innerHeight - height - 10)) + "px"; };
+    songControls.addEventListener("toggle", () => { menuContent.hidden = !songControls.open; if (songControls.open) positionMenu(); });
+    const outside = event => { if (songControls.open && !songControls.contains(event.target) && !menuContent.contains(event.target)) songControls.open = false; };
+    const escape = event => { if (event.key === "Escape" && songControls.open) { songControls.open = false; menuToggle.focus(); } };
+    document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape);
+    document.defaultView.addEventListener("resize", positionMenu);
+    songControls._cleanup = () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); document.defaultView.removeEventListener("resize", positionMenu); menuContent.remove(); };
+    const previous = document.createElement("button"), shuffle = document.createElement("button"), repeat = document.createElement("button"), next = document.createElement("button"), status = document.createElement("span");
+    for (const button of [previous, shuffle, repeat, next]) button.type = "button";
+    const icon = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+    const row = (button, path) => { button.innerHTML = icon(path) + "<span></span>"; return button.querySelector("span"); };
+    const previousLabel = row(previous, '<path d="M6 5v14M19 5 8 12l11 7z"/>'), nextLabel = row(next, '<path d="M18 5v14M5 5l11 7-11 7z"/>'), shuffleLabel = row(shuffle, '<path d="M3 6h3c5 0 6 12 12 12h3M18 15l3 3-3 3M3 18h3c2 0 3-2 4-4M14 8c1-1 2-2 4-2h3M18 3l3 3-3 3"/>'), repeatLabel = row(repeat, '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>');
+    previousLabel.textContent = "Previous"; nextLabel.textContent = "Next";
+    let shuffled = false, repeated = "off", moving = false;
+    try { shuffled = localStorage.getItem("lc-song-shuffle") === "1"; repeated = localStorage.getItem("lc-song-repeat") || "off"; } catch {}
+    if (!["off", "all", "one"].includes(repeated)) repeated = "off";
+    const update = () => { shuffleLabel.textContent = `Shuffle: ${shuffled ? "On" : "Off"}`; shuffle.setAttribute("aria-pressed", String(shuffled)); repeatLabel.textContent = `Repeat: ${repeated === "one" ? "One" : repeated === "all" ? "All" : "Off"}`; };
+    const move = async direction => {
+      if (moving || disposed) return;
+      moving = true;
+      try { const row = nextSong(await songs(), id, {shuffle:shuffled, repeat:repeated, direction}); if (row) await openSong(row.id); else status.textContent = direction > 0 ? "End of songs." : "Beginning of songs."; }
+      catch { status.textContent = "Unable to play the next song."; }
+      finally { moving = false; }
+    };
+    shuffle.onclick = () => { shuffled = !shuffled; try { localStorage.setItem("lc-song-shuffle", shuffled ? "1" : "0"); } catch {} update(); };
+    repeat.onclick = () => { repeated = repeated === "off" ? "all" : repeated === "all" ? "one" : "off"; try { localStorage.setItem("lc-song-repeat", repeated); } catch {} update(); };
+    previous.onclick = () => void move(-1); next.onclick = () => void move(1);
+    onEnded = () => { if (repeated === "one") { audio.currentTime = 0; void audio.play().catch(() => { status.textContent = "Press play to repeat."; }); } else void move(1); };
+    audio.addEventListener("ended", onEnded);
+    const speed = document.createElement("select"); speed.setAttribute("aria-label", "Playback speed");
+    for (const rate of [0.75, 1, 1.25, 1.5, 2]) { const option = document.createElement("option"); option.value = String(rate); option.textContent = `${rate}× speed`; speed.append(option); }
+    speed.value = "1"; speed.onchange = () => { audio.playbackRate = Number(speed.value); };
+    status.setAttribute("role", "status"); const speedRow = document.createElement("label"); speedRow.className = "lc-song-speed"; speedRow.innerHTML = icon('<path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M8 19h8"/>'); speedRow.append(speed);
+    menuContent.append(previous, next, shuffle, repeat, speedRow, status); update();
+  }
   try {
     release = mountControls(audio, {
       title,
       downloadAudio: () => request({ id, download: true }),
     });
+    if (songControls) (panel.querySelector(".lc-audio-controls-utility") || panel).append(songControls);
     audio.addEventListener("loadedmetadata", restore, { once: true });
     audio.addEventListener("timeupdate", remember);
     audio.addEventListener("pause", remember);
@@ -129,6 +175,8 @@ export async function createArchivePlayer({
         if (disposed) return;
         disposed = true;
         remember();
+        songControls?._cleanup?.();
+        if (onEnded) audio.removeEventListener("ended", onEnded);
         audio.removeEventListener("timeupdate", remember);
         audio.removeEventListener("pause", remember);
         audio.removeEventListener("play", onPlaybackChange);
@@ -154,6 +202,7 @@ export async function createArchivePlayer({
       },
     };
   } catch (error) {
+    songControls?._cleanup?.();
     audio.pause();
     release();
     viewport.remove();

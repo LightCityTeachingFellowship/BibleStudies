@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {nextSong} from "../v2/src/song-queue.mjs";
+const rows=[{id:"a"},{id:"b"},{id:"c"}];
+assert.equal(nextSong(rows,"a").id,"b");
+assert.equal(nextSong(rows,"c"),null);
+assert.equal(nextSong(rows,"c",{repeat:"all"}).id,"a");
+assert.equal(nextSong(rows,"a",{repeat:"all",direction:-1}).id,"c");
+assert.equal(nextSong(rows,"b",{shuffle:true,random:()=>0}).id,"a");
+assert.equal(nextSong(rows,"missing"),null);
+console.log("PASS: song sequence, shuffle and repeat boundaries");

@@ -2,7 +2,7 @@ import { createDurationService } from "./src/durations.mjs";
 import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
 import { createApplication } from "./src/application.mjs?v=refresh-gesture-1";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
-import { createHomeView } from "./src/home-view.mjs?v=home-mobile-order-1";
+import { createHomeView } from "./src/home-view.mjs?v=songs-page-2";
 import { createLazyView } from "./src/lazy-view.mjs?v=app-v2-1";
 import { createLinkRouter } from "./src/link-router.mjs?v=shared-loading-1";
 import { installStartupGate } from "./src/startup-gate.mjs";
@@ -189,7 +189,7 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=songs-1"),
+    import("./src/archive-player.mjs?v=songs-menu-4"),
     import("/script/audio-archive-api.mjs?v=songs-1"),
     import("/script/audio-controls.mjs?v=controls-4"),
     import("/script/native-app.mjs?v=navigation-shell-1"),
@@ -216,6 +216,8 @@ const playerAdapter = {
       mountControls: controls.mountAudioControls,
       nativeAudio: native.nativeAudio,
       isAndroid: native.isAndroidApp,
+      songs: archive.songRecordings,
+      openSong: (songId) => app.services.openWatch({id:songId, kind:"archive", mode:"audio"}),
     });
   },
 };
@@ -312,7 +314,7 @@ const routes = [
         title: "My study library",
         load: async () =>
           (
-            await import("./src/library-view.mjs?v=local-signin-1")
+            await import("./src/library-view.mjs?v=song-saves-1")
           ).createLibraryView({ document, api, services }),
       });
     },
@@ -343,9 +345,18 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=songs-1")
+            await import("./src/watch-view.mjs?v=song-saves-1")
           ).createWatchView({ document, services, url }),
       });
+    },
+  },
+  {
+    match: (url) => url.pathname === "/v2/songs/",
+    load({ services }) {
+      return createLazyView({ document, title: "LightCity Songs", load: async () => {
+        const { createArchiveView } = await import("./src/archive-view.mjs?v=song-saves-1");
+        return createArchiveView({ document, services, collection: "songs" });
+      }});
     },
   },
   {
@@ -356,7 +367,7 @@ const routes = [
         title: "LightCity Audio",
         load: async () =>
           (
-            await import("./src/audio-view.mjs?v=songs-1")
+            await import("./src/audio-view.mjs?v=songs-menu-3")
           ).createAudioView({ document, api, services, rememberRecordings }),
       });
     },
@@ -956,6 +967,10 @@ const desktopRail = document.getElementById("desktop-rail"),
 for (const source of document.querySelectorAll("body > nav a[href]")) {
   const link = source.cloneNode(true);
   link.removeAttribute("aria-current");
+  if (link.getAttribute("aria-label") === "Songs") {
+    const audio = link.cloneNode(true); audio.href = "/v2/audio/"; audio.setAttribute("aria-label", "Audio"); audio.querySelector("span").textContent = "Audio"; audio.querySelector("svg").innerHTML = '<path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/>'; desktopRail.append(audio);
+    link.querySelector("svg").innerHTML = '<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/>';
+  }
   if (link.getAttribute("aria-label") === "Videos")
     link.querySelector("svg").innerHTML =
       '<rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 9 6-4v14l-6-4"/>';
