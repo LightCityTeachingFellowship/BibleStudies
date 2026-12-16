@@ -4,6 +4,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createArchiveUpload} from './archive-upload.mjs';
+import {createSongManager} from './song-manager.mjs';
 import {createProjectActions} from './project-actions.mjs';
 import {createReleaseActions} from './release-actions.mjs';
 import {createYouTubeConnection} from './youtube-connection.mjs';
@@ -100,6 +101,18 @@ if(!app.requestSingleInstanceLock())app.quit();else{
     return result.response === 0;
    },
   });
+  const songs = createSongManager({
+   preferencesFile: join(app.getPath('userData'), 'songs-project.json'),
+   selectProject: async () => { const r = await dialog.showOpenDialog(main, {title:'Select the LightCity website project folder', properties:['openDirectory']}); return r.canceled ? null : r.filePaths[0]; },
+   selectSource: async () => { const r = await dialog.showOpenDialog(main, {title:'Select your LightCity Songs folder', defaultPath:join(process.env.OneDrive || app.getPath('home'),'Music','LightCity Songs'), properties:['openDirectory']}); return r.canceled ? null : r.filePaths[0]; },
+   approveResume: async () => { const r = await dialog.showMessageBox(main, {type:'question', title:'Upload LightCity songs?', message:'Upload songs from the selected folder? Original files will remain on this computer.', buttons:['Upload songs','Cancel'], defaultId:0, cancelId:1}); return r.response === 0; },
+  });
+  handle('studio:songs-status', () => songs.status());
+  handle('studio:songs-configure', () => songs.configure());
+  handle('studio:songs-upload', () => songs.resume());
+  handle('studio:songs-list', () => songs.list());
+  handle('studio:songs-rename', (id,title) => songs.rename(id,title));
+  handle('studio:songs-visibility', (id,visible) => {if(typeof visible !== 'boolean')throw Error('Invalid visibility');return songs.visibility(id,visible);});
   handle('studio:archive-status', () => archive.status());
   handle('studio:archive-configure', () => archive.configure());
   handle('studio:archive-resume', () => archive.resume());

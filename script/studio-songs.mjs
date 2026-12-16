@@ -1,0 +1,44 @@
+const panel = document.getElementById("studio-songs");
+const desktop = window.LightCityDesktop;
+if (panel && desktop?.getSongUpload && desktop?.listSongs) {
+  const get = id => document.getElementById(id);
+  const status = get("studio-songs-status"), actions = get("studio-songs-actions"), list = get("studio-songs-list"), progress = get("studio-songs-progress");
+  const configure = get("studio-songs-configure"), upload = get("studio-songs-upload"), refreshButton = get("studio-songs-refresh");
+  const labels = {unconfigured:"Choose your website project and songs folders to get started.", paused:"Ready to upload songs.", running:"Preparing and uploading songs. Originals stay in your folder.", complete:"Song upload complete.", failed:"The upload stopped. Check the files and try again.", "stale-lock":"The previous upload stopped unexpectedly. You can retry.", checking:"Checking upload status…"};
+  let busy = false, lastState = "", listLoaded = false;
+  actions.hidden = false;
+  async function drawList() {
+    const rows = await desktop.listSongs();
+    if (!Array.isArray(rows)) throw Error("Invalid song list");
+    list.replaceChildren();
+    if (!rows.length) {const empty=document.createElement("li");empty.textContent="No songs uploaded yet.";list.append(empty);}
+    for (const row of rows) {
+      if (!/^[a-f0-9]{32}$/.test(row?.id || "") || typeof row.title !== "string") continue;
+      const item = document.createElement("li"), form = document.createElement("form"), input = document.createElement("input"), save = document.createElement("button"), toggle = document.createElement("button"), state = document.createElement("span");
+      input.type="text";input.value=row.title;input.maxLength=160;input.setAttribute("aria-label","Song title");input.required=true;
+      save.type="submit";save.textContent="Save title";toggle.type="button";toggle.textContent=row.hidden ? "Show song" : "Hide song";state.textContent=row.hidden ? "Hidden" : "Visible";
+      form.addEventListener("submit",event=>{event.preventDefault();void perform(async()=>{await desktop.renameSong(row.id,input.value);await drawList();},"Could not save the song title.");});
+      toggle.addEventListener("click",()=>void perform(async()=>{await desktop.setSongVisible(row.id,!!row.hidden);await drawList();},"Could not change the song visibility."));
+      form.append(input,save,toggle,state);item.append(form);list.append(item);
+    }
+    listLoaded=true;
+  }
+  async function perform(fn,error) {if(busy)return;busy=true;configure.disabled=upload.disabled=refreshButton.disabled=true;try{await fn();}catch{status.textContent=error;}finally{busy=false;configure.disabled=refreshButton.disabled=false;upload.disabled=["running","checking"].includes(lastState);}}
+  async function update() {
+    const data=await desktop.getSongUpload();
+    const count=data.total ? `${data.completed} of ${data.total} songs uploaded. ` : "";
+    status.textContent=count+(labels[data.state] || "Unable to read song upload status.");
+    progress.hidden=!data.total;if(data.total){progress.max=data.total;progress.value=data.completed;}
+    upload.hidden=data.state==="unconfigured";upload.disabled=["running","checking"].includes(data.state);
+    refreshButton.hidden=data.state==="unconfigured";
+    if(data.state!=="unconfigured" && data.state!=="running" && (!listLoaded || (lastState==="running" && data.state==="complete"))) await drawList();
+    lastState=data.state;
+  }
+  configure.addEventListener("click",()=>void perform(async()=>{await desktop.configureSongUpload();listLoaded=false;await update();},"Could not select the folders."));
+  upload.addEventListener("click",()=>void perform(async()=>{await desktop.uploadSongs();await update();},"Could not start the song upload."));
+  refreshButton.addEventListener("click",()=>void perform(async()=>{await drawList();},"Could not load the songs."));
+  const refresh=()=>{const view=panel.closest("[data-studio-view]");if(!view?.hidden&&!document.getElementById("admin-content")?.hidden)void perform(update,"Could not check the song upload.");};
+  const view=panel.closest("[data-studio-view]"), content=document.getElementById("admin-content");
+  if(view)new MutationObserver(refresh).observe(view,{attributeFilter:["hidden"]});if(content)new MutationObserver(refresh).observe(content,{attributeFilter:["hidden"]});
+  setInterval(refresh,4000);refresh();
+}

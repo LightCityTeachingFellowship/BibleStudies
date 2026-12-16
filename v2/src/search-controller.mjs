@@ -360,13 +360,13 @@ export function createSearchController({ document, services, api }) {
         const id = kind === "archive" ? item.id : item.videoId || item.id,
           label =
             kind === "archive"
-              ? "OLDER AUDIO"
+              ? item.collection === "songs" ? "SONG" : "OLDER AUDIO"
               : mode === "audio"
                 ? "AUDIO"
                 : "VIDEO",
           url =
             kind === "archive"
-              ? "/Listen/?archive=" + encodeURIComponent(id)
+              ? (item.collection === "songs" ? "/v2/watch/?kind=archive&mode=audio&v=" : "/Listen/?archive=") + encodeURIComponent(id)
               : "/Watch/?v=" +
                 encodeURIComponent(id) +
                 (mode === "audio" ? "&mode=audio" : "");

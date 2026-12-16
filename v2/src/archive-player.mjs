@@ -47,7 +47,7 @@ export async function createArchivePlayer({
         webSession.metadata = new Metadata({
           title,
           artist: "LightCity Teaching Fellowship",
-          album: "Older messages",
+          album: result.collection === "songs" ? "LightCity songs" : "Older messages",
         });
       webSession.playbackState = "playing";
       webSession.setActionHandler("play", () => void audio.play());

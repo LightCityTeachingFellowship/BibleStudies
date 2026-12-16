@@ -1,5 +1,6 @@
-import { archiveRecordings } from "/script/audio-archive-api.mjs?v=collections-1";
-export function createArchiveView({ document, services }) {
+import { archiveRecordings, songRecordings } from "/script/audio-archive-api.mjs?v=songs-1";
+export function createArchiveView({ document, services, collection = "messages" }) {
+  const songs = collection === "songs";
   const section = document.createElement("section"),
     heading = document.createElement("h2"),
     search = document.createElement("input"),
@@ -10,14 +11,14 @@ export function createArchiveView({ document, services }) {
     more = document.createElement("button");
   section.className = "lc-v2-archive";
   list.className = "lc-v2-archive-grid";
-  heading.textContent = "Older messages";
+  heading.textContent = songs ? "LightCity songs" : "Older messages";
   search.type = "search";
-  search.placeholder = "Search older messages";
-  search.setAttribute("aria-label", "Search older messages");
+  search.placeholder = songs ? "Search songs" : "Search older messages";
+  search.setAttribute("aria-label", songs ? "Search songs" : "Search older messages");
   group.setAttribute("aria-label", "Archive collection");
   series.setAttribute("aria-label", "Archive series");
   status.setAttribute("role", "status");
-  status.textContent = "Loading older messages…";
+  status.textContent = songs ? "Loading songs…" : "Loading older messages…";
   more.type = "button";
   more.textContent = "Show more";
   more.hidden = true;
@@ -53,8 +54,8 @@ export function createArchiveView({ document, services }) {
       cover.className = "lc-archive-cover";
       cover.type = "button";
       cover.setAttribute("aria-label", "Listen to " + row.title);
-      coverLabel.textContent = "LIGHTCITY · MESSAGE ARCHIVE";
-      coverTitle.textContent = row.series || row.group || "Older messages";
+      coverLabel.textContent = songs ? "LIGHTCITY · SONGS" : "LIGHTCITY · MESSAGE ARCHIVE";
+      coverTitle.textContent = row.series || row.group || (songs ? "LightCity songs" : "Older messages");
       const seconds = Number(row.durationSeconds),
         stamp =
           Number.isFinite(seconds) && seconds > 0
@@ -81,7 +82,7 @@ export function createArchiveView({ document, services }) {
           .openWatch({ id: row.id, kind: "archive", mode: "audio" })
           .catch(() => {
             status.textContent =
-              "Unable to play this message. Please try again.";
+              songs ? "Unable to play this song. Please try again." : "Unable to play this message. Please try again.";
           })
           .finally(() => {
             play.disabled = false;
@@ -91,8 +92,9 @@ export function createArchiveView({ document, services }) {
       copy.type = "button";
       copy.textContent = "Copy link";
       copy.onclick = async () => {
-        const link = new URL("/Listen/", document.location.origin);
-        link.searchParams.set("archive", row.id);
+        const link = new URL(songs ? "/v2/watch/" : "/Listen/", document.location.origin);
+        if (songs) { link.searchParams.set("v", row.id); link.searchParams.set("kind", "archive"); link.searchParams.set("mode", "audio"); }
+        else link.searchParams.set("archive", row.id);
         try {
           await navigator.clipboard.writeText(link.href);
           copy.textContent = "Copied";
@@ -106,8 +108,8 @@ export function createArchiveView({ document, services }) {
     }
     more.hidden = filtered.length <= limit;
     status.textContent = filtered.length
-      ? filtered.length + " older messages"
-      : "No older messages found.";
+      ? filtered.length + (songs ? " songs" : " older messages")
+      : (songs ? "No songs found." : "No older messages found.");
   }
   function choices(select, values, label) {
     const previous = select.value;
@@ -136,7 +138,7 @@ export function createArchiveView({ document, services }) {
   }
   async function load() {
     try {
-      rows = await archiveRecordings();
+      rows = await (songs ? songRecordings() : archiveRecordings());
       if (!disposed) {
         choices(
           group,
@@ -148,7 +150,7 @@ export function createArchiveView({ document, services }) {
       }
     } catch {
       if (!disposed)
-        status.textContent = "Unable to load older messages. Please try again.";
+        status.textContent = songs ? "Unable to load songs. Please try again." : "Unable to load older messages. Please try again.";
     }
   }
   search.oninput = () => {

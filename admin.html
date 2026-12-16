@@ -20,7 +20,7 @@ studio_app: true
     </script>
     {% include pwa-head.html %}
     {% include browse-head.html %}
-    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=family-schedule-2">
+    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=songs-1">
     <script
       type="module"
       src="{{ '/script/admin.mjs' | relative_url }}?v=access-loading-1"
@@ -45,6 +45,7 @@ studio_app: true
     <script type="module" src="/script/admin-notifications.mjs?v=service-images-1"></script>
     <script type="module" src="/script/admin-stream-device.mjs?v=1"></script>
     <script type="module" src="/script/admin-calendar.mjs?v=1"></script>
+    <script type="module" src="/script/studio-songs.mjs?v=1"></script>
     <script type="module" src="{{ '/script/studio-live-handoff.mjs' | relative_url }}?v=3"></script>
     <script
       type="module"
@@ -659,6 +660,18 @@ studio_app: true
               <h1 tabindex="-1">Content library</h1>
               <p>Your videos, audio, articles and summaries, in one place.</p>
             </div>
+            <section class="studio-panel" id="studio-songs" aria-labelledby="studio-songs-title">
+              <h2 id="studio-songs-title">LightCity songs</h2>
+              <p>Upload your songs, edit their titles, and choose which songs appear in the app.</p>
+              <p id="studio-songs-status" role="status" aria-live="polite">Install or open the latest LightCity Studio for Windows to manage songs from this computer. <a href="https://github.com/LightCityTeachingFellowship/BibleStudies/releases/download/v1.0.28/LightCity-Studio-Setup-0.1.9.exe">Download Studio for Windows</a>.</p>
+              <div id="studio-songs-actions" hidden>
+                <button type="button" id="studio-songs-configure">Choose folders</button>
+                <button type="button" id="studio-songs-upload">Upload songs</button>
+                <button type="button" id="studio-songs-refresh">Refresh list</button>
+                <progress id="studio-songs-progress" hidden></progress>
+                <ul id="studio-songs-list"></ul>
+              </div>
+            </section>
             <section class="studio-panel studio-library">
               <div class="studio-tools"><h2>Content library</h2></div>
               <section

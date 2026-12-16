@@ -13,7 +13,10 @@ function running(pid) {
   catch (error) { return error.code !== 'ESRCH'; }
 }
 
-export function createArchiveUpload({preferencesFile, selectProject, approveResume}) {
+export function createArchiveUpload({preferencesFile, selectProject, approveResume, mode = "messages", selectSource = null}) {
+  if (!["messages", "songs"].includes(mode)) throw Error("Invalid upload mode");
+  const workName = mode === "songs" ? "lightcity-songs" : "message-archive";
+  const runner = mode === "songs" ? "tools/songs/run.ps1" : "tools/audio-archive/run.ps1";
   let child = null;
   let starting = false;
   let launchFailed = false;
@@ -26,7 +29,7 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
   async function status(folder = null) {
     folder ||= await project();
     if (!folder) return {state: 'unconfigured'};
-    const work = join(folder, 'tools/audio-library/work/message-archive');
+    const work = join(folder, 'tools/audio-library/work', workName);
     const [progress, activity, lock] = await Promise.all([
       readJson(join(work, 'status.json')),
       readJson(join(work, 'activity.json')),
@@ -37,6 +40,7 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
     const total = progress?.total || 0;
     const completed = progress?.completed || 0;
     const state = starting || child || active ? 'running'
+      : mode === 'songs' && (launchFailed || activity?.state === 'failed') ? 'failed'
       : total && completed >= total ? 'complete'
       : lock !== null && !Number(lock) ? 'checking'
       : lock !== null ? 'stale-lock'
@@ -55,9 +59,11 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
     if (starting || child) return status();
     const folder = await selectProject();
     if (!folder) return status();
-    await access(join(folder, 'tools/audio-archive/run.ps1'));
+    await access(join(folder, runner));
     await access(join(folder, 'tools/audio-library/work/automatic-recorded/config.private.json'));
-    await writeFile(preferencesFile, JSON.stringify({folder}));
+    const source = mode === 'songs' && selectSource ? await selectSource() : null;
+    if (mode === 'songs' && !source) return status();
+    await writeFile(preferencesFile, JSON.stringify({folder, ...(source ? {source} : {})}));
     launchFailed = false;
     return status(folder);
   }
@@ -67,12 +73,12 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
     const folder = await project();
     if (!folder) return status();
     const current = await status(folder);
-    if (starting || child || !['paused', 'failed', 'stale-lock'].includes(current.state)) return current;
+    if (starting || child || !['paused', 'failed', 'stale-lock', ...(mode === 'songs' ? ['complete'] : [])].includes(current.state)) return current;
     starting = true;
     let log;
     try {
       if (!await approveResume()) return current;
-      const work = join(folder, 'tools/audio-library/work/message-archive');
+      const work = join(folder, 'tools/audio-library/work', workName);
       await mkdir(work, {recursive: true});
       if (current.state === 'stale-lock') {
         const lockPath = join(work, 'import.lock');
@@ -84,8 +90,9 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
       const powershell = join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
       const processHandle = spawn(powershell, [
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-        '-File', join(folder, 'tools/audio-archive/run.ps1'),
-      ], {cwd: folder, windowsHide: true, detached: true, stdio: ['ignore', log.fd, log.fd]});
+        '-File', join(folder, runner),
+        ...(mode === 'songs' ? ['-Source', (await readJson(preferencesFile)).source] : []),
+      ], {cwd: folder, env: {...process.env, PSModulePath: join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/Modules')}, windowsHide: true, detached: true, stdio: ['ignore', log.fd, log.fd]});
       child = processHandle;
       launchFailed = false;
       processHandle.once('error', () => { child = null; launchFailed = true; });
@@ -98,5 +105,5 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
     }
   }
 
-  return {status, configure, resume};
+  return {status, configure, resume, project};
 }

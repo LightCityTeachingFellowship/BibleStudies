@@ -189,8 +189,8 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=app-v2-2"),
-    import("/script/audio-archive-api.mjs?v=collections-1"),
+    import("./src/archive-player.mjs?v=songs-1"),
+    import("/script/audio-archive-api.mjs?v=songs-1"),
     import("/script/audio-controls.mjs?v=controls-4"),
     import("/script/native-app.mjs?v=navigation-shell-1"),
   ]).catch((error) => {
@@ -201,7 +201,7 @@ const playerAdapter = {
   authorize: async (id, kind) => {
     if (kind !== "archive") return (await getPlayerAdapter()).authorize(id);
     const [, archive] = await getArchiveDeps();
-    return (await archive.archiveRecordings()).some((row) => row.id === id);
+    return (await archive.allArchiveRecordings()).some((row) => row.id === id);
   },
   createController: async (args) => {
     if (args.kind !== "archive")
@@ -343,7 +343,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=related-ranked-1")
+            await import("./src/watch-view.mjs?v=songs-1")
           ).createWatchView({ document, services, url }),
       });
     },
@@ -356,7 +356,7 @@ const routes = [
         title: "LightCity Audio",
         load: async () =>
           (
-            await import("./src/audio-view.mjs?v=public-tabs-1")
+            await import("./src/audio-view.mjs?v=songs-1")
           ).createAudioView({ document, api, services, rememberRecordings }),
       });
     },
@@ -418,9 +418,9 @@ const app = createApplication({
   loadResource: async (key) => {
     if (key === "archive") {
       const archive = await import(
-        "/script/audio-archive-api.mjs?v=collections-1"
+        "/script/audio-archive-api.mjs?v=songs-1"
       );
-      return archive.archiveRecordings();
+      return archive.allArchiveRecordings();
     }
     if (key !== "publications") throw Error("Unknown resource");
     const state = app.services.session.state,
@@ -506,7 +506,7 @@ app.services.session.subscribe((state) => {
 let searchControllerPromise;
 document.querySelector("#search-open").onclick = () => {
   searchControllerPromise ??= import(
-    "./src/search-controller.mjs?v=watch-loading-2"
+    "./src/search-controller.mjs?v=songs-1"
   )
     .then(({ createSearchController }) =>
       createSearchController({ document, services: app.services, api }),

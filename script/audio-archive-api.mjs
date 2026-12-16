@@ -36,3 +36,20 @@ export async function archiveRecordings({ refresh = false } = {}) {
     });
   return catalogueRequest;
 }
+
+let songCatalogue, songCatalogueUntil = 0, songCatalogueRequest;
+export async function songRecordings({ refresh = false } = {}) {
+  if (songCatalogueRequest) return songCatalogueRequest;
+  if (!refresh && songCatalogue && Date.now() < songCatalogueUntil) return songCatalogue;
+  songCatalogueRequest = archiveRequest({ collection: "songs" }).then((result) => {
+    if (result?.collection !== "songs" || !Array.isArray(result?.recordings)) throw Error("The songs could not load.");
+    songCatalogue = result.recordings.filter(row => /^[a-f0-9]{32}$/.test(row?.id) && typeof row.title === "string").map(row => ({ ...row, collection: "songs" }));
+    songCatalogueUntil = Date.now() + 60_000;
+    return songCatalogue;
+  }).finally(() => { songCatalogueRequest = null; });
+  return songCatalogueRequest;
+}
+export async function allArchiveRecordings() {
+  const [messages, songs] = await Promise.all([archiveRecordings(), songRecordings().catch(() => [])]);
+  return [...messages, ...songs];
+}

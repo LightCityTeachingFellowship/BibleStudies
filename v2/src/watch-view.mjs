@@ -225,8 +225,9 @@ export function createWatchView({ document, services, url }) {
             ? "summary"
             : "article",
       resourceUrl = isArchive
-        ? "https://lightcityfellowship.com/Listen/?archive=" +
-          encodeURIComponent(item.id)
+        ? (item.collection === "songs"
+            ? "https://lightcityfellowship.com/v2/watch/?kind=archive&mode=audio&v="
+            : "https://lightcityfellowship.com/Listen/?archive=") + encodeURIComponent(item.id)
         : isVideo
           ? "https://lightcityfellowship.com/Watch/?v=" +
             encodeURIComponent(item.id)
@@ -249,7 +250,7 @@ export function createWatchView({ document, services, url }) {
         imageLink.dataset.lcDurationSeconds = item.durationSeconds;
     }
     imageLink.href = isArchive
-      ? "/Listen/?archive=" + encodeURIComponent(item.id)
+      ? (item.collection === "songs" ? "/v2/watch/?kind=archive&mode=audio&v=" : "/Listen/?archive=") + encodeURIComponent(item.id)
       : isVideo
         ? "/Watch/?v=" + encodeURIComponent(item.id)
         : "/v2/read/?url=" + encodeURIComponent(item.url);
@@ -261,7 +262,7 @@ export function createWatchView({ document, services, url }) {
         coverName = document.createElement("strong"),
         coverLabel = document.createElement("small");
       cover.className = "lc-related-archive-cover";
-      coverLabel.textContent = "LIGHTCITY · MESSAGE ARCHIVE";
+      coverLabel.textContent = item.collection === "songs" ? "LIGHTCITY · SONGS" : "LIGHTCITY · MESSAGE ARCHIVE";
       coverName.textContent = item.series || item.group || "Older messages";
       cover.append(coverLabel, coverName);
       imageLink.append(cover);
@@ -574,7 +575,7 @@ export function createWatchView({ document, services, url }) {
   function shareUrl(item) {
     const base = "https://lightcityfellowship.com";
     return item.kind === "archive"
-      ? base + "/Listen/?archive=" + encodeURIComponent(item.id)
+      ? base + "/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(item.id)
       : base +
           "/Watch/?v=" +
           encodeURIComponent(item.id) +

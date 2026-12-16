@@ -1,6 +1,6 @@
 {
   "name": "lightcity-studio-desktop",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "private": true,
   "description": "LightCity Studio for Windows",
   "author": "LightCity Teaching Fellowship",
@@ -25,6 +25,7 @@
       "main.mjs",
       "core.mjs",
       "archive-upload.mjs",
+      "song-manager.mjs",
       "preload.cjs",
       "alerts-preload.cjs",
       "alerts.html",

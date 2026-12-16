@@ -1143,3 +1143,12 @@ h2 {
 .studio-prayer-families label { display:grid; gap:6px; margin:12px 0; }
 .studio-prayer-families textarea { width:100%; box-sizing:border-box; resize:vertical; font:inherit; }
 .studio-prayer-families h4 { margin-top:24px; }
+
+/* Song catalogue controls in Studio. */
+#studio-songs-actions { margin-top: 16px; }
+#studio-songs-progress { display: block; width: 100%; margin: 12px 0; }
+#studio-songs-progress[hidden] { display: none; }
+#studio-songs-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+#studio-songs-list form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#studio-songs-list input { flex: 1 1 220px; min-width: 0; }
+#studio-songs-list span { color: var(--muted, #888); font-size: 0.9rem; }

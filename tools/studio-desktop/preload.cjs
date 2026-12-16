@@ -5,7 +5,13 @@ if(process.isMainFrame){
  const subscribe=(channel,fn)=>{if(typeof fn!=='function')return()=>{};const listener=(_event,value)=>fn(value);ipcRenderer.on(channel,listener);return()=>ipcRenderer.removeListener(channel,listener);};
  contextBridge.exposeInMainWorld('LightCityDesktop',Object.freeze({
   connectCaptions:()=>ipcRenderer.invoke('studio:caption-connect'),fetchCaptions:id=>ipcRenderer.invoke('studio:caption-fetch',id),disconnectCaptions:()=>ipcRenderer.invoke('studio:caption-disconnect'),
-  version:'0.1.6',connectYouTube:()=>ipcRenderer.invoke('studio:youtube-connect'),disconnectYouTube:()=>ipcRenderer.invoke('studio:youtube-disconnect'),getLiveBroadcast:()=>ipcRenderer.invoke('studio:live-broadcast'),connect:()=>ipcRenderer.invoke('studio:connect'),
+  version:'0.1.9',connectYouTube:()=>ipcRenderer.invoke('studio:youtube-connect'),disconnectYouTube:()=>ipcRenderer.invoke('studio:youtube-disconnect'),getLiveBroadcast:()=>ipcRenderer.invoke('studio:live-broadcast'),connect:()=>ipcRenderer.invoke('studio:connect'),
+  getSongUpload:()=>ipcRenderer.invoke('studio:songs-status'),
+  configureSongUpload:()=>ipcRenderer.invoke('studio:songs-configure'),
+  uploadSongs:()=>ipcRenderer.invoke('studio:songs-upload'),
+  listSongs:()=>ipcRenderer.invoke('studio:songs-list'),
+  renameSong:(id,title)=>ipcRenderer.invoke('studio:songs-rename',id,title),
+  setSongVisible:(id,visible)=>ipcRenderer.invoke('studio:songs-visibility',id,visible),
   getArchiveUpload:()=>ipcRenderer.invoke('studio:archive-status'),
   configureArchiveUpload:()=>ipcRenderer.invoke('studio:archive-configure'),
   resumeArchiveUpload:()=>ipcRenderer.invoke('studio:archive-resume'),
