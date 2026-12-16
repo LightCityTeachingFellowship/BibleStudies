@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {createCalendarCache,currentCalendarMonth} from "../v2/src/calendar-cache.mjs";
+let state={status:"loading"},listeners=[],clock=1000,calls=0,resolveRequest;
+const session={get state(){return state},subscribe(fn){listeners.push(fn);fn(state);return()=>listeners=listeners.filter(x=>x!==fn)}};
+const change=s=>{state=s;for(const fn of listeners)fn(s)};
+const api={ready:Promise.resolve(),getCalendar:async()=>{calls++;return await new Promise(r=>resolveRequest=r)}};
+const cache=createCalendarCache({api,session,now:()=>clock,freshMs:100,maxAgeMs:1000});
+assert.equal(cache.scope(),null);await assert.rejects(()=>cache.load("2026-12"));
+change({status:"member",user:{uid:"alice"}});const first=cache.load("2026-12"),second=cache.load("2026-12");await Promise.resolve();assert.equal(calls,1);resolveRequest({events:[{title:"private"}]});await Promise.all([first,second]);assert.equal(cache.peek("2026-12").result.events[0].title,"private");
+await cache.load("2026-12");assert.equal(calls,1);clock+=101;const refresh=cache.load("2026-12");await Promise.resolve();assert.equal(calls,2);change({status:"public"});assert.equal(cache.peek("2026-12"),null);resolveRequest({events:[{title:"old private"}]});await assert.rejects(refresh);assert.equal(cache.peek("2026-12"),null);
+const pub=cache.load("2026-12");await Promise.resolve();resolveRequest({events:[{title:"public"}]});await pub;assert.equal(cache.peek("2026-12").result.events[0].title,"public");clock+=1001;assert.equal(cache.peek("2026-12"),null);
+assert.equal(currentCalendarMonth(Date.parse("2026-12-31T23:30:00Z"),"Africa/Lagos"),"2027-01");cache.dispose();console.log("PASS: calendar cache deduplicates, refreshes, and clears private data on account changes");

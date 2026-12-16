@@ -1,4 +1,5 @@
 import { createDurationService } from "./src/durations.mjs";
+import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
 import { createApplication } from "./src/application.mjs?v=refresh-gesture-1";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
 import { createHomeView } from "./src/home-view.mjs?v=home-mobile-order-1";
@@ -253,7 +254,7 @@ const routes = [
         title: "LightCity Calendar",
         load: async () =>
           (
-            await import("./src/calendar-view.mjs?v=prayer-now-2")
+            await import("./src/calendar-view.mjs?v=calendar-live-fast-1")
           ).createCalendarView({ document, url, services, api }),
       });
     },
@@ -525,6 +526,18 @@ app.services.getPersonal = () =>
     (module) => module.personal,
   );
 app.services.api = api;
+app.services.calendarCache = createCalendarCache({api,session:app.services.session});
+let calendarWarmTimer;
+app.services.session.subscribe(() => {
+  clearTimeout(calendarWarmTimer);
+  const scope=app.services.calendarCache.scope();
+  if (!scope) return;
+  calendarWarmTimer=setTimeout(() => {
+    if (app.services.calendarCache.scope()!==scope) return;
+    void app.services.calendarCache.load(currentCalendarMonth()).catch(()=>{});
+  },2000);
+});
+
 app.services.durations = createDurationService({
   document,
   window,

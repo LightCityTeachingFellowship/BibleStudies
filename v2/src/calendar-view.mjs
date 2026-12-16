@@ -2,6 +2,8 @@ import { mountCalendarSearch } from "/script/calendar-search.mjs?v=calendar-word
 import { offsetAt } from "/script/service-countdown-core.mjs";
 import { calendarThumbnail, previewCalendar, previewFamilySearch } from "/script/calendar-display.mjs";
 import { calendarVideoMenu } from "/script/calendar-video-menu.mjs";
+import { liveMeetingId } from "/script/calendar-live.mjs?v=1";
+import { calendarScope, createCalendarCache } from "./calendar-cache.mjs?v=calendar-fast-1";
 import {
   dateKey,
   addDays,
@@ -37,9 +39,20 @@ export function createCalendarView({ document, url, services, api }) {
     generation = 0,
     disposed = false,
     unsubscribe,
-    owner = "",
-    cache = new Map(),
-    clockOffset = 0, activeSignature = "", prayerTimer;
+    owner,
+    clockOffset = 0, activeSignature = "", prayerTimer, liveTimer, liveModule;
+  const cache = services.calendarCache || createCalendarCache({api,session:services.session});
+  const ownsCache = !services.calendarCache;
+  const liveWindow = document.defaultView;
+  const isLive = id => !!liveWindow.LightCityLiveStatus?.isLive(id);
+  function syncLive() {
+    if (disposed) return;
+    const live = liveWindow.LightCityLiveStatus;
+    const meeting = liveMeetingId(payload?.events, live?.getSnapshot?.() || [], isLive);
+    for (const badge of root.querySelectorAll("[data-cal-live-video]")) badge.hidden = !isLive(badge.dataset.calLiveVideo);
+    for (const badge of root.querySelectorAll("[data-cal-live-service]")) badge.hidden = badge.dataset.calLiveService !== meeting;
+  }
+  const refreshLive = () => { if (!document.hidden && liveModule) void liveModule.getLiveRecordings().catch(()=>{}); };
   const search = mountCalendarSearch({
     document,
     host: root.querySelector(".lc-cal-month-panel"),
@@ -148,7 +161,7 @@ export function createCalendarView({ document, url, services, api }) {
       list.append(
         el(
           "p",
-          "No published resources or scheduled meetings for this date.",
+          payload ? "No published resources or scheduled meetings for this date." : "Loading calendar…",
           "lc-cal-muted",
         ),
       );
@@ -160,13 +173,14 @@ export function createCalendarView({ document, url, services, api }) {
         "lc-cal-event " + String(event.kind || "").toLowerCase(),
       );
       const thumbnail = calendarThumbnail(event);
-      if (thumbnail) { const img=el("img"); img.src=thumbnail; img.alt=""; img.loading="lazy"; img.className="lc-cal-thumbnail"; if(videoHref){const cover=el("a", "", "lc-cal-video-cover");cover.href=videoHref;cover.tabIndex=-1;cover.setAttribute("aria-hidden","true");cover.append(img);row.append(cover);}else row.append(img); }
+      if (thumbnail) { const img=el("img"); img.src=thumbnail; img.alt=""; img.loading="lazy"; img.className="lc-cal-thumbnail"; if(videoHref){const cover=el("a", "", "lc-cal-video-cover");cover.href=videoHref;cover.tabIndex=-1;cover.setAttribute("aria-hidden","true");const videoId=new URL(videoHref,document.location.origin).searchParams.get("v");cover.dataset.lcDurationId=videoId;if(event.durationSeconds)cover.dataset.lcDurationSeconds=String(event.durationSeconds);const badge=el("span","● LIVE","lc-cal-live-badge");badge.dataset.calLiveVideo=videoId;badge.hidden=!isLive(videoId);cover.append(img,badge);row.append(cover);}else row.append(img); }
       const body = el("div");
       const heading=el("h3", event.title);
       if(videoHref){ const link=el("a",event.title,"lc-cal-video-link");link.href=videoHref;heading.replaceChildren(link); }
       body.append(el("span", ({Service:"Church meeting",Prayer:"Group prayer",Family:"Family prayer"})[event.kind] || event.kind, "lc-cal-kind"));
       if (event.group) { const img=el("img"); img.src="/images/prayer-groups/"+String(event.group).toLowerCase()+".png"; img.alt=""; img.className="lc-cal-prayer-image"; body.append(img); }
       body.append(heading);
+      if (event.kind === "Service") {const badge=el("span","Live now","lc-cal-praying-now lc-cal-service-live");badge.dataset.calLiveService=event.id;badge.hidden=true;body.append(badge);}
       if (event.group && prayerActive(event)) body.append(el("span", "Praying now", "lc-cal-praying-now"));
       if(videoHref){const feedback=el("p","","lc-calendar-action-status");feedback.setAttribute("role","status");const menu=calendarVideoMenu({document,services,event,status:feedback});if(menu)body.append(menu,feedback);}
       if (event.kind === "Family") body.append(el("p", "Is the family prayed for this week."));
@@ -263,6 +277,7 @@ export function createCalendarView({ document, url, services, api }) {
       row.append(body);
       list.append(row);
     }
+    syncLive();
     const summary = get("prayer");
     summary.hidden = !payload?.prayer;
     summary.replaceChildren();
@@ -285,34 +300,29 @@ export function createCalendarView({ document, url, services, api }) {
       );
     }
   }
-  async function load() {
+  async function load({force=false}={}) {
     today = dateKey(Date.now(), zone);
-    const ticket = ++generation;
-    get("status").textContent = "Loading calendar…";
+    const ticket = ++generation, activeOwner=calendarScope(services.session.state);
     get("retry").hidden = true;
-    try {
-      await api.ready;
-      if (disposed || ticket !== generation) return;
-      const state = services.session.state,
-        uid =
-          state.status === "member" && state.user?.uid
-            ? state.user.uid
-            : "public",
-        key = uid + ":" + month;
-      owner = uid;
-      const result = await api.getCalendar(month);
-      if (disposed || ticket !== generation) return;
-      clockOffset = Number.isFinite(result.serverNow) ? result.serverNow - Date.now() : 0;
-      payload = previewCalendar(result, document.location.hostname);
-      cache.set(key, result);
+    if (!activeOwner) { payload=null; get("status").textContent="Loading calendar…"; paint(); return; }
+    const cached=cache.peek(month);
+    if (cached) {
+      clockOffset=Number.isFinite(cached.result.serverNow)?cached.result.serverNow-cached.receivedAt:0;
+      payload=previewCalendar(cached.result,document.location.hostname);
       paint();
-      get("status").textContent = result.issues?.join(" ") || "";
+      get("status").textContent=cached.result.issues?.join(" ")||"";
+    } else {payload=null;get("status").textContent="Loading calendar…";paint();}
+    try {
+      const entry=await cache.load(month,{force});
+      if (disposed || ticket!==generation || calendarScope(services.session.state)!==activeOwner) return;
+      clockOffset=Number.isFinite(entry.result.serverNow)?entry.result.serverNow-entry.receivedAt:0;
+      payload=previewCalendar(entry.result,document.location.hostname);
+      paint();get("status").textContent=entry.result.issues?.join(" ")||"";
     } catch {
-      if (!disposed && ticket === generation) {
-        payload = cache.get(owner + ":" + month) || null;
-        paint();
-        get("status").textContent = "Calendar could not refresh. Please retry.";
-        get("retry").hidden = false;
+      if (!disposed && ticket===generation && calendarScope(services.session.state)===activeOwner) {
+        if (!cached) payload=null;
+        paint();get("status").textContent=cached?"Showing saved calendar. Could not refresh.":"Calendar could not load. Please retry.";
+        get("retry").hidden=false;
       }
     }
   }
@@ -336,7 +346,7 @@ export function createCalendarView({ document, url, services, api }) {
       if (!document.querySelector("link[data-v2-calendar-styles]")) {
         const css = document.createElement("link");
         css.rel = "stylesheet";
-        css.href = "/style/calendar.css?v=prayer-now-2";
+        css.href = "/style/calendar.css?v=calendar-live-fast-1";
         css.dataset.v2CalendarStyles = "";
         document.head.append(css);
       }
@@ -354,20 +364,23 @@ export function createCalendarView({ document, url, services, api }) {
           void load();
         }
       };
-      get("retry").onclick = () => void load();
-      unsubscribe = services.session.subscribe(() => {
-        search.clear();
-        ++generation;
-        payload = null;
-        cache.clear();
-        paint();
-        void load();
+      get("retry").onclick = () => void load({force:true});
+      unsubscribe = services.session.subscribe((state) => {
+        const next=calendarScope(state);
+        if (next===owner) return;
+        owner=next;search.clear();++generation;payload=null;paint();
+        if (next) void load();
       });
+      liveWindow.addEventListener("lightcity-live-status",syncLive);
+      void import("/script/live-status.mjs").then(module=>{if(!disposed){liveModule=module;refreshLive();}}).catch(()=>{});
+      liveTimer=setInterval(refreshLive,60000);
       document.addEventListener("visibilitychange", visible);
       paint();
     },
     dispose() {
-      clearInterval(prayerTimer);
+      clearInterval(prayerTimer);clearInterval(liveTimer);
+      liveWindow.removeEventListener("lightcity-live-status",syncLive);
+      if (ownsCache) cache.dispose();
       search.destroy();
       disposed = true;
       ++generation;

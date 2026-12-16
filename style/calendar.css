@@ -484,3 +484,8 @@ dialog.lc-prayer-popup { position: relative; padding-right: 55px; }
 @keyframes lc-prayer-glow { 50% { box-shadow:0 0 0 6px #38c8781c,0 0 16px #38c878; } }
 @media (prefers-reduced-motion: reduce) { .lc-cal-praying-now::before { animation:none; } }
 @media (max-width:480px) { dialog.lc-prayer-popup { padding-right:48px; } }
+
+/* Calendar video and church-meeting live indicators. */
+.lc-calendar .lc-cal-video-cover { position:relative; }
+.lc-calendar .lc-cal-live-badge { position:absolute; right:8px; bottom:8px; z-index:3; padding:4px 7px; border-radius:5px; background:#ed003a; color:#fff; font:700 12px/1.2 Outfit,system-ui,sans-serif; white-space:nowrap; pointer-events:none; }
+.lc-calendar .lc-cal-live-badge[hidden], .lc-calendar .lc-cal-service-live[hidden] { display:none !important; }
