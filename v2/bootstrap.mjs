@@ -1103,6 +1103,7 @@ defaultAccountIcon.setAttribute("aria-hidden", "true");
 app.services.session.subscribe((state) => {
   const user = state.user && !state.user.isAnonymous ? state.user : null;
   desktopAccount.replaceChildren();
+  const libraryLabel = sign.querySelector(".lc-nav-label") || sign.querySelector("span:not(.lc-account-initial)");
   sign.replaceChildren();
   for (const host of [desktopAccount, sign]) {
     let added = false;
@@ -1131,6 +1132,10 @@ app.services.session.subscribe((state) => {
       } else
         host.append((user ? defaultAccountIcon : libraryIcon).cloneNode(true));
     }
+  }
+  if (libraryLabel) {
+    libraryLabel.classList.add("lc-nav-label");
+    sign.append(libraryLabel);
   }
 });
 const markDesktopRoute = () => {

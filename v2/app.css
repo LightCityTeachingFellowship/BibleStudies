@@ -977,13 +977,10 @@ body:has(> #view) > nav #sign-in {
   flex-direction: row;
   color: var(--text);
 }
-body:has(> #view) > nav a > span,
-body:has(> #view) > nav #sign-in > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+body:has(> #view) > nav > a > span,
+body:has(> #view) > nav > #sign-in > .lc-nav-label {
+  font-size: clamp(9px, 2.5vw, 11px);
+  line-height: 1.15;
   white-space: nowrap;
 }
 body:has(> #view) > nav svg {
@@ -1616,6 +1613,8 @@ body:has(> #view) > nav {
 body:has(> #view) > nav > a,
 body:has(> #view) > nav > #sign-in {
   display: flex;
+  flex-direction: column;
+  gap: 3px;
   align-items: center;
   justify-content: center;
   width: 100%;
