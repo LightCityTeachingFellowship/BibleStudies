@@ -11,6 +11,8 @@ if(process.isMainFrame){
   uploadSongs:()=>ipcRenderer.invoke('studio:songs-upload'),
   listSongs:()=>ipcRenderer.invoke('studio:songs-list'),
   renameSong:(id,title)=>ipcRenderer.invoke('studio:songs-rename',id,title),
+  setSongAuthor:(id,author)=>ipcRenderer.invoke('studio:songs-author',id,author),
+  setSongArtwork:id=>ipcRenderer.invoke('studio:songs-artwork',id),
   setSongVisible:(id,visible)=>ipcRenderer.invoke('studio:songs-visibility',id,visible),
   getArchiveUpload:()=>ipcRenderer.invoke('studio:archive-status'),
   configureArchiveUpload:()=>ipcRenderer.invoke('studio:archive-configure'),

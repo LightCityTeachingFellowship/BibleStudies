@@ -1,3 +1,4 @@
+import {createSongActivity} from './song-activity.mjs';
 import {createCaptionIndexer,newCaptionReplacementIds} from './caption-indexer.mjs';
 import {createCaptionSearch} from './caption-search.mjs';
 import {createNotificationCenter} from './notification-center.mjs';
@@ -72,6 +73,10 @@ export const registerGoogleChurchMember = onCall({ ...options, secrets: [registr
 export const getChurchAudioArchive = onCall({...options,cors:[...options.cors,'https://auth.lightcityfellowship.com'],secrets:[r2Access,r2Secret]},createAudioArchive(audioConfig,HttpsError));
 export const getChurchAudio = onCall({ ...options, secrets: [r2Access, r2Secret, livePlaybackKey] }, handlers.getChurchAudio);
 export const getChurchLiveAudio = onCall({ ...options, secrets: [livePlaybackKey] }, handlers.getChurchLiveAudio);
+
+const songActivity = createSongActivity({auth:getAuth(),db:getFirestore(),fail:HttpsError});
+export const getMySongActivity = onCall(options,songActivity.get);
+export const updateMySongActivity = onCall(options,songActivity.update);
 
 const activity = createVideoActivity({ auth: getAuth(), db: getFirestore(), fail: HttpsError });
 export const getVideoReplacements = onCall(options, activity.getVideoReplacements);

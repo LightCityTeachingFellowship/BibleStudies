@@ -8,6 +8,7 @@ export function searchScope(pathname) {
       "/v2/videos": "video",
       "/v2/watch": "video",
       "/v2/audio": "audio",
+      "/v2/songs": "songs",
       "/v2/articles": "Article",
       "/v2/summaries": "Summary",
     }[path] || "all"
@@ -25,6 +26,7 @@ export function searchLabels(scope) {
       description: "Audio titles and categories",
       placeholder: "Search audio...",
     },
+    songs: { title: "Search songs", description: "Search LightCity songs", placeholder: "Search songs..." },
     Article: {
       title: "Search articles",
       description: "Article titles, text and categories",
@@ -37,7 +39,7 @@ export function searchLabels(scope) {
     },
     all: {
       title: "Search all resources",
-      description: "Search videos, audio, articles and summaries",
+      description: "Search videos, audio, songs, articles and summaries",
       placeholder: "Search all resources...",
     },
   }[scope];
@@ -121,7 +123,7 @@ export function createSearchController({ document, services, api }) {
     status.textContent = "Searching…";
     try {
       const needsReading = ["all", "Article", "Summary"].includes(scope),
-        needsAudio = ["all", "audio"].includes(scope);
+        needsAudio = ["all", "audio", "songs"].includes(scope);
       const [data, index, audios, archive, quizData] = await Promise.all([
         needsReading
           ? catalogue
@@ -129,11 +131,11 @@ export function createSearchController({ document, services, api }) {
             : services.resources.get("publications")
           : null,
         needsReading ? getIndex() : [],
-        needsAudio ? timed(getAudio(), scope === "audio" ? 8000 : 1500) : [],
+        needsAudio && scope !== "songs" ? timed(getAudio(), scope === "audio" ? 8000 : 1500) : [],
         needsAudio
           ? timed(
               services.resources.get("archive").catch(() => []),
-              scope === "audio" ? 8000 : 1500,
+              scope === "all" ? 6000 : 8000,
             )
           : [],
         scope === "all" && typeof api.learning === "function"
@@ -197,8 +199,9 @@ export function createSearchController({ document, services, api }) {
             .filter(
               (item) =>
                 /^[a-f0-9]{32}$/.test(item.id || "") &&
+                (scope === "all" || (scope === "songs" ? item.collection === "songs" : item.collection !== "songs")) &&
                 matches(
-                  [item.title, item.group, item.year, item.series].join(" "),
+                  [item.title, item.author, item.group, item.year, item.series].join(" "),
                 ),
             )
             .slice(0, 30)

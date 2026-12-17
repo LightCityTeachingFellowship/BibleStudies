@@ -1,4 +1,4 @@
-import { songStore } from "./song-saved.mjs?v=1";
+import { songStore } from "./song-saved.mjs?v=sync-2";
 import { createTimestampSearch } from "./timestamp-search-view.mjs?v=time-search-5";
 import { menuButton } from "./content-menu.mjs";
 import { createViewLoading } from "./view-loading.mjs";
@@ -7,6 +7,7 @@ export function createWatchView({ document, services, url }) {
     slot = document.createElement("div"),
     titleRow = document.createElement("div"),
     title = document.createElement("h1"),
+    songAuthor = document.createElement("p"),
     menu = document.createElement("details"),
     menuToggle = document.createElement("summary"),
     menuPanel = document.createElement("div"),
@@ -65,7 +66,8 @@ export function createWatchView({ document, services, url }) {
     controls = document.createElement("div");
   controls.className = "lc-v2-watch-controls";
   controls.append(actions, timestampSearch.element);
-  element.append(slot, titleRow, controls, status, help, related, loading);
+  songAuthor.className = "lc-song-watch-author"; songAuthor.hidden = true;
+  element.append(slot, titleRow, songAuthor, controls, status, help, related, loading);
   let unsubscribe,
     disposed = false,
     observer = null,
@@ -487,8 +489,8 @@ export function createWatchView({ document, services, url }) {
   }
 
   const savedSongs = songStore(services.session);
-  let songIds = new Set(), lastSongRecorded = "";
-  void import("/script/audio-archive-api.mjs?v=songs-1").then(m => m.songRecordings()).then(rows => { songIds = new Set(rows.map(r => r.id)); if (!disposed) update(services.player.current); }).catch(() => {});
+  let songIds = new Set(), songDetails = new Map(), lastSongRecorded = "";
+  void import("/script/audio-archive-api.mjs?v=songs-1").then(m => m.songRecordings()).then(rows => { songIds = new Set(rows.map(r => r.id)); songDetails = new Map(rows.map(r => [r.id,r])); if (!disposed) update(services.player.current); }).catch(() => {});
   const isSong = state => state?.kind === "archive" && songIds.has(state.id);
   function update(state) {
     if (disposed) return;
@@ -508,13 +510,14 @@ export function createWatchView({ document, services, url }) {
     }
     if (isSong(state) && state.id !== lastSongRecorded) { try { savedSongs.record(state.id,state.title); lastSongRecorded = state.id; } catch {} }
     if (!state) lastSongRecorded = "";
-    feedbackView?.setVideo(state);
+    feedbackView?.setVideo(isSong(state) ? null : state);
     title.textContent = state?.title || "Now playing";
+    songAuthor.hidden = !isSong(state); songAuthor.textContent = isSong(state) ? (songDetails.get(state.id)?.author || "LightCity") : "";
     actions.hidden = state ? state.kind === "archive" : url.searchParams.get("kind") === "archive";
     watch.hidden = state?.kind === "archive";
     listen.hidden = state?.kind === "archive";
     save.hidden = state?.kind === "archive" && !isSong(state);
-    playlist.hidden = state?.kind === "archive";
+    playlist.hidden = state?.kind === "archive" && !isSong(state);
     watch.disabled = listen.disabled = save.disabled = !state;
     share.disabled = copy.disabled = !state;
     save.querySelector("span:last-child").textContent = isSong(state)
@@ -636,10 +639,8 @@ export function createWatchView({ document, services, url }) {
           status.textContent = "Playlists are currently unavailable.";
           return;
         }
-        return hub.choosePlaylist({
-          type: "media",
-          id: item.id,
-          mode: item.mode,
+        return hub.choosePlaylist(isSong(item) ? {type:"song",id:item.id} : {
+          type: "media", id: item.id, mode: item.mode,
         });
       })
       .catch(() => {
@@ -673,7 +674,7 @@ export function createWatchView({ document, services, url }) {
           if (disposed) return;
           feedbackView = createStreamFeedback({ document, window, services });
           help.after(feedbackView.element);
-          feedbackView.setVideo(services.player.current);
+          feedbackView.setVideo(isSong(services.player.current) ? null : services.player.current);
         })
         .catch(() => {});
       window.addEventListener("resize", positionPlayer);

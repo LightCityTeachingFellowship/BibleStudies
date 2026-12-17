@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';
+import {songStore,configureSongSync} from '../v2/src/song-saved.mjs';
+const server={saved:[],history:[],plays:[]},id='a'.repeat(32);let offline=false,clock=0;
+const api={async updateMySongActivity({id,action,accountUid}){if(offline)throw Error('offline');assert.equal(accountUid,'alice');const view=action==='play'?'plays':['save','unsave'].includes(action)?'saved':'history';const old=server[view].find(r=>r.id===id);server[view]=server[view].filter(r=>r.id!==id);if(['save','record','play'].includes(action))server[view].unshift({id,title:'Song',updatedAt:++clock,...(action==='play'?{count:(old?.count||0)+1}:{})});},async getMySongActivity({accountUid}){if(offline)throw Error('offline');assert.equal(accountUid,'alice');return structuredClone(server);}};
+const session=()=>({state:{user:{uid:'alice'}},subscribe(fn){this.changed=fn;}}), storage=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}};
+const a=session(), b=session(),sa=songStore(a,storage(),()=>{}),sb=songStore(b,storage(),()=>{});configureSongSync(a,api);configureSongSync(b,api);await sa.sync();await sb.sync();
+sa.set(id,'Song',true);await sa.sync();await sb.sync();assert.equal(sb.saved(id),true,'save appears on another device');sa.record(id,'Song');await sa.sync();await sb.sync();assert.equal(sb.history()[0].id,id,'history appears on another device');
+sa.play(id,'Song');await sa.sync();await sb.sync();assert.equal(sb.playCount(id),1,'play count syncs to another device');
+offline=true;sa.set(id,'Song',false);await sa.sync();assert.equal(sa.saved(id),false);offline=false;await sa.sync();await sb.sync();assert.equal(sb.saved(id),false,'queued removal syncs after reconnection');console.log('PASS: song saves, history and offline removals sync across devices');process.exit(0);

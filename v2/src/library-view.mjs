@@ -1,4 +1,4 @@
-import { songStore } from "./song-saved.mjs?v=1";
+import { songStore } from "./song-saved.mjs?v=sync-2";
 import { menuButton } from "./content-menu.mjs";
 // Study library using the existing account-scoped stores and collection service.
 export function createLibraryView({ document, api, services }) {
@@ -258,10 +258,10 @@ export function createLibraryView({ document, api, services }) {
       status.textContent = "Link copied.";
     });
     add("Settings", "settings", async () => services.openSettings?.());
-    if (hub?.canUseCollections && entry.type !== "song")
+    if (hub?.canUseCollections)
       add("Save to playlist", "playlist", async () =>
         hub.choosePlaylist(
-          entry.type === "media"
+          entry.type === "song" ? {type:"song",id:entry.row.id} : entry.type === "media"
             ? {
                 type: "media",
                 id: entry.row.videoId,
@@ -273,9 +273,10 @@ export function createLibraryView({ document, api, services }) {
     const line = el("div", "", "lc-hub-title-line");
     line.append(title, menu);
     body.append(label, line);
-    if (kind === "history" && entry.type !== "song") {
+    if (kind === "history" && (entry.type !== "song" || entry.row.seconds > 0 || entry.row.completed)) {
+      const playback = entry.type === "media" || entry.type === "song";
       const fraction =
-        entry.type === "media"
+        playback
           ? Number(entry.row.duration) > 0
             ? Number(entry.row.seconds) / Number(entry.row.duration)
             : 0
@@ -286,7 +287,7 @@ export function createLibraryView({ document, api, services }) {
         progress.value = entry.row.completed ? 1 : Math.min(1, fraction);
         progress.setAttribute(
           "aria-label",
-          entry.type === "media" ? "Playback progress" : "Reading progress",
+          playback ? "Playback progress" : "Reading progress",
         );
         body.append(progress);
       }
@@ -295,7 +296,7 @@ export function createLibraryView({ document, api, services }) {
           "p",
           entry.row.completed
             ? "Completed"
-            : entry.type === "media"
+            : playback
               ? "Continue from " + formatTime(entry.row.seconds)
               : Math.round(fraction * 100) + "% read",
           "lc-hub-small",
@@ -350,6 +351,30 @@ export function createLibraryView({ document, api, services }) {
       section.append(grid);
     }
     return section;
+  }
+  // Older players stored seconds separately, without the track duration.
+  let songLengths;
+  function songHistory() {
+    const rows = songStore(services.session).history();
+    for (const row of rows) {
+      if (row.duration) continue;
+      let seconds;
+      try { seconds = Number(localStorage.getItem("lc-archive-position:" + row.id)); } catch { continue; }
+      if (!(seconds > 0 && Number.isFinite(seconds))) continue;
+      row.seconds = seconds;
+      if (!songLengths) {
+        songLengths = new Map();
+        import("/script/audio-archive-api.mjs?v=songs-1")
+          .then(module => module.songRecordings())
+          .then(songs => {
+            for (const song of songs) songLengths.set(song.id, Number(song.durationSeconds));
+            if (!disposed) void refresh();
+          }).catch(() => {});
+      }
+      row.duration = songLengths.get(row.id);
+      row.completed = row.duration > 0 && seconds >= row.duration - Math.min(5, row.duration * .05);
+    }
+    return rows;
   }
   async function refresh() {
     const ticket = ++revision;
@@ -413,7 +438,7 @@ export function createLibraryView({ document, api, services }) {
       const saved = [...rows("saved"), ...songStore(services.session).rows().map(row => ({type:"song", row, item:{title:row.title}}))].sort((a,b) => (b.row.updatedAt||0)-(a.row.updatedAt||0)),
         history = [
           ...rows("history"),
-          ...songStore(services.session).history().map(row => ({type:"song", row, item:{title:row.title}})),
+          ...songHistory().map(row => ({type:"song", row, item:{title:row.title}})),
           ...(quizModule?.quizHistory() || []),
         ].sort((a, b) => activityTime(b.row) - activityTime(a.row));
       if (view === "overview") {
@@ -534,9 +559,11 @@ export function createLibraryView({ document, api, services }) {
     element: root,
     activate(options = {}) {
       restoredScroll = options.scrollTop || 0;
+      void songStore(services.session).sync();
       for (const e of [
         "lightcity-publications-updated",
         "lightcity-video-activity",
+        "lightcity-song-saved",
         "lightcity-study-changed",
         "lightcity-playlists-changed",
         "lightcity-quizzes-changed",
@@ -573,6 +600,7 @@ export function createLibraryView({ document, api, services }) {
       for (const e of [
         "lightcity-publications-updated",
         "lightcity-video-activity",
+        "lightcity-song-saved",
         "lightcity-study-changed",
         "lightcity-playlists-changed",
         "lightcity-quizzes-changed",

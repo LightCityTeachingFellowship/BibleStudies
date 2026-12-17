@@ -112,6 +112,8 @@ if(!app.requestSingleInstanceLock())app.quit();else{
   handle('studio:songs-upload', () => songs.resume());
   handle('studio:songs-list', () => songs.list());
   handle('studio:songs-rename', (id,title) => songs.rename(id,title));
+  handle('studio:songs-author', (id,author) => songs.author(id,author));
+  handle('studio:songs-artwork', async (id) => { const result=await dialog.showOpenDialog(main,{title:'Choose song artwork',properties:['openFile'],filters:[{name:'Images',extensions:['jpg','jpeg','png']}]}); if(result.canceled||!result.filePaths[0])return null;return songs.artwork(id,result.filePaths[0]); });
   handle('studio:songs-visibility', (id,visible) => {if(typeof visible !== 'boolean')throw Error('Invalid visibility');return songs.visibility(id,visible);});
   handle('studio:archive-status', () => archive.status());
   handle('studio:archive-configure', () => archive.configure());

@@ -19,7 +19,7 @@ export function createAudioArchive(config, fail, { Client = S3Client, sign = get
         const object = await client.send(new GetObjectCommand({ Bucket: c.bucket, Key: `${prefix}/catalog.json` }), { abortSignal: AbortSignal.timeout(15000) });
         const result = JSON.parse(await object.Body.transformToString());
         if (!Array.isArray(result.recordings)) throw Error("Invalid catalogue");
-        const rows = result.recordings.filter(r => (collection !== "songs" || r.hidden !== true) && validArchiveId(r.id) && typeof r.title === "string" && Number(r.durationSeconds) > 0).map(({id,title,group,year,series,durationSeconds,bytes}) => ({id,title,group,year,series,durationSeconds,bytes}));
+        const rows = result.recordings.filter(r => (collection !== "songs" || r.hidden !== true) && validArchiveId(r.id) && typeof r.title === "string" && Number(r.durationSeconds) > 0).map(({id,title,group,year,series,durationSeconds,bytes,author,artwork}) => ({id,title,group,year,series,durationSeconds,bytes, ...(collection === "songs" ? {author:typeof author === "string" ? author.slice(0,120) : "", artwork:artwork === true} : {})}));
         caches.set(collection, { rows, until: now() + 30000 });
         return rows;
       } catch (error) {
@@ -28,7 +28,7 @@ export function createAudioArchive(config, fail, { Client = S3Client, sign = get
       }
     };
     try {
-      if (!data.id) { const collection = data.collection || "messages"; return { collection, recordings: await load(collection) }; }
+      if (!data.id) { const collection = data.collection || "messages", rows=await load(collection); if(collection!=="songs")return {collection,recordings:rows}; return {collection, recordings:await Promise.all(rows.map(async row=>row.artwork ? {...row,artworkUrl:await sign(client,new GetObjectCommand({Bucket:c.bucket,Key:`songs/artwork/${row.id}`}),{expiresIn:28800})}:row))}; }
       const collections = data.collection ? [data.collection] : ["messages", "songs"];
       let row, collection;
       for (const type of collections) { row = (await load(type)).find(r => r.id === data.id); if (row) { collection = type; break; } }
@@ -36,7 +36,8 @@ export function createAudioArchive(config, fail, { Client = S3Client, sign = get
       const prefix = collection === "songs" ? "songs" : "archive";
       const disposition = data.download ? "attachment; filename=\"LightCity audio.mp3\"; filename*=UTF-8''" + encodeURIComponent(archiveFilename(row.title)).replace(/['()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()) : undefined;
       const url = await sign(client, new GetObjectCommand({ Bucket: c.bucket, Key: `${prefix}/${row.id}.mp3`, ResponseContentType: "audio/mpeg", ...(disposition ? {ResponseContentDisposition: disposition} : {}) }), { expiresIn: 28800 });
-      return {...row, collection, url, expiresAt: now() + 28800000};
+      const artworkUrl = collection === "songs" && row.artwork ? await sign(client,new GetObjectCommand({Bucket:c.bucket,Key:`songs/artwork/${row.id}`}),{expiresIn:28800}) : undefined;
+      return {...row, collection, url, ...(artworkUrl ? {artworkUrl} : {}), expiresAt: now() + 28800000};
     } finally { client.destroy(); }
   };
 }

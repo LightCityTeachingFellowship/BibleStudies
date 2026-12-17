@@ -1,12 +1,14 @@
+import {getSongs} from './song-catalog.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {publishedReadingCatalog,generatedMemberReadings} from './reading-activity.mjs';
 import {accessFor} from './learning-core.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const validVideo=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 const validReading=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
+const validSong=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
 const validList=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
 const millis=value=>typeof value?.toMillis==='function'?value.toMillis():value instanceof Date?value.getTime():Number(value)||0;
-export function createPersonalHub({auth,db,fail,privateCatalog=[],catalog=publishedReadingCatalog(),now=Date.now}){
+export function createPersonalHub({auth,db,fail,privateCatalog=[],catalog=publishedReadingCatalog(),songs=getSongs,now=Date.now}){
  async function identity(request,guest=false){
   const uid=request.auth?.uid;
   if(uid&&request.auth.token?.firebase?.sign_in_provider!=='anonymous'){
@@ -45,11 +47,12 @@ export function createPersonalHub({auth,db,fail,privateCatalog=[],catalog=publis
  }
  let sentPage,sentUntil=0,sentFlight;
  async function announced(){if(sentPage&&sentUntil>now())return sentPage;if(sentFlight)return sentFlight;sentFlight=db.collection('webPushSent').orderBy('sentAt','desc').limit(100).get().then(page=>{sentPage=page;sentUntil=now()+45000;return page;});try{return await sentFlight;}finally{sentFlight=null;}}
+ async function addSongs(map){let rows;try{rows=await songs();}catch{throw new fail('unavailable','Songs are temporarily unavailable. Please retry.');}for(const song of rows)map.set('song:'+song.id,{type:'song',id:song.id,title:song.title,kind:'Song',url:'/v2/watch/?kind=archive&mode=audio&v='+encodeURIComponent(song.id)});}
  const lists=uid=>db.collection('churchVideoActivity/'+uid+'/playlists');
  const inbox=uid=>db.doc('churchVideoActivity/'+uid+'/settings/notifications');
  function title(value){if(typeof value!=='string')throw new fail('invalid-argument','Enter a playlist name.');const name=value.replace(/[\u0000-\u001f\u007f]/g,' ').trim();if(!name||name.length>80)throw new fail('invalid-argument','Use a playlist name between 1 and 80 characters.');return name;}
  function selected(value,access){
-  if(!value||!['media','reading'].includes(value.type)||(value.type==='media'?!validVideo(value.id):!validReading(value.id))||value.type==='media'&&!['video','audio'].includes(value.mode))throw new fail('invalid-argument','Choose a valid resource.');
+  if(!value||!['media','reading','song'].includes(value.type)||(value.type==='media'?!validVideo(value.id):value.type==='song'?!validSong(value.id):!validReading(value.id))||value.type==='media'&&!['video','audio'].includes(value.mode))throw new fail('invalid-argument','Choose a valid resource.');
   const item=access.get(value.type+':'+value.id);if(!item)throw new fail('not-found','This resource is no longer available to your account.');
   return {type:item.type,id:item.id,...(item.type==='media'?{mode:value.mode}:{})};
  }
@@ -57,6 +60,7 @@ export function createPersonalHub({auth,db,fail,privateCatalog=[],catalog=publis
  return {
   async collections(request){
    const person=await identity(request),{map}=await resources(person),page=await lists(person.uid).orderBy('updatedAt','desc').limit(100).get();
+   if(page.docs.some(doc=>(doc.data().items||[]).some(item=>item.type==='song')))await addSongs(map);
    return {playlists:page.docs.map(doc=>{const row=doc.data(),items=[];for(const stored of row.items||[]){try{const chosen=selected(stored,map),meta=map.get(chosen.type+':'+chosen.id);if(!items.some(i=>itemKey(i)===itemKey(chosen)))items.push({...meta,...chosen,url:meta.url+(chosen.mode==='audio'?'&mode=audio':'')});}catch{}}
     return {id:doc.id,name:row.name,createdAt:row.createdAt,updatedAt:row.updatedAt,items,unavailableCount:(row.items||[]).length-items.length};})};
   },
@@ -69,6 +73,7 @@ export function createPersonalHub({auth,db,fail,privateCatalog=[],catalog=publis
    if(!validList(data.playlistId)||!['rename','delete','add','remove'].includes(data.action))throw new fail('invalid-argument','Choose a playlist action.');
    const ref=collection.doc(data.playlistId);
    const access=['add','remove'].includes(data.action)?(await resources(person)).map:null;
+   if(data.action==='add'&&data.item?.type==='song')await addSongs(access);
    const chosen=data.action==='add'?selected(data.item,access):null;
    await db.runTransaction(async tx=>{
     const snap=await tx.get(ref);if(!snap.exists)throw new fail('not-found','Playlist not found.');const row=snap.data();
@@ -76,7 +81,7 @@ export function createPersonalHub({auth,db,fail,privateCatalog=[],catalog=publis
     if(data.action==='rename'){tx.set(ref,{...row,name:title(data.name),updatedAt:now()});return;}
     let items=(row.items||[]).map(item=>({...item,id:access?.get(item.type+':'+item.id)?.id||item.id}));
     if(data.action==='add'){if(items.some(item=>itemKey(item)===itemKey(chosen)))return;if(items.length>=200)throw new fail('resource-exhausted','A playlist can contain up to 200 resources.');items=[...items,chosen];}
-    else{const value=data.item;if(!value||!['media','reading'].includes(value.type)||(value.type==='media'?!validVideo(value.id):!validReading(value.id)))throw new fail('invalid-argument','Choose the resource to remove.');items=items.filter(item=>itemKey(item)!==itemKey(value));}
+    else{const value=data.item;if(!value||!['media','reading','song'].includes(value.type)||(value.type==='media'?!validVideo(value.id):value.type==='song'?!validSong(value.id):!validReading(value.id)))throw new fail('invalid-argument','Choose the resource to remove.');items=items.filter(item=>itemKey(item)!==itemKey(value));}
     tx.set(ref,{...row,items,updatedAt:now()});
    });return {ok:true};
   },

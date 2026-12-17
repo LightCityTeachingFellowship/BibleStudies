@@ -5,7 +5,7 @@ import { createResourceStore } from "./resource-store.mjs?v=app-v2-1";
 // Application services are created once, above the route outlet. A view may
 // use them but cannot destroy them when navigation occurs.
 export function shouldStopMiniOnRoute(previous, next, enabled) {
-  const media = new Set(["/v2/watch", "/v2/videos", "/v2/audio"]);
+  const media = new Set(["/v2/watch", "/v2/videos", "/v2/audio", "/v2/songs"]);
   return (
     !enabled && media.has(previous) && previous !== next && next !== "/v2/watch"
   );
@@ -72,6 +72,7 @@ export function createApplication({
   const names = {
     video: "videos",
     audio: "audio",
+    songs: "songs",
     Article: "articles",
     Summary: "summaries",
     all: "all resources",
@@ -129,7 +130,7 @@ export function createApplication({
             "/v2/videos": "video",
             "/v2/watch": "video",
             "/v2/audio": "audio",
-            "/v2/songs": "audio",
+            "/v2/songs": "songs",
             "/v2/articles": "Article",
             "/v2/summaries": "Summary",
           }[key] || "all",

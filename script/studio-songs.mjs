@@ -19,7 +19,9 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
       save.type="submit";save.textContent="Save title";toggle.type="button";toggle.textContent=row.hidden ? "Show song" : "Hide song";state.textContent=row.hidden ? "Hidden" : "Visible";
       form.addEventListener("submit",event=>{event.preventDefault();void perform(async()=>{await desktop.renameSong(row.id,input.value);await drawList();},"Could not save the song title.");});
       toggle.addEventListener("click",()=>void perform(async()=>{await desktop.setSongVisible(row.id,!!row.hidden);await drawList();},"Could not change the song visibility."));
-      form.append(input,save,toggle,state);item.append(form);list.append(item);
+      const author=document.createElement("input"), saveAuthor=document.createElement("button"), artwork=document.createElement("button"); author.value=row.author||""; author.maxLength=120; author.placeholder="Author or artist"; author.setAttribute("aria-label","Song author"); saveAuthor.type="button";saveAuthor.textContent="Save author";artwork.type="button";artwork.textContent=row.artwork?"Change artwork":"Add artwork";
+      saveAuthor.onclick=()=>void perform(async()=>{await desktop.setSongAuthor(row.id,author.value);await drawList();},"Could not save the author."); artwork.onclick=()=>void perform(async()=>{await desktop.setSongArtwork(row.id);await drawList();},"Could not save the artwork.");
+      form.append(input,save,author,saveAuthor,artwork,toggle,state);item.append(form);list.append(item);
     }
     listLoaded=true;
   }

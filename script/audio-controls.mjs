@@ -1,6 +1,6 @@
 export function mountAudioControls(
   audio,
-  { videoId, title, live = false, downloadAudio } = {},
+  { videoId, title, live = false, downloadAudio, previousTrack, nextTrack } = {},
 ) {
   const make = (tag, text) => {
       const n = document.createElement(tag);
@@ -93,6 +93,8 @@ export function mountAudioControls(
     back: '<path d="M4 7v-4M4 7h4M4.5 7.1A8.5 8.5 0 1 1 4 14"/><text x="12" y="15.2" text-anchor="middle" font-size="7" font-family="system-ui,sans-serif" font-weight="700" fill="currentColor" stroke="none">15</text>',
     forward:
       '<path d="M20 7v-4M20 7h-4M19.5 7.1A8.5 8.5 0 1 0 20 14"/><text x="12" y="15.2" text-anchor="middle" font-size="7" font-family="system-ui,sans-serif" font-weight="700" fill="currentColor" stroke="none">15</text>',
+    previous: '<path d="M6 5v14M19 5 8 12l11 7z"/>',
+    next: '<path d="M18 5v14M5 5l11 7-11 7z"/>',
     sound:
       '<path d="M4 10v4h3l4 3V7l-4 3H4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
     muted: '<path d="M4 10v4h3l4 3V7l-4 3H4zM15 9l5 6m0-6-5 6"/>',
@@ -103,11 +105,13 @@ export function mountAudioControls(
       icons[name] +
       "</svg>";
   };
-  icon(back, "back");
-  icon(forward, "forward");
+  icon(back, previousTrack ? "previous" : "back");
+  icon(forward, nextTrack ? "next" : "forward");
+  if(previousTrack)back.setAttribute("aria-label","Previous song");
+  if(nextTrack)forward.setAttribute("aria-label","Next song");
   play.className = "lc-audio-play";
-  back.title = "Back 15 seconds";
-  forward.title = "Forward 15 seconds";
+  back.title = previousTrack ? "Previous song" : "Back 15 seconds";
+  forward.title = nextTrack ? "Next song" : "Forward 15 seconds";
   if ((videoId || downloadAudio) && !live) {
     const download = make("button");
     download.type = "button";
@@ -217,8 +221,8 @@ export function mountAudioControls(
     audio.muted = !audio.muted;
     render();
   };
-  back.onclick = () => seek(audio.currentTime - 15);
-  forward.onclick = () => seek(audio.currentTime + 15);
+  back.onclick = () => previousTrack ? previousTrack() : seek(audio.currentTime - 15);
+  forward.onclick = () => nextTrack ? nextTrack() : seek(audio.currentTime + 15);
   range.oninput = () => {
     const [start, end] = bounds();
     dragging = true;

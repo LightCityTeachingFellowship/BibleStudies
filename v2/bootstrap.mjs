@@ -1,6 +1,7 @@
+import { configureSongSync, songStore } from "./src/song-saved.mjs?v=sync-2";
 import { createDurationService } from "./src/durations.mjs";
 import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
-import { createApplication } from "./src/application.mjs?v=refresh-gesture-1";
+import { createApplication } from "./src/application.mjs?v=song-search-2";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
 import { createHomeView } from "./src/home-view.mjs?v=songs-page-2";
 import { createLazyView } from "./src/lazy-view.mjs?v=app-v2-1";
@@ -72,7 +73,7 @@ try {
     .map(([id, title]) => ({ id, title, visibility: "public" }));
 } catch {}
 let memberBootError = null;
-const memberModule = import("/script/members-v2.js?v=timestamp-search-1")
+const memberModule = import("/script/members-v2.js?v=songs-sync-1217")
   .then(() => window.LightCityMembers)
   .catch((error) => {
     memberBootError = error;
@@ -124,7 +125,7 @@ function ensurePlayerStyles() {
   playerStyles = true;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "/style/audio-controls.css?v=controls-4";
+  link.href = "/style/audio-controls.css?v=song-player-1";
   document.head.append(link);
 }
 const getPlayerAdapter = () => {
@@ -189,9 +190,9 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=songs-menu-4"),
+    import("./src/archive-player.mjs?v=song-player-1"),
     import("/script/audio-archive-api.mjs?v=songs-1"),
-    import("/script/audio-controls.mjs?v=controls-4"),
+    import("/script/audio-controls.mjs?v=song-transport-1"),
     import("/script/native-app.mjs?v=navigation-shell-1"),
   ]).catch((error) => {
     archiveDeps = null;
@@ -209,6 +210,8 @@ const playerAdapter = {
     ensurePlayerStyles();
     const [{ createArchivePlayer }, archive, controls, native] =
       await getArchiveDeps();
+    const songActivity = songStore(app.services.session);
+    const account = app.services.session.state.user?.uid;
     return createArchivePlayer({
       ...args,
       document,
@@ -217,6 +220,12 @@ const playerAdapter = {
       nativeAudio: native.nativeAudio,
       isAndroid: native.isAndroidApp,
       songs: archive.songRecordings,
+      songHistory: () => songActivity.history().find(row => row.id === args.id),
+      saveSongProgress: (seconds, duration) => {
+        if (account === app.services.session.state.user?.uid)
+          songActivity.record(args.id, args.title, seconds, duration);
+      },
+      onSongPlay: (songId, songTitle) => songStore(app.services.session).play(songId,songTitle),
       openSong: (songId) => app.services.openWatch({id:songId, kind:"archive", mode:"audio"}),
     });
   },
@@ -314,7 +323,7 @@ const routes = [
         title: "My study library",
         load: async () =>
           (
-            await import("./src/library-view.mjs?v=song-saves-1")
+            await import("./src/library-view.mjs?v=song-playlist-2")
           ).createLibraryView({ document, api, services }),
       });
     },
@@ -345,7 +354,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=song-saves-1")
+            await import("./src/watch-view.mjs?v=song-player-1")
           ).createWatchView({ document, services, url }),
       });
     },
@@ -354,7 +363,7 @@ const routes = [
     match: (url) => url.pathname === "/v2/songs/",
     load({ services }) {
       return createLazyView({ document, title: "LightCity Songs", load: async () => {
-        const { createArchiveView } = await import("./src/archive-view.mjs?v=song-saves-1");
+        const { createArchiveView } = await import("./src/archive-view.mjs?v=song-list-1");
         return createArchiveView({ document, services, collection: "songs" });
       }});
     },
@@ -517,7 +526,7 @@ app.services.session.subscribe((state) => {
 let searchControllerPromise;
 document.querySelector("#search-open").onclick = () => {
   searchControllerPromise ??= import(
-    "./src/search-controller.mjs?v=songs-1"
+    "./src/search-controller.mjs?v=song-search-3"
   )
     .then(({ createSearchController }) =>
       createSearchController({ document, services: app.services, api }),
@@ -537,6 +546,7 @@ app.services.getPersonal = () =>
     (module) => module.personal,
   );
 app.services.api = api;
+configureSongSync(app.services.session, api);
 app.services.calendarCache = createCalendarCache({api,session:app.services.session});
 let calendarWarmTimer;
 app.services.session.subscribe(() => {

@@ -6,5 +6,5 @@ const doc={getElementById:id=>els[id],createElement:()=>new Element()}, src=awai
 vm.runInNewContext(src,{document:doc,window:{LightCityDesktop:desktop},MutationObserver:class{observe(){}},setInterval(){}});
 const settle=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};await settle();
 assert.equal(els["studio-songs-list"].children.length,1);let form=els["studio-songs-list"].children[0].children[0];form.children[0].value="New title";form.trigger("submit");await settle();assert.equal(title,"New title");
-form=els["studio-songs-list"].children[0].children[0];form.children[2].trigger("click");await settle();assert.equal(hidden,true);assert.equal(els["studio-songs-list"].children[0].children[0].children[3].textContent,"Hidden");
+form=els["studio-songs-list"].children[0].children[0];form.children[5].trigger("click");await settle();assert.equal(hidden,true);assert.equal(els["studio-songs-list"].children[0].children[0].children[6].textContent,"Hidden");
 console.log("PASS: Studio renders songs and handles rename and visibility controls");

@@ -1,10 +1,10 @@
-import { songStore } from "./song-saved.mjs?v=1";
+import { songStore } from "./song-saved.mjs?v=sync-2";
 import { menuButton } from "./content-menu.mjs";
 import { archiveRecordings, songRecordings } from "/script/audio-archive-api.mjs?v=songs-1";
 export function createArchiveView({ document, services, collection = "messages" }) {
   const songs = collection === "songs";
   const section = document.createElement("section"),
-    heading = document.createElement("h2"),
+    heading = document.createElement(songs ? "h1" : "h2"),
     search = document.createElement("input"),
     group = document.createElement("select"),
     series = document.createElement("select"),
@@ -12,8 +12,8 @@ export function createArchiveView({ document, services, collection = "messages" 
     list = document.createElement("div"),
     more = document.createElement("button");
   section.className = songs ? "lc-v2-audio site-browse lc-songs-library" : "lc-v2-archive";
-  list.className = songs ? "lc-v2-audio-grid videotab-content videotab-content--active" : "lc-v2-archive-grid";
-  heading.textContent = songs ? "LightCity songs" : "Older messages";
+  list.className = songs ? "lc-songs-list" : "lc-v2-archive-grid";
+  heading.textContent = songs ? "LightCity Songs" : "Older messages";
   search.type = "search";
   search.placeholder = songs ? "Search songs" : "Search older messages";
   search.setAttribute("aria-label", songs ? "Search songs" : "Search older messages");
@@ -24,8 +24,18 @@ export function createArchiveView({ document, services, collection = "messages" 
   more.type = "button";
   more.textContent = "Show more";
   more.hidden = true;
-  if (songs) { group.hidden = true; series.hidden = true; }
-  section.append(heading, search, group, series, status, list, more);
+  if (songs) {
+    const header = document.createElement("div"),
+      library = document.createElement("a");
+    header.className = "lc-browse-header";
+    library.href = "/v2/library/";
+    library.textContent = "Saved & history →";
+    header.append(heading, library, status);
+    search.hidden = true;
+    section.append(header, search, list, more);
+  } else {
+    section.append(heading, search, group, series, status, list, more);
+  }
   let rows = [],
     limit = 24,
     disposed = false;
@@ -36,7 +46,7 @@ export function createArchiveView({ document, services, collection = "messages" 
         (row) =>
           (!group.value || row.group === group.value) &&
           (!series.value || row.series === series.value) &&
-          [row.title, row.group, row.year, row.series]
+          [row.title, row.author, row.group, row.year, row.series]
             .join(" ")
             .toLocaleLowerCase()
             .includes(q),
@@ -44,15 +54,18 @@ export function createArchiveView({ document, services, collection = "messages" 
     list.replaceChildren();
     for (const row of filtered.slice(0, limit)) {
       if (songs) {
-        const card = document.createElement("article"), cover = document.createElement("a"), label = document.createElement("strong"), duration = document.createElement("span"), titleRow = document.createElement("div"), heading = document.createElement("h2"), titleLink = document.createElement("a"), menu = document.createElement("details"), toggle = document.createElement("summary"), options = document.createElement("div");
-        card.className = "video-box lc-browse-card homeResources-grid-containter bg-color";
-        cover.className = "lc-browse-viewport lc-song-cover";
+        const card = document.createElement("article"), cover = document.createElement("a"), label = document.createElement("strong"), titleRow = document.createElement("div"), heading = document.createElement("h2"), titleLink = document.createElement("a"), menu = document.createElement("details"), toggle = document.createElement("summary"), options = document.createElement("div");
+        card.className = "lc-browse-card lc-song-row";
+        cover.className = "lc-song-row-art";
         const url = new URL("/v2/watch/", document.location.origin); url.searchParams.set("v", row.id); url.searchParams.set("kind", "archive"); url.searchParams.set("mode", "audio");
         cover.href = titleLink.href = url.href; cover.setAttribute("aria-label", "Listen to " + row.title);
-        label.textContent = "LIGHTCITY SONGS"; cover.append(label);
+        label.setAttribute("aria-hidden","true"); label.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg>'; cover.append(label);
+        try {const imageUrl=new URL(row.artworkUrl);if(imageUrl.protocol==='https:' && /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(imageUrl.hostname)){const img=document.createElement('img');img.src=imageUrl.href;img.alt='';img.loading='lazy';img.onerror=()=>img.remove();cover.append(img);}} catch {}
         const seconds = Number(row.durationSeconds);
-        if (Number.isFinite(seconds) && seconds > 0) { duration.className = "lc-browse-duration"; duration.textContent = (seconds >= 3600 ? Math.floor(seconds / 3600) + ":" : "") + String(Math.floor(seconds / 60) % 60).padStart(seconds >= 3600 ? 2 : 1, "0") + ":" + String(Math.floor(seconds % 60)).padStart(2, "0"); cover.append(duration); }
-        titleRow.className = "lc-browse-title-row"; heading.className = "video-title"; titleLink.textContent = row.title; heading.append(titleLink);
+        cover.dataset.lcDurationId = row.id;
+        if (Number.isFinite(seconds) && seconds > 0) cover.dataset.lcDurationSeconds = String(seconds);
+        titleRow.className = "lc-browse-title-row lc-song-row-content"; heading.className = "video-title"; titleLink.textContent = row.title; heading.append(titleLink);
+        const meta=document.createElement("p"),count=songStore(services.session).playCount(row.id);meta.className="lc-song-row-meta";meta.textContent=[row.author||"LightCity",count+" "+(count===1?"play":"plays")].join(" · ");
         const playSong = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void services.openWatch({id:row.id,kind:"archive",mode:"audio"}).catch(() => { status.textContent = "Unable to play this song. Please try again."; }); };
         cover.onclick = titleLink.onclick = playSong;
         menu.className = "lc-library-menu"; toggle.textContent = "⋮"; toggle.setAttribute("aria-label", "More actions for " + row.title); options.className = "lc-browse-menu-options";
@@ -62,7 +75,8 @@ export function createArchiveView({ document, services, collection = "messages" 
         add("Share", "share", async () => { if (navigator.share) await navigator.share({title:row.title,url:publicUrl}); else { await navigator.clipboard.writeText(publicUrl); status.textContent="Link copied."; } });
         add("Copy link", "copy", async () => { await navigator.clipboard.writeText(publicUrl); status.textContent="Link copied."; });
         add("Settings", "settings", async () => services.openSettings?.());
-        menu.append(toggle, options); titleRow.append(heading, menu); card.append(cover, titleRow); list.append(card); continue;
+        add("Save to playlist", "playlist", async () => { const hub=await services.getHub(); if(!hub.canUseCollections){status.textContent="Sign in to save songs to a playlist.";return;} await hub.choosePlaylist({type:"song",id:row.id}); });
+        menu.append(toggle, options); titleRow.append(heading, meta); card.append(cover, titleRow, menu); list.append(card); continue;
       }
       const card = document.createElement("article"),
         cover = document.createElement("button"),
@@ -197,10 +211,12 @@ export function createArchiveView({ document, services, collection = "messages" 
   return {
     element: section,
     activate() {
+      if (songs) document.defaultView?.addEventListener("lightcity-song-saved", render);
       void load();
     },
     dispose() {
       disposed = true;
+      if (songs) document.defaultView?.removeEventListener("lightcity-song-saved", render);
       search.oninput = group.onchange = series.onchange = more.onclick = null;
     },
   };

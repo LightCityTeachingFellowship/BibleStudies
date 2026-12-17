@@ -1004,6 +1004,8 @@ api.manageCalendarEvents = async (data) => {
     accountUid: api.user?.uid,
   });
 };
+api.getMySongActivity = async ({accountUid} = {}) => { await api.ready; return call("getMySongActivity", {accountUid:accountUid || api.user?.uid}); };
+api.updateMySongActivity = async (data) => { await api.ready; return call("updateMySongActivity", {...data,accountUid:data.accountUid || api.user?.uid}); };
 api.getCalendar = async (month) => {
   await api.ready;
   return call("getChurchCalendar", {
