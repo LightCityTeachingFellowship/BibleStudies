@@ -1,4 +1,4 @@
-param([string]$Source)
+param([string]$Source, [switch]$SeparateSource)
 if (-not $Source) { $music = if ($env:OneDrive) { Join-Path $env:OneDrive 'Music' } else { [Environment]::GetFolderPath('MyMusic') }; $Source = Join-Path $music 'LightCity Songs' }
 $ErrorActionPreference='Stop'
 $config=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../audio-library/work/automatic-recorded/config.private.json') -Raw | ConvertFrom-Json
@@ -16,7 +16,9 @@ try {
  $env:R2_UPLOAD_SECRET_ACCESS_KEY=Unprotect-Value $config.secretKeyProtected
  $prepared = & $config.nodePath (Join-Path $PSScriptRoot 'prepare.mjs') $Source
  if($LASTEXITCODE -ne 0 -or -not $prepared){throw 'Song preparation paused. Originals are safe.'}
- & $config.nodePath (Join-Path $PSScriptRoot 'import.mjs') $prepared
+ $importArgs = @($prepared)
+ if ($SeparateSource) { $importArgs += (Resolve-Path -LiteralPath $Source).Path.ToLowerInvariant() }
+ & $config.nodePath (Join-Path $PSScriptRoot 'import.mjs') @importArgs
  if($LASTEXITCODE -ne 0){throw 'Song import paused. Originals are safe; inspect the log before restarting.'}
  & $config.nodePath (Join-Path $PSScriptRoot 'cleanup.mjs') $prepared
  if($LASTEXITCODE -ne 0){Write-Warning 'Songs were uploaded; temporary staging could not be cleared.'}

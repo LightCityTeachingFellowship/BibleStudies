@@ -110,6 +110,7 @@ if(!app.requestSingleInstanceLock())app.quit();else{
   handle('studio:songs-status', () => songs.status());
   handle('studio:songs-configure', () => songs.configure());
   handle('studio:songs-upload', () => songs.resume());
+  handle('studio:songs-upload-other', () => songs.resume(true));
   handle('studio:songs-list', () => songs.list());
   handle('studio:songs-rename', (id,title) => songs.rename(id,title));
   handle('studio:songs-author', (id,author) => songs.author(id,author));

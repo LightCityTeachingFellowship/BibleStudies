@@ -68,7 +68,7 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
     return status(folder);
   }
 
-  async function resume() {
+  async function resume(otherFolder = false) {
     if (starting || child) return status();
     const folder = await project();
     if (!folder) return status();
@@ -77,6 +77,15 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
     starting = true;
     let log;
     try {
+      let sourceArgs = [];
+      if (mode === 'songs') {
+        const settings = await readJson(preferencesFile);
+        const source = otherFolder ? await selectSource?.() : settings?.source;
+        if (!source) return current;
+        sourceArgs = ['-Source', source];
+        if (otherFolder && source.toLowerCase() !== settings?.source?.toLowerCase())
+          sourceArgs.push('-SeparateSource');
+      }
       if (!await approveResume()) return current;
       const work = join(folder, 'tools/audio-library/work', workName);
       await mkdir(work, {recursive: true});
@@ -91,7 +100,7 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
       const processHandle = spawn(powershell, [
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
         '-File', join(folder, runner),
-        ...(mode === 'songs' ? ['-Source', (await readJson(preferencesFile)).source] : []),
+        ...sourceArgs,
       ], {cwd: folder, env: {...process.env, PSModulePath: join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/Modules')}, windowsHide: true, detached: true, stdio: ['ignore', log.fd, log.fd]});
       child = processHandle;
       launchFailed = false;

@@ -4,6 +4,7 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
   const get = id => document.getElementById(id);
   const status = get("studio-songs-status"), actions = get("studio-songs-actions"), list = get("studio-songs-list"), progress = get("studio-songs-progress");
   const configure = get("studio-songs-configure"), upload = get("studio-songs-upload"), refreshButton = get("studio-songs-refresh");
+  const otherUpload = get("studio-songs-upload-other");
   const labels = {unconfigured:"Choose your website project and songs folders to get started.", paused:"Ready to upload songs.", running:"Preparing and uploading songs. Originals stay in your folder.", complete:"Song upload complete.", failed:"The upload stopped. Check the files and try again.", "stale-lock":"The previous upload stopped unexpectedly. You can retry.", checking:"Checking upload status…"};
   let busy = false, lastState = "", listLoaded = false;
   actions.hidden = false;
@@ -32,12 +33,20 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
     status.textContent=count+(labels[data.state] || "Unable to read song upload status.");
     progress.hidden=!data.total;if(data.total){progress.max=data.total;progress.value=data.completed;}
     upload.hidden=data.state==="unconfigured";upload.disabled=["running","checking"].includes(data.state);
+    if (otherUpload) {
+      otherUpload.hidden = upload.hidden || typeof desktop.uploadSongsFromFolder !== "function";
+      otherUpload.disabled = upload.disabled;
+    }
     refreshButton.hidden=data.state==="unconfigured";
     if(data.state!=="unconfigured" && data.state!=="running" && (!listLoaded || (lastState==="running" && data.state==="complete"))) await drawList();
     lastState=data.state;
   }
   configure.addEventListener("click",()=>void perform(async()=>{await desktop.configureSongUpload();listLoaded=false;await update();},"Could not select the folders."));
   upload.addEventListener("click",()=>void perform(async()=>{await desktop.uploadSongs();await update();},"Could not start the song upload."));
+  otherUpload?.addEventListener("click", () => void perform(async () => {
+    await desktop.uploadSongsFromFolder();
+    await update();
+  }, "Could not upload from the selected folder."));
   refreshButton.addEventListener("click",()=>void perform(async()=>{await drawList();},"Could not load the songs."));
   const refresh=()=>{const view=panel.closest("[data-studio-view]");if(!view?.hidden&&!document.getElementById("admin-content")?.hidden)void perform(update,"Could not check the song upload.");};
   const view=panel.closest("[data-studio-view]"), content=document.getElementById("admin-content");

@@ -23,7 +23,7 @@ studio_app: true
     <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=songs-1">
     <script
       type="module"
-      src="{{ '/script/admin.mjs' | relative_url }}?v=access-loading-1"
+      src="{{ '/script/admin.mjs' | relative_url }}?v=library-songs-1"
     ></script>
     <script
       type="module"
@@ -45,7 +45,7 @@ studio_app: true
     <script type="module" src="/script/admin-notifications.mjs?v=service-images-1"></script>
     <script type="module" src="/script/admin-stream-device.mjs?v=1"></script>
     <script type="module" src="/script/admin-calendar.mjs?v=1"></script>
-    <script type="module" src="/script/studio-songs.mjs?v=2"></script>
+    <script type="module" src="/script/studio-songs.mjs?v=folder-upload-1"></script>
     <script type="module" src="{{ '/script/studio-live-handoff.mjs' | relative_url }}?v=3"></script>
     <script
       type="module"
@@ -81,6 +81,11 @@ studio_app: true
             <use href="#studio-icon-publish"></use>
           </svg>
           <span>Publish</span></a
+        ><a href="#library" data-studio-route="library">
+          <svg class="studio-icon" aria-hidden="true">
+            <use href="#studio-icon-library"></use>
+          </svg>
+          <span>Content library</span></a
         ><a href="#reports" data-studio-route="reports">
           <svg class="studio-icon" aria-hidden="true">
             <use href="#studio-icon-reports"></use>
@@ -92,11 +97,6 @@ studio_app: true
             <use href="#studio-icon-library"></use>
           </svg>
           <span>Summaries &amp; quizzes</span></a
-        ><a href="#library" data-studio-route="library">
-          <svg class="studio-icon" aria-hidden="true">
-            <use href="#studio-icon-library"></use>
-          </svg>
-          <span>Content library</span></a
         ><a href="#notifications" data-studio-route="notifications"
           ><span aria-hidden="true">🔔</span><span>Notifications</span></a
         ><a href="#calendar" data-studio-route="calendar">
@@ -660,18 +660,6 @@ studio_app: true
               <h1 tabindex="-1">Content library</h1>
               <p>Your videos, audio, articles and summaries, in one place.</p>
             </div>
-            <section class="studio-panel" id="studio-songs" aria-labelledby="studio-songs-title">
-              <h2 id="studio-songs-title">LightCity songs</h2>
-              <p>Upload your songs, edit their titles, and choose which songs appear in the app.</p>
-              <p id="studio-songs-status" role="status" aria-live="polite">Install or open the latest LightCity Studio for Windows to manage songs from this computer. <a href="https://github.com/LightCityTeachingFellowship/BibleStudies/releases/download/v1.0.28/LightCity-Studio-Setup-0.1.9.exe">Download Studio for Windows</a>.</p>
-              <div id="studio-songs-actions" hidden>
-                <button type="button" id="studio-songs-configure">Choose folders</button>
-                <button type="button" id="studio-songs-upload">Upload songs</button>
-                <button type="button" id="studio-songs-refresh">Refresh list</button>
-                <progress id="studio-songs-progress" hidden></progress>
-                <ul id="studio-songs-list"></ul>
-              </div>
-            </section>
             <section class="studio-panel studio-library">
               <div class="studio-tools"><h2>Content library</h2></div>
               <section
@@ -681,6 +669,19 @@ studio_app: true
                 hidden
               ></section>
               <div id="admin-tabs" class="studio-tabs" role="group" aria-label="Content type"></div>
+              <section id="studio-songs" hidden aria-labelledby="studio-songs-title">
+                <h2 id="studio-songs-title">LightCity songs</h2>
+                <p>Upload your songs, edit their titles, and choose which songs appear in the app.</p>
+                <p id="studio-songs-status" role="status" aria-live="polite">Install or open the latest LightCity Studio for Windows to manage songs from this computer. <a href="https://github.com/LightCityTeachingFellowship/BibleStudies/releases/download/v1.0.28/LightCity-Studio-Setup-0.1.9.exe">Download Studio for Windows</a>.</p>
+                <div id="studio-songs-actions" hidden>
+                  <button type="button" id="studio-songs-configure">Choose folders</button>
+                  <button type="button" id="studio-songs-upload">Upload songs</button>
+                  <button type="button" id="studio-songs-upload-other" hidden>Upload from another folder</button>
+                  <button type="button" id="studio-songs-refresh">Refresh list</button>
+                  <progress id="studio-songs-progress" hidden></progress>
+                  <ul id="studio-songs-list"></ul>
+                </div>
+              </section>
               <p id="admin-results" class="muted"></p>
               <div id="admin-list" class="studio-list"></div>
               <button id="admin-more" hidden>Show more</button>
@@ -746,7 +747,7 @@ studio_app: true
                 Open this section to load prayer groups.
               </p>
               <form id="admin-prayer-form" hidden></form>
-<section id="admin-family-prayer" class="studio-prayer-families" aria-label="Family prayer schedule"></section>
+              <section id="admin-family-prayer" class="studio-prayer-families" aria-label="Family prayer schedule"></section>
               <h3>Assign church members</h3>
               <p class="muted">
                 Group and member contact changes save separately. Only approved church members are

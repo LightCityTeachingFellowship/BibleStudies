@@ -171,6 +171,20 @@ export function setupAdmin({
   function render() {
     const feedback = byId("admin-audio-pending-status");
     if (feedback) pendingFeedback = feedback.textContent;
+    byId("admin-tabs")
+      .querySelectorAll("button")
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.tab === tab)),
+      );
+    const songs = tab === "Songs";
+    byId("studio-songs").hidden = !songs;
+    byId("admin-results").hidden = songs;
+    byId("admin-list").hidden = songs;
+    if (songs) {
+      byId("admin-audio-pending").hidden = true;
+      byId("admin-more").hidden = true;
+      return;
+    }
     renderPendingAudio();
     const list = byId("admin-list");
     list.replaceChildren();
@@ -180,11 +194,6 @@ export function setupAdmin({
       " items" +
       (selected.length ? " · Showing " + Math.min(limit, selected.length) : "");
     byId("admin-more").hidden = selected.length <= limit;
-    byId("admin-tabs")
-      .querySelectorAll("button")
-      .forEach((b) =>
-        b.setAttribute("aria-pressed", String(b.dataset.tab === tab)),
-      );
     for (const item of selected.slice(0, limit)) {
       const row = node("article", null, "studio-row");
       if (item.id) {
@@ -491,6 +500,7 @@ export function setupAdmin({
     ["Live", "Live"],
     ["Video", "Videos"],
     ["Audio", "Audio"],
+    ["Songs", "Songs"],
     ["Article", "Articles"],
     ["Summary", "Summaries"],
     ["Quiz", "Quizzes"],

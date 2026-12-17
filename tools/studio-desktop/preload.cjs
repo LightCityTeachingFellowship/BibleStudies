@@ -9,6 +9,7 @@ if(process.isMainFrame){
   getSongUpload:()=>ipcRenderer.invoke('studio:songs-status'),
   configureSongUpload:()=>ipcRenderer.invoke('studio:songs-configure'),
   uploadSongs:()=>ipcRenderer.invoke('studio:songs-upload'),
+  uploadSongsFromFolder:()=>ipcRenderer.invoke('studio:songs-upload-other'),
   listSongs:()=>ipcRenderer.invoke('studio:songs-list'),
   renameSong:(id,title)=>ipcRenderer.invoke('studio:songs-rename',id,title),
   setSongAuthor:(id,author)=>ipcRenderer.invoke('studio:songs-author',id,author),
