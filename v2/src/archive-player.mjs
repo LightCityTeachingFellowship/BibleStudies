@@ -1,4 +1,6 @@
-import { nextSong } from "./song-queue.mjs?v=1";
+import { createSongShuffle, nextSong } from "./song-queue.mjs?v=2";
+
+const songShuffle = createSongShuffle();
 // Archive recordings have their own public endpoint and 32-character IDs.
 export async function createArchivePlayer({
   id,
@@ -130,11 +132,20 @@ export async function createArchivePlayer({
     const move = async direction => {
       if (moving || disposed) return;
       moving = true;
-      try { const row = nextSong(await songs(), id, {shuffle:shuffled, repeat:repeated, direction}); if (row) await openSong(row.id); else status.textContent = direction > 0 ? "End of songs." : "Beginning of songs."; }
+      try {
+        const rows = await songs();
+        const options = { repeat: repeated, direction };
+        const row = shuffled ? songShuffle.next(rows, id, options) : nextSong(rows, id, options);
+        if (row?.id === id) {
+          audio.currentTime = 0;
+          await audio.play();
+        } else if (row) await openSong(row.id);
+        else status.textContent = direction > 0 ? "End of songs." : "Beginning of songs.";
+      }
       catch { status.textContent = "Unable to play the next song."; }
       finally { moving = false; }
     };
-    shuffle.onclick = () => { shuffled = !shuffled; try { localStorage.setItem("lc-song-shuffle", shuffled ? "1" : "0"); } catch {} update(); };
+    shuffle.onclick = () => { shuffled = !shuffled; songShuffle.reset(); try { localStorage.setItem("lc-song-shuffle", shuffled ? "1" : "0"); } catch {} update(); };
     repeat.onclick = () => { repeated = repeated === "off" ? "all" : repeated === "all" ? "one" : "off"; try { localStorage.setItem("lc-song-repeat", repeated); } catch {} update(); };
     previousTrack = () => void move(-1); nextTrack = () => void move(1);
     previous.onclick = () => {audio.currentTime=Math.max(0,audio.currentTime-15);}; next.onclick = () => {audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+15);};

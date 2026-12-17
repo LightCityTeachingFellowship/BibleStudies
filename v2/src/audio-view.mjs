@@ -17,7 +17,8 @@ export function createAudioView({
     more = document.createElement("button"),
     search = document.createElement("input"),
     category = document.createElement("select"),
-    archive = document.createElement("div");
+    archive = document.createElement("div"),
+    songs = document.createElement("div");
   root.className = "lc-v2-audio site-browse";
   grid.className = "lc-v2-audio-grid videotab-content videotab-content--active";
   heading.textContent = "LightCity Audio";
@@ -52,7 +53,8 @@ export function createAudioView({
   library.textContent = "Saved & history →";
   header.append(heading, library, tabs);
   search.hidden = true;
-  root.append(header, search, category, status, grid, more, archive);
+  songs.setAttribute("aria-label", "LightCity songs");
+  root.append(header, search, category, status, grid, more, songs, archive);
   category.hidden = true;
   for (const option of category.options) {
     const tab = document.createElement("button");
@@ -92,7 +94,7 @@ export function createAudioView({
     loading = true,
     owner = null,
     restoredScroll = 0,
-    archiveView = null;
+    archiveView = null, songView = null;
   search.value = remembered.query || "";
   category.value = remembered.category || "all";
   syncTabs();
@@ -198,6 +200,9 @@ export function createAudioView({
           archiveView = createArchiveView({ document, services });
           archive.append(archiveView.element);
           archiveView.activate();
+          songView = createArchiveView({ document, services, collection: "songs" });
+          songs.append(songView.element);
+          songView.activate();
         })
         .catch(() => {
           if (!disposed) archive.textContent = "Older messages could not load.";
@@ -229,6 +234,7 @@ export function createAudioView({
       ++ticket;
       unsubscribe?.();
       archiveView?.dispose();
+      songView?.dispose();
       more.onclick = search.oninput = category.onchange = null;
     },
   };

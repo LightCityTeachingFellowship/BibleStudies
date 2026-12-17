@@ -73,7 +73,7 @@ try {
     .map(([id, title]) => ({ id, title, visibility: "public" }));
 } catch {}
 let memberBootError = null;
-const memberModule = import("/script/members-v2.js?v=songs-sync-1217")
+const memberModule = import("/script/members-v2.js?v=web-1217b")
   .then(() => window.LightCityMembers)
   .catch((error) => {
     memberBootError = error;
@@ -190,7 +190,7 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=song-player-1"),
+    import("./src/archive-player.mjs?v=song-shuffle-2"),
     import("/script/audio-archive-api.mjs?v=songs-1"),
     import("/script/audio-controls.mjs?v=song-transport-1"),
     import("/script/native-app.mjs?v=navigation-shell-1"),
@@ -421,7 +421,7 @@ const routes = [
         title: "LightCity Videos",
         load: async () =>
           (
-            await import("./src/videos-view.mjs?v=public-tabs-1")
+            await import("./src/videos-view.mjs?v=public-tabs-2")
           ).createVideoView({ document, api, services }),
       });
     },
