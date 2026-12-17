@@ -1,4 +1,4 @@
-import {readdir, mkdir, copyFile, link, mkdtemp} from "node:fs/promises";
+import {readdir, mkdir, copyFile, mkdtemp} from "node:fs/promises";
 import {spawn} from "node:child_process";
 import {join, relative, resolve, dirname, extname} from "node:path";
 import {ROOT} from "../audio-library/import.mjs";
@@ -20,7 +20,7 @@ async function walk(folder) {
     if (targetNames.has(normalized)) throw Error(`Two songs would have the same staged name: ${outRel}`);
     targetNames.add(normalized);
     const to = join(stage, outRel); await mkdir(dirname(to), {recursive:true});
-    if (mp3) { try { await link(from, to); } catch (error) { if (!["EXDEV", "EPERM", "EACCES", "ENOTSUP"].includes(error.code)) throw error; await copyFile(from, to); } }
+    if (mp3) await copyFile(from, to);
     else await new Promise((accept, reject) => {
       const process = spawn(ffmpeg, ["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", from, "-map", "0:a:0", "-vn", "-map_metadata", "-1", "-codec:a", "libmp3lame", "-b:a", "192k", to], {stdio:["ignore", "ignore", "pipe"]});
       let error = ""; process.stderr.on("data", data => {error += data.toString(); if (error.length > 4000) error = error.slice(-4000);});

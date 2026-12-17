@@ -1,7 +1,7 @@
 import { configureSongSync, songStore } from "./src/song-saved.mjs?v=sync-2";
 import { createDurationService } from "./src/durations.mjs";
 import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
-import { createApplication } from "./src/application.mjs?v=song-search-2";
+import { createApplication } from "./src/application.mjs?v=active-nav-1";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
 import { createHomeView } from "./src/home-view.mjs?v=songs-page-2";
 import { createLazyView } from "./src/lazy-view.mjs?v=app-v2-1";
@@ -336,7 +336,7 @@ const routes = [
         title: "Reading",
         loadingScreen: true,
         load: async () =>
-          (await import("./src/reader-view.mjs?v=related-layout-1")).createReaderView({
+          (await import("./src/reader-view.mjs?v=active-nav-1-related-layout-1")).createReaderView({
             document,
             url,
             services,
@@ -354,7 +354,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=song-player-1")
+            await import("./src/watch-view.mjs?v=active-nav-1")
           ).createWatchView({ document, services, url }),
       });
     },

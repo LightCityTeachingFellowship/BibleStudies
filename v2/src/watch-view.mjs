@@ -197,6 +197,10 @@ export function createWatchView({ document, services, url }) {
           throw Error("Shared video unavailable");
       }
       if (disposed) return;
+      services.markBottomNavigation?.(
+        kind === "archive" ? (row?.collection === "songs" ? "/v2/songs" : null) : "/v2/videos",
+        "/v2/watch",
+      );
       await services.player.open({
         id: row?.id || id,
         kind,
@@ -499,6 +503,11 @@ export function createWatchView({ document, services, url }) {
       (!restoring || state.id === desired) &&
       document.location.pathname.replace(/\/+$/, "") === "/v2/watch"
     ) {
+      if (state.kind !== "archive" || isSong(state)) {
+        services.markBottomNavigation?.(
+          isSong(state) ? "/v2/songs" : "/v2/videos", "/v2/watch",
+        );
+      }
       const next = new URL(document.location.href);
       next.searchParams.set("v", state.id);
       next.searchParams.set("mode", state.mode);

@@ -71,8 +71,13 @@ export function createReaderView({
       }
       if (!publication) throw Error("This publication is unavailable");
       target = new URL(publication.url, document.location.origin);
-      if (["Article", "Summary"].includes(publication.kind))
+      if (["Article", "Summary"].includes(publication.kind)) {
         services.setSearchScope?.(publication.kind);
+        services.markBottomNavigation?.(
+          publication.kind === "Summary" ? "/v2/summaries" : "/v2/articles",
+          "/v2/read",
+        );
+      }
       if (publication.visibility === "members") {
         const state = services.session.state;
         if (state.status !== "member" || !state.user?.uid)

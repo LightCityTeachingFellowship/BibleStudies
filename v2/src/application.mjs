@@ -98,6 +98,18 @@ export function createApplication({
     if (mobile) mobile.setAttribute("aria-label", "Search " + names[scope]);
     window.dispatchEvent(new Event("lightcity-search-scope-changed"));
   };
+  const markBottomNavigation = (section) => {
+    for (const link of document.querySelectorAll("body > nav > a[href], body > nav > #sign-in")) {
+      const path = link.id === "sign-in" ? "/v2/library" :
+        new URL(link.href, window.location.href).pathname.replace(/\/+$/, "").toLowerCase();
+      if (path === section) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  };
+  services.markBottomNavigation = (section, route) => {
+    const current = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+    if (current === route) markBottomNavigation(section);
+  };
   let previousRoute = null;
   const onChange = (url) => {
     const nextRoute = url.pathname.replace(/\/+$/, "").toLowerCase();
@@ -135,12 +147,13 @@ export function createApplication({
             "/v2/summaries": "Summary",
           }[key] || "all",
     );
-    for (const link of document.querySelectorAll("nav a[href]")) {
-      const selected =
-        new URL(link.href, window.location.href).pathname === url.pathname;
-      if (selected) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
+    let section = key;
+    if (key === "/v2/watch") {
+      section = url.searchParams.get("kind") === "archive" ? null : "/v2/videos";
+    } else if (key === "/v2/categories") {
+      section = url.searchParams.get("kind") === "Summary" ? "/v2/summaries" : "/v2/articles";
     }
+    markBottomNavigation(section);
     window.dispatchEvent(new Event("lightcity-route-changed"));
   };
   const router = createRouter({

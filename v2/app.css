@@ -990,7 +990,8 @@ body:has(> #view) > nav svg {
 body:has(> #view) > nav a[aria-current="page"] {
   color: var(--accent);
 }
-body:has(> #view) > nav a[aria-current="page"]::after {
+body:has(> #view) > nav a[aria-current="page"]::after,
+body:has(> #view) > nav #sign-in[aria-current="page"]::after {
   content: "";
   position: absolute;
   bottom: 6px;
@@ -1628,10 +1629,12 @@ body:has(> #view) > nav > #sign-in {
   line-height: 1;
   color: var(--text);
 }
-body:has(> #view) > nav > a[aria-current="page"] {
+body:has(> #view) > nav > a[aria-current="page"],
+body:has(> #view) > nav > #sign-in[aria-current="page"] {
   color: var(--accent);
 }
-body:has(> #view) > nav > a[aria-current="page"]::after {
+body:has(> #view) > nav > a[aria-current="page"]::after,
+body:has(> #view) > nav > #sign-in[aria-current="page"]::after {
   bottom: 5px;
 }
 @media (min-width: 901px) {
