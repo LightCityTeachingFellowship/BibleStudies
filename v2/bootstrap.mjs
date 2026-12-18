@@ -1,12 +1,12 @@
 import { configureSongSync, songStore } from "./src/song-saved.mjs?v=sync-2";
 import { createDurationService } from "./src/durations.mjs";
 import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
-import { createApplication } from "./src/application.mjs?v=active-nav-1";
+import { createApplication } from "./src/application.mjs?v=active-nav-2";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
 import { createHomeView } from "./src/home-view.mjs?v=songs-page-2";
 import { createLazyView } from "./src/lazy-view.mjs?v=app-v2-1";
 import { createLinkRouter } from "./src/link-router.mjs?v=shared-loading-1";
-import { installStartupGate } from "./src/startup-gate.mjs";
+import { installStartupGate } from "./src/startup-gate.mjs?v=offline-downloads-1";
 // Keep Android's phone bars in step with the selected website theme.
 if (globalThis.androidBridge && globalThis.Capacitor?.nativePromise) {
   void import("/script/native/capacitor-core.mjs")
@@ -73,7 +73,7 @@ try {
     .map(([id, title]) => ({ id, title, visibility: "public" }));
 } catch {}
 let memberBootError = null;
-const memberModule = import("/script/members-v2.js?v=web-1217b")
+const memberModule = import("/script/members-v2.js?v=offline-release-1")
   .then(() => window.LightCityMembers)
   .catch((error) => {
     memberBootError = error;
@@ -190,7 +190,7 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=song-shuffle-2"),
+    import("./src/archive-player.mjs?v=offline-downloads-2"),
     import("/script/audio-archive-api.mjs?v=songs-1"),
     import("/script/audio-controls.mjs?v=song-transport-1"),
     import("/script/native-app.mjs?v=navigation-shell-1"),
@@ -323,7 +323,7 @@ const routes = [
         title: "My study library",
         load: async () =>
           (
-            await import("./src/library-view.mjs?v=library-artwork-1")
+            await import("./src/library-view.mjs?v=offline-downloads-2")
           ).createLibraryView({ document, api, services }),
       });
     },
@@ -336,7 +336,7 @@ const routes = [
         title: "Reading",
         loadingScreen: true,
         load: async () =>
-          (await import("./src/reader-view.mjs?v=active-nav-1-related-layout-1")).createReaderView({
+          (await import("./src/reader-view.mjs?v=offline-reading-2")).createReaderView({
             document,
             url,
             services,
@@ -354,7 +354,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=active-nav-1")
+            await import("./src/watch-view.mjs?v=offline-downloads-2")
           ).createWatchView({ document, services, url }),
       });
     },
@@ -363,7 +363,7 @@ const routes = [
     match: (url) => url.pathname === "/v2/songs/",
     load({ services }) {
       return createLazyView({ document, title: "LightCity Songs", load: async () => {
-        const { createArchiveView } = await import("./src/archive-view.mjs?v=song-list-1");
+        const { createArchiveView } = await import("./src/archive-view.mjs?v=offline-downloads-1");
         return createArchiveView({ document, services, collection: "songs" });
       }});
     },
@@ -376,7 +376,7 @@ const routes = [
         title: "LightCity Audio",
         load: async () =>
           (
-            await import("./src/audio-view.mjs?v=songs-menu-3")
+            await import("./src/audio-view.mjs?v=offline-downloads-1")
           ).createAudioView({ document, api, services, rememberRecordings }),
       });
     },
@@ -389,7 +389,7 @@ const routes = [
         title: "Teaching Articles",
         load: async () =>
           (
-            await import("./src/publications-view.mjs?v=summary-intro-1")
+            await import("./src/publications-view.mjs?v=offline-downloads-1-summary-intro-1")
           ).createPublicationView({ document, services, kind: "Article" }),
       });
     },
@@ -402,7 +402,7 @@ const routes = [
         title: "Teaching Summaries",
         load: async () =>
           (
-            await import("./src/publications-view.mjs?v=summary-intro-1")
+            await import("./src/publications-view.mjs?v=offline-downloads-1-summary-intro-1")
           ).createPublicationView({ document, services, kind: "Summary" }),
       });
     },
@@ -421,7 +421,7 @@ const routes = [
         title: "LightCity Videos",
         load: async () =>
           (
-            await import("./src/videos-view.mjs?v=public-tabs-2")
+            await import("./src/videos-view.mjs?v=offline-downloads-1")
           ).createVideoView({ document, api, services }),
       });
     },
@@ -1147,12 +1147,17 @@ app.services.session.subscribe((state) => {
   }
 });
 const markDesktopRoute = () => {
+  const section = app.services.activeNavigationSection;
+  const path = location.pathname.replace(/\/+$/, "").toLowerCase();
+  const secondary = ["/v2/watch", "/v2/read", "/v2/categories"].includes(path);
   for (const a of desktopRail.querySelectorAll("a[href]")) {
     const current = new URL(a.href, location.href);
+    const target = current.pathname.replace(/\/+$/, "").toLowerCase();
     if (
       current.origin === location.origin &&
-      current.pathname === location.pathname &&
-      (!current.search || current.search === location.search)
+      (secondary
+        ? target === section && !current.search
+        : target === path && (!current.search || current.search === location.search))
     )
       a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -1160,6 +1165,7 @@ const markDesktopRoute = () => {
 };
 window.addEventListener("popstate", markDesktopRoute);
 window.addEventListener("lightcity-route-changed", markDesktopRoute);
+window.addEventListener("lightcity-navigation-section-changed", markDesktopRoute);
 new MutationObserver(markDesktopRoute).observe(
   document.querySelector("body > nav"),
   { subtree: true, attributes: true, attributeFilter: ["aria-current"] },

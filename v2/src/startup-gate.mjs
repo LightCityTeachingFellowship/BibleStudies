@@ -11,6 +11,17 @@ export function installStartupGate({
     spinner = document.getElementById("app-startup-spinner"),
     retry = document.getElementById("app-startup-retry");
   if (!overlay) return () => {};
+  if (!window.navigator.onLine) {
+    window.location.replace("/v2/downloads/");
+    return () => {};
+  }
+  if (retry && !overlay.querySelector(".lc-startup-downloads")) {
+    const link = document.createElement("a");
+    link.className = "lc-startup-downloads";
+    link.href = "/v2/downloads/";
+    link.textContent = "Open offline downloads";
+    overlay.append(link);
+  }
   let done = false,
     revision = 0,
     unsubscribe = () => {};

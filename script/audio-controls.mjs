@@ -1,6 +1,6 @@
 export function mountAudioControls(
   audio,
-  { videoId, title, live = false, downloadAudio, previousTrack, nextTrack } = {},
+  { videoId, title, live = false, downloadAudio, downloadOffline, offlineSaved, checkOfflineSaved, previousTrack, nextTrack } = {},
 ) {
   const make = (tag, text) => {
       const n = document.createElement(tag);
@@ -112,7 +112,8 @@ export function mountAudioControls(
   play.className = "lc-audio-play";
   back.title = previousTrack ? "Previous song" : "Back 15 seconds";
   forward.title = nextTrack ? "Next song" : "Forward 15 seconds";
-  if ((videoId || downloadAudio) && !live) {
+  let stopDownloadUpdates=()=>{};
+  if ((videoId || downloadAudio || downloadOffline) && !live) {
     const download = make("button");
     download.type = "button";
     download.className = "lc-audio-download";
@@ -120,6 +121,18 @@ export function mountAudioControls(
     download.title = "Download audio";
     download.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v11m-4-4 4 4 4-4M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>';
+    if(downloadOffline){
+      const update=()=>{download.setAttribute("aria-label",offlineSaved?"Downloaded for offline":"Download for offline listening");download.title=download.getAttribute("aria-label");download.setAttribute("aria-pressed",String(!!offlineSaved));};
+      download.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v9m-4-4 4 4 4-4"/></svg>';
+      update();
+      if(checkOfflineSaved){
+        const sync=()=>Promise.resolve(checkOfflineSaved()).then(saved=>{offlineSaved=!!saved;update()}).catch(()=>{});
+        window.addEventListener("lightcity-downloads-changed",sync);
+        stopDownloadUpdates=()=>window.removeEventListener("lightcity-downloads-changed",sync);
+      }
+      download.onclick=async()=>{if(offlineSaved)return;download.disabled=true;status.textContent="Downloading…";try{await downloadOffline();offlineSaved=true;update();status.textContent="Downloaded for offline";}catch(error){status.textContent=error.message||"Download failed."}finally{download.disabled=false}};
+      utility.append(download);
+    } else {
     download.onclick = async () => {
       download.disabled = true;
       status.textContent = "Preparing download…";
@@ -143,6 +156,7 @@ export function mountAudioControls(
       }
     };
     utility.append(download);
+    }
   }
   box.append(range, time, actions, utility, status);
   audio.after(box);
@@ -255,6 +269,7 @@ export function mountAudioControls(
   events.forEach((e) => audio.addEventListener(e, render));
   render();
   return () => {
+    stopDownloadUpdates();
     document.removeEventListener?.("pointerdown", outsideVolume);
     box.removeEventListener("keydown", escapeVolume);
     events.forEach((e) => audio.removeEventListener(e, render));

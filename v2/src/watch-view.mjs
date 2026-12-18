@@ -15,6 +15,8 @@ export function createWatchView({ document, services, url }) {
     watch = document.createElement("button"),
     listen = document.createElement("button"),
     save = menuButton(document, "Save video for later", "save"),
+    offlineDownload = menuButton(document, "Download for offline listening", "offline"),
+    deviceDownload = menuButton(document, "Download to device", "download"),
     share = menuButton(document, "Share", "share"),
     copy = menuButton(document, "Copy link", "copy"),
     settings = menuButton(document, "Settings", "settings"),
@@ -56,7 +58,33 @@ export function createWatchView({ document, services, url }) {
   relatedTitle.textContent = "Related study resources";
   related.hidden = true;
   related.append(relatedTitle, relatedList);
-  menuPanel.append(save, share, copy, settings, playlist);
+  offlineDownload.hidden = deviceDownload.hidden = true;
+  deviceDownload.onclick=async()=>{
+    menu.open=false;
+    const state=services.player.current;
+    if(!isSong(state))return;
+    try{const offline=await import("./offline-library.mjs?v=1");await offline.downloadSongToDevice(state)}catch(error){status.textContent=error.message||"Download failed."}
+  };
+  offlineDownload.onclick = async () => {
+    menu.open = false;
+    const state = services.player.current;
+    if (!isSong(state)) return;
+    status.textContent = "Downloading song…";
+    try {
+      const module = await import("./offline-library.mjs?v=2");
+      if(!await module.getDownload("song:"+state.id))await module.downloadSong({id:state.id,title:state.title});
+      offlineDownload.querySelector("span:last-child").textContent = "Downloaded for offline";
+      const identity = document.querySelector(".lc-song-player-copy");
+      if (identity && !identity.querySelector(".lc-offline-indicator")) {
+        const badge = document.createElement("p");
+        badge.className = "lc-offline-indicator";
+        badge.textContent = "✓ Downloaded · Available offline";
+        identity.append(badge);
+      }
+      status.textContent = "Song downloaded.";
+    } catch (error) { status.textContent = error.message || "Download failed."; }
+  };
+  menuPanel.append(offlineDownload, deviceDownload, save, share, copy, settings, playlist);
   menu.append(menuToggle, menuPanel);
   titleRow.append(title, menu);
   actions.append(watch, listen);
@@ -198,7 +226,7 @@ export function createWatchView({ document, services, url }) {
       }
       if (disposed) return;
       services.markBottomNavigation?.(
-        kind === "archive" ? (row?.collection === "songs" ? "/v2/songs" : null) : "/v2/videos",
+        kind === "archive" ? (row?.collection === "songs" ? "/v2/songs" : "/v2/audio") : mode === "audio" ? "/v2/audio" : "/v2/videos",
         "/v2/watch",
       );
       await services.player.open({
@@ -493,8 +521,8 @@ export function createWatchView({ document, services, url }) {
   }
 
   const savedSongs = songStore(services.session);
-  let songIds = new Set(), songDetails = new Map(), lastSongRecorded = "";
-  void import("/script/audio-archive-api.mjs?v=songs-1").then(m => m.songRecordings()).then(rows => { songIds = new Set(rows.map(r => r.id)); songDetails = new Map(rows.map(r => [r.id,r])); if (!disposed) update(services.player.current); }).catch(() => {});
+  let songIds = new Set(), songDetails = new Map(), lastSongRecorded = "", songCatalogueReady = false;
+  void import("/script/audio-archive-api.mjs?v=songs-1").then(m => m.songRecordings()).then(rows => { songCatalogueReady = true; songIds = new Set(rows.map(r => r.id)); songDetails = new Map(rows.map(r => [r.id,r])); if (!disposed) update(services.player.current); }).catch(() => {});
   const isSong = state => state?.kind === "archive" && songIds.has(state.id);
   function update(state) {
     if (disposed) return;
@@ -503,9 +531,9 @@ export function createWatchView({ document, services, url }) {
       (!restoring || state.id === desired) &&
       document.location.pathname.replace(/\/+$/, "") === "/v2/watch"
     ) {
-      if (state.kind !== "archive" || isSong(state)) {
+      if (state.kind !== "archive" || songCatalogueReady) {
         services.markBottomNavigation?.(
-          isSong(state) ? "/v2/songs" : "/v2/videos", "/v2/watch",
+          isSong(state) ? "/v2/songs" : state.kind === "archive" || state.mode === "audio" ? "/v2/audio" : "/v2/videos", "/v2/watch",
         );
       }
       const next = new URL(document.location.href);
@@ -525,6 +553,17 @@ export function createWatchView({ document, services, url }) {
     actions.hidden = state ? state.kind === "archive" : url.searchParams.get("kind") === "archive";
     watch.hidden = state?.kind === "archive";
     listen.hidden = state?.kind === "archive";
+    offlineDownload.hidden = deviceDownload.hidden = !isSong(state);
+    if (isSong(state)) {
+      const songId = state.id;
+      void import("./offline-library.mjs?v=2").then(module=>module.getDownload("song:"+songId)).then(saved=>{
+        if (!disposed && services.player.current?.id===songId) {
+          const identity=document.querySelector(".lc-song-player-copy");
+          if(identity)void import("./offline-library.mjs?v=1").then(module=>module.showDownloadState("song:"+songId,offlineDownload,identity,"Download for offline listening"));
+          else offlineDownload.querySelector("span:last-child").textContent = saved ? "Downloaded for offline" : "Download for offline listening";
+        }
+      }).catch(()=>{});
+    }
     save.hidden = state?.kind === "archive" && !isSong(state);
     playlist.hidden = state?.kind === "archive" && !isSong(state);
     watch.disabled = listen.disabled = save.disabled = !state;

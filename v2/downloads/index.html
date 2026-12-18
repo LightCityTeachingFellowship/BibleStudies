@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LightCity Downloads</title><link rel="stylesheet" href="/v2/app.css?v=offline-downloads-1"><link rel="stylesheet" href="/style/audio-controls.css?v=offline-downloads-2"></head>
+<body class="lc-offline-downloads">
+<main class="lc-downloads-shell">
+<header class="lc-downloads-header"><a href="/v2/" aria-label="LightCity home"><img src="/images/LightCityLOGO.jpg" alt="LightCity Teaching Fellowship"></a><a class="lc-download-back" href="/v2/library/">← My library</a></header>
+<section class="lc-browse-header lc-downloads-intro"><h1>Downloads</h1><p id="download-status" role="status">Loading downloads…</p><nav class="lc-download-filters" aria-label="Download categories"></nav></section>
+<section id="download-player" hidden></section>
+<section id="download-list"></section>
+</main>
+<script type="module">
+import {downloads,renderOfflineLibrary} from "/v2/src/offline-library.mjs?v=2";
+import {createArchivePlayer} from "/v2/src/archive-player.mjs?v=offline-downloads-2";
+import {mountAudioControls} from "/script/audio-controls.mjs?v=song-transport-1";
+const status=document.getElementById("download-status"),list=document.getElementById("download-list"),player=document.getElementById("download-player");
+document.documentElement.dataset.theme=["light","lightMODE"].includes(localStorage.getItem("theme"))?"light":"dark";
+list.className="lc-v2-library";
+const key=new URL(location.href).searchParams.get("open");
+const rows=await downloads(),item=rows.find(row=>row.key===key);
+if(!item){
+ document.querySelector(".lc-download-filters").remove();
+ await renderOfflineLibrary({document,container:list,status});
+ document.addEventListener("click",event=>{for(const menu of document.querySelectorAll("details.lc-hub-card-menu[open]"))if(!menu.contains(event.target))menu.open=false;});
+}else {
+ list.hidden=true;player.hidden=false;status.textContent="✓ Downloaded · Available offline";
+ const back=document.createElement("a");back.href="/v2/downloads/";back.className="lc-download-back";back.textContent="← Downloads";player.append(back);
+ if(item.kind==="Song"){
+  document.body.classList.add("lc-v2-watch-active");
+  const mount=document.createElement("div");mount.id="player";mount.className="lc-offline-player";player.append(mount);
+  const tracks=rows.filter(row=>row.kind==="Song").map(row=>({id:row.key.slice(5),title:row.title}));
+  const id=item.key.slice(5),positionKey="lc-offline-position:"+item.key;
+  await createArchivePlayer({id,title:item.title,document,mount,offlineRecording:item,
+    request:async()=>{throw Error("Offline")},mountControls:mountAudioControls,isAndroid:()=>false,
+    songs:async()=>tracks,openSong:async id=>location.assign("/v2/downloads/?open="+encodeURIComponent("song:"+id)),
+    songHistory:()=>({seconds:Number(localStorage.getItem(positionKey))||0}),
+    saveSongProgress:(seconds)=>localStorage.setItem(positionKey,String(seconds))});
+ }else if(item.blob){
+  const audio=document.createElement("audio");audio.controls=true;audio.src=URL.createObjectURL(item.blob);player.append(audio);
+ }else{
+  const article=document.createElement("article");article.className="lc-offline-reading reading-column";const h=document.createElement("h1");h.textContent=item.title;article.append(h);
+  for(const block of item.blocks){const node=document.createElement(/^(h[1-6]|p|li|blockquote)$/.test(block.tag)?block.tag:"p");node.textContent=block.text;article.append(node)}player.append(article);
+ }
+}
+</script></body></html>

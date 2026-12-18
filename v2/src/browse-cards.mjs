@@ -45,6 +45,12 @@ export function createBrowseCards({
   async function play(item, mode, viewport, watch = false, seconds = null) {
     const token = ++serial;
     try {
+      if (mode === "audio") {
+        try {
+          const offline = await import("./offline-library.mjs?v=1");
+          if (await offline.openDownloaded("audio:" + item.id)) return;
+        } catch {}
+      }
       const same = services.player.current?.id === item.id;
       if (watch) {
         release();
@@ -240,6 +246,24 @@ export function createBrowseCards({
       });
       options.append(b);
     };
+    if (services.api?.publicLibrary?.some(row => row.id === item.id)) {
+      action("Download audio for offline listening", "offline", async () => {
+        status.textContent = "Downloading audio…";
+        const {downloadPublicAudio} = await import("./offline-library.mjs?v=1");
+        const offline=await import("./offline-library.mjs?v=1");
+        if(!await offline.getDownload("audio:"+item.id))await downloadPublicAudio(item, services.api);
+        await offline.showDownloadState("audio:"+item.id,offlineAction,heading,"Download audio for offline listening");
+        status.textContent = "Audio downloaded. Open My library → Downloads.";
+      });
+      const offlineAction=options.lastElementChild;
+      action("Download to device","download",async()=>{
+        const offline=await import("./offline-library.mjs?v=1"),saved=await offline.getDownload("audio:"+item.id);
+        if(saved?.blob){offline.saveFile(saved.blob,item.title,".m4a");return;}
+        const result=await services.api.getAudio(item.id,false,true);
+        const link=document.createElement("a");link.href=result.url;link.download=item.title+".m4a";document.body.append(link);link.click();link.remove();
+      });
+      void import("./offline-library.mjs?v=1").then(module=>module.showDownloadState("audio:"+item.id,offlineAction,heading,"Download audio for offline listening")).catch(()=>{});
+    }
     action("Save " + defaultMode + " for later", "save", async () => {
       const { toggleSavedVideo } = await import("./save-video.mjs?v=app-v2-1");
       const saved = await toggleSavedVideo({

@@ -16,6 +16,6 @@ assert.equal(header.children[0].textContent,"LightCity Songs");
 assert.equal(header.children[1].href,"/v2/library/");
 const list=view.element.children[2];assert.match(list.children[0].className,/\blc-browse-card\b/);assert.equal(list.children.length,1);assert.equal(list.children[0].children[1].children[0].children[0].textContent,song.title);
 assert.deepEqual(list.children[0].children[0].dataset,{lcDurationId:id,lcDurationSeconds:"120"});
-list.children[0].children[1].children[0].children[0].onclick({preventDefault(){}});await Promise.resolve();assert.deepEqual(opened,{id,kind:"archive",mode:"audio"});
+list.children[0].children[1].children[0].children[0].onclick({preventDefault(){}});await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(opened,{id,kind:"archive",mode:"audio"});
 view.element.children[1].value="missing";view.element.children[1].oninput();assert.equal(list.children.length,0);
 view.dispose();console.log("PASS: songs appear in a separate searchable section and open the archive player");

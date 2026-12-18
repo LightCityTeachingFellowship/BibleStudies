@@ -39,6 +39,13 @@ export function createReaderView({
         !/^https?:$/.test(target.protocol)
       )
         throw Error("Invalid reading link");
+      const saved = await import("./offline-library.mjs?v=2").then(module => module.getDownload("reading:"+target.pathname)).catch(()=>null);
+      if (saved && !disposed) {
+        const notice = document.createElement("p");
+        notice.className = "lc-offline-indicator";
+        notice.textContent = "✓ Downloaded · Available offline";
+        title.insertAdjacentElement("afterend", notice);
+      }
       await waitForReadingSession(services.session, controller.signal);
       if (disposed) return;
       let catalogue;

@@ -1,4 +1,4 @@
-import { createBrowseCards } from "./browse-cards.mjs?v=watch-loading-2";
+import { createBrowseCards } from "./browse-cards.mjs?v=offline-downloads-1";
 // The view shares the verified library and one player owned by the app.
 export function createVideoView({ document, api, services }) {
   const root = document.createElement("section"),

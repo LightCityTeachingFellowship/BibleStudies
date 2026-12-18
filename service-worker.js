@@ -4,11 +4,21 @@ layout: null
 const BASE = new URL('./', self.location.href);
 const CACHE = 'lightcity-pwa-v2-' + BASE.pathname;
 const offline = new URL('offline.html', BASE).href;
+const DOWNLOADS_CACHE = 'lightcity-download-shell-v1';
+const downloadPaths = ['/v2/downloads/','/v2/app.css?v=offline-downloads-1','/v2/src/offline-library.mjs?v=1','/v2/src/offline-library.mjs?v=2','/v2/src/content-menu.mjs','/v2/src/archive-player.mjs?v=offline-downloads-2','/v2/src/song-queue.mjs?v=2','/script/audio-controls.mjs?v=song-transport-1','/style/audio-controls.css?v=offline-downloads-2','/images/LightCityLOGO.jpg','/images/share/article.png','/images/share/summary.png'];
+self.addEventListener('message', event => {
+ if(event.data?.type !== 'lightcity-prepare-downloads') return;
+ event.waitUntil(caches.open(DOWNLOADS_CACHE).then(cache=>cache.addAll(downloadPaths)).then(()=>event.ports[0]?.postMessage({ok:true}),()=>event.ports[0]?.postMessage({ok:false})));
+});
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(c => c.addAll([offline])).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('lightcity-pwa-') && (k.endsWith(BASE.pathname) || k.endsWith(BASE.pathname+'-assets')) && k !== CACHE && k !== CACHE+'-assets').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {
  const request = event.request, url = new URL(request.url);
  if (request.method !== 'GET' || url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname)) return;
+ if (downloadPaths.includes(url.pathname+url.search) || url.pathname === '/v2/downloads/') {
+  event.respondWith(fetch(request).then(async response=>{if(response.ok)await (await caches.open(DOWNLOADS_CACHE)).put(request,response.clone());return response}).catch(async()=> (await caches.match(request)) || (url.pathname === '/v2/downloads/' ? await caches.match('/v2/downloads/') : null) || Response.error()));
+  return;
+ }
  if (['style','script','image','font'].includes(request.destination) && !url.pathname.endsWith('pwa-config.js')) {
   const network = fetch(request).then(async response => {
    if (response.ok && !response.headers.get('content-type')?.includes('text/html')) {
@@ -38,7 +48,7 @@ self.addEventListener('fetch', event => {
   event.waitUntil(network.then(() => undefined, () => undefined));
   event.respondWith((async () => {
    const cached = privateRoute ? null : await caches.match(request);
-   if (!cached) { try { return await network; } catch { return (await caches.match(offline)) || Response.error(); } }
+   if (!cached) { try { return await network; } catch { return (await caches.match("/v2/downloads/")) || (await caches.match(offline)) || Response.error(); } }
    let timer;
    try { return await Promise.race([network, new Promise(resolve => { timer = setTimeout(() => resolve(cached), 1000); })]); }
    catch { return cached; }
@@ -91,7 +101,7 @@ self.addEventListener('message', event => {
 });
 
 // Firebase initializes background delivery only after the public config is completed.
-importScripts(new URL('pwa-config.js', BASE).href);
+try { importScripts(new URL('pwa-config.js', BASE).href);
 if (self.LIGHTCITY_PUSH?.enabled) {
  importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
  importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
@@ -102,3 +112,5 @@ if (self.LIGHTCITY_PUSH?.enabled) {
   return showLightCityNotification(payload);
  });
 }
+
+} catch (error) { console.warn("Push initialization unavailable", error); }

@@ -130,6 +130,7 @@ export function createLibraryView({ document, api, services }) {
       ["saved", "Saved"],
       ["history", "History"],
       ["playlists", "Playlists"],
+      ["downloads", "Downloads"],
     ]) {
       if (key === "playlists" && !signed()) continue;
       const tab = button(label, () => choose(key));
@@ -200,7 +201,7 @@ export function createLibraryView({ document, api, services }) {
       const duration = Number(entry.item.durationSeconds || entry.row.duration);
       if (duration > 0) cover.dataset.lcDurationSeconds = String(duration);
       cover.href = title.href = "/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id);
-      cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"}).catch(() => status.textContent = "Could not open this song."); };
+      cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void import("./offline-library.mjs?v=1").then(async offline=>{if(!await offline.openDownloaded("song:"+entry.row.id))await services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"})}).catch(() => status.textContent = "Could not open this song."); };
     } else if (entry.type === "media") {
       cover.dataset.lcDurationId = entry.row.videoId;
       if (entry.row.duration)
@@ -223,15 +224,16 @@ export function createLibraryView({ document, api, services }) {
         )
           return;
         event.preventDefault();
-        void services
-          .openWatch({
+        void import("./offline-library.mjs?v=1").then(async offline=>{
+          if(entry.row.mode==="audio" && await offline.openDownloaded("audio:"+entry.row.videoId))return;
+          await services.openWatch({
             id: entry.row.videoId,
             mode: entry.row.mode === "audio" ? "audio" : "video",
             ...(kind === "history" && Number(entry.row.seconds) > 0
               ? { startSeconds: Number(entry.row.seconds) }
               : {}),
-          })
-          .catch(() => (status.textContent = "Could not open this recording."));
+          });
+        }).catch(() => (status.textContent = "Could not open this recording."));
       };
       cover.onclick = title.onclick = open;
     } else {
@@ -244,6 +246,13 @@ export function createLibraryView({ document, api, services }) {
       img.alt = "";
       img.loading = "lazy";
       cover.append(img);
+      cover.onclick=title.onclick=event=>{
+        if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();
+        void import("./offline-library.mjs?v=1").then(async offline=>{
+          if(!await offline.openDownloaded("reading:"+new URL(entry.item.url,document.location.origin).pathname))location.assign(title.href);
+        }).catch(()=>location.assign(title.href));
+      };
     }
     const target =
       entry.type === "song" ? "https://lightcityfellowship.com/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id) : entry.type === "media"
@@ -257,11 +266,29 @@ export function createLibraryView({ document, api, services }) {
           menu.open = false;
           try {
             await fn();
-          } catch {
-            status.textContent = "Unable to complete this action.";
+          } catch (error) {
+            status.textContent = label.startsWith("Download") ? (error?.message || "Download failed. Try again.") : "Unable to complete this action.";
           }
         }),
       );
+    const downloadKey = entry.type === "song" ? "song:"+entry.row.id :
+      entry.type === "reading" ? "reading:"+new URL(entry.item.url,document.location.origin).pathname :
+      entry.type === "media" ? "audio:"+entry.row.videoId : null;
+    let offlineAction;
+    if (entry.type === "song" || (entry.type === "reading" && entry.item.visibility !== "members")) {
+      add("Download for offline use", "offline", async () => {
+        status.textContent = "Downloading…";
+        const offline = await import("./offline-library.mjs?v=1");
+        if (await offline.getDownload(downloadKey)) {status.textContent="Already downloaded.";return;}
+        if (entry.type === "song") await offline.downloadSong({...entry.item,id:entry.row.id});
+        else await offline.downloadReading(entry.item);
+        status.textContent = "Download saved. Open Downloads to use it offline.";
+        await offline.showDownloadState(downloadKey,offlineAction,body);
+      });
+      offlineAction=panel.lastElementChild;
+      if(entry.type==="song")add("Download to device","download",async()=>{const offline=await import("./offline-library.mjs?v=1");await offline.downloadSongToDevice({...entry.item,id:entry.row.id})});
+    }
+    if(downloadKey)void import("./offline-library.mjs?v=1").then(module=>module.showDownloadState(downloadKey,offlineAction,body)).catch(()=>{});
     add(
       kind === "history" ? "Remove from history" : "Remove saved item",
       "remove",
@@ -418,6 +445,14 @@ export function createLibraryView({ document, api, services }) {
   async function refresh() {
     const ticket = ++revision;
     status.textContent = "Loading your library…";
+    if (view === "downloads") {
+      drawProfile();
+      drawTabs();
+      content.replaceChildren();
+      const {renderOfflineLibrary} = await import("./offline-library.mjs?v=2");
+      if (!disposed && ticket === revision) await renderOfflineLibrary({document, container:content, status, services});
+      return;
+    }
     try {
       const [study, module] = await Promise.all([
         services.getStudy(),
@@ -600,11 +635,13 @@ export function createLibraryView({ document, api, services }) {
     element: root,
     activate(options = {}) {
       restoredScroll = options.scrollTop || 0;
+      if (new URL(document.location.href).searchParams.get("tab") === "downloads") view = "downloads";
       void songStore(services.session).sync();
       for (const e of [
         "lightcity-publications-updated",
         "lightcity-video-activity",
         "lightcity-song-saved",
+        "lightcity-downloads-changed",
         "lightcity-study-changed",
         "lightcity-playlists-changed",
         "lightcity-quizzes-changed",
@@ -642,6 +679,7 @@ export function createLibraryView({ document, api, services }) {
         "lightcity-publications-updated",
         "lightcity-video-activity",
         "lightcity-song-saved",
+        "lightcity-downloads-changed",
         "lightcity-study-changed",
         "lightcity-playlists-changed",
         "lightcity-quizzes-changed",

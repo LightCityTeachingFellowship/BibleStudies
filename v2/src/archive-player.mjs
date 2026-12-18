@@ -17,16 +17,20 @@ export async function createArchivePlayer({
   songHistory = () => null,
   saveSongProgress = () => {},
   onSongPlay = () => {},
+  offlineRecording = null,
 }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error("Invalid archive recording");
-  const result = await request({ id }),
-    url = new URL(result.url);
-  if (
+  const offline = offlineRecording || await import("./offline-library.mjs?v=1").then(module => module.getDownload("song:" + id)).catch(() => null);
+  const localUrl = offline?.blob ? URL.createObjectURL(offline.blob) : null;
+  const artworkUrl = offline?.artwork ? URL.createObjectURL(offline.artwork) : null;
+  const result = localUrl ? {id,collection:"songs",author:offline.author,url:localUrl,artworkUrl} : await request({ id });
+  const url = new URL(result.url);
+  if (!localUrl && (
     result.id !== id ||
     url.protocol !== "https:" ||
     !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname) ||
     !(result.expiresAt > Date.now())
-  )
+  ))
     throw Error("Invalid archive audio link");
   const viewport = document.createElement("div"),
     panel = document.createElement("div"),
@@ -161,13 +165,28 @@ export async function createArchivePlayer({
   try {
     release = mountControls(audio, {
       title,
-      downloadAudio: () => request({ id, download: true }),
+      ...(isSong ? {offlineSaved:!!localUrl, checkOfflineSaved:()=>import("./offline-library.mjs?v=1").then(module=>module.getDownload("song:"+id)), downloadOffline:async()=>{
+        const module=await import("./offline-library.mjs?v=1");
+        if(!await module.getDownload("song:"+id))await module.downloadSong({id,title});
+        const identity=panel.querySelector(".lc-song-player-copy");
+        if(identity&&!identity.querySelector(".lc-offline-indicator")){
+          const badge=document.createElement("p");badge.className="lc-offline-indicator";badge.textContent="✓ Downloaded · Available offline";identity.append(badge);
+        }
+      }} : {}),
+      downloadAudio: localUrl ? async () => ({url:localUrl,title}) : () => request({ id, download: true }),
       previousTrack, nextTrack,
     });
-    if (result.collection === "songs") {panel.classList.add("lc-song-player");try {const imageUrl=new URL(result.artworkUrl);if(imageUrl.protocol==='https:'&&/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(imageUrl.hostname)){const art=panel.querySelector('.lc-audio-cover');if(art){art.style.backgroundImage=`url("${imageUrl.href}")`;art.classList.add('lc-song-artwork');}}}catch{}}
+    if (result.collection === "songs") {panel.classList.add("lc-song-player");try {const imageUrl=new URL(result.artworkUrl);if(artworkUrl || (imageUrl.protocol==='https:'&&/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(imageUrl.hostname))){const art=panel.querySelector('.lc-audio-cover');if(art){art.style.backgroundImage=`url("${imageUrl.href}")`;art.classList.add('lc-song-artwork');}}}catch{}}
     if (songControls) {
       const art = panel.querySelector(".lc-audio-cover"), controls = panel.querySelector(".lc-audio-controls"), identity = document.createElement("div"), text = document.createElement("div"), songTitle = document.createElement("h2"), artist = document.createElement("p");
-      identity.className = "lc-song-player-identity"; text.className = "lc-song-player-copy"; songTitle.textContent = title; artist.textContent = result.author || "LightCity"; text.append(songTitle, artist); identity.append(text);
+      identity.className = "lc-song-player-identity"; text.className = "lc-song-player-copy"; songTitle.textContent = title; artist.textContent = result.author || "LightCity"; text.append(songTitle, artist);
+      if (localUrl) {
+        const badge = document.createElement("p");
+        badge.className = "lc-offline-indicator";
+        badge.textContent = "✓ Downloaded · Available offline";
+        text.append(badge);
+      }
+      identity.append(text);
       const watchMenu = document.querySelector(".lc-v2-watch-title-row .watch-menu");
       if (watchMenu && watchMenu.parentNode) { const originalParent = watchMenu.parentNode; identity.append(watchMenu); restoreWatchMenu = () => { if(originalParent.isConnected) originalParent.append(watchMenu); }; }
       if (controls) panel.insertBefore(identity, controls); else panel.append(identity);
@@ -181,7 +200,7 @@ export async function createArchivePlayer({
     audio.addEventListener("pause", onPlaybackChange);
     audio.addEventListener("play", mediaPlay);
     audio.addEventListener("pause", mediaPause);
-    if (isAndroid()) {
+    if (isAndroid() && !localUrl) {
       engine = await nativeAudio(audio);
       if (!engine) throw Error("Android audio service unavailable");
       await engine.load({
@@ -236,6 +255,8 @@ export async function createArchivePlayer({
           } catch {}
         release();
         viewport.remove();
+        if(localUrl) URL.revokeObjectURL(localUrl);
+        if(artworkUrl) URL.revokeObjectURL(artworkUrl);
         if (engine && options.stopNative)
           void engine
             .restore()
@@ -252,6 +273,8 @@ export async function createArchivePlayer({
     audio.pause();
     release();
     viewport.remove();
+    if(localUrl) URL.revokeObjectURL(localUrl);
+    if(artworkUrl) URL.revokeObjectURL(artworkUrl);
     throw error;
   }
 }

@@ -1,4 +1,6 @@
 const paths = {
+  offline: '<circle cx="12" cy="12" r="9"/><path d="M12 6v9m-4-4 4 4 4-4"/>',
+  download: '<path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/>',
   save: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   share: '<path d="M13 5l8 6-8 6v-4c-5 0-8 2-10 6 0-7 3-11 10-11z"/>',
   copy: '<rect x="8" y="3" width="12" height="15" rx="1"/><path d="M4 7v14h12"/>',

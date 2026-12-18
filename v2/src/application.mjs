@@ -99,12 +99,15 @@ export function createApplication({
     window.dispatchEvent(new Event("lightcity-search-scope-changed"));
   };
   const markBottomNavigation = (section) => {
+    services.activeNavigationSection = section;
+    const bottomSection = section === "/v2/audio" && window.location.pathname.replace(/\/+$/, "") === "/v2/watch" ? "/v2/videos" : section;
     for (const link of document.querySelectorAll("body > nav > a[href], body > nav > #sign-in")) {
       const path = link.id === "sign-in" ? "/v2/library" :
         new URL(link.href, window.location.href).pathname.replace(/\/+$/, "").toLowerCase();
-      if (path === section) link.setAttribute("aria-current", "page");
+      if (path === bottomSection) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
+    window.dispatchEvent(new Event("lightcity-navigation-section-changed"));
   };
   services.markBottomNavigation = (section, route) => {
     const current = window.location.pathname.replace(/\/+$/, "").toLowerCase();
@@ -149,7 +152,7 @@ export function createApplication({
     );
     let section = key;
     if (key === "/v2/watch") {
-      section = url.searchParams.get("kind") === "archive" ? null : "/v2/videos";
+      section = url.searchParams.get("kind") === "archive" ? "/v2/audio" : url.searchParams.get("mode") === "audio" ? "/v2/audio" : "/v2/videos";
     } else if (key === "/v2/categories") {
       section = url.searchParams.get("kind") === "Summary" ? "/v2/summaries" : "/v2/articles";
     }
