@@ -564,11 +564,6 @@ body:has(> #view) > nav #sign-in {
   font-size: 0.58rem;
   line-height: 1.1;
 }
-body:has(> #view) > nav svg {
-  width: 24px;
-  height: 24px;
-  flex: none;
-}
 
 .lc-shared-player-viewport {
   position: relative;
@@ -979,13 +974,14 @@ body:has(> #view) > nav #sign-in {
 }
 body:has(> #view) > nav > a > span,
 body:has(> #view) > nav > #sign-in > .lc-nav-label {
-  font-size: clamp(9px, 2.5vw, 11px);
+  font-size: clamp(9px, 1.5vw, 11px);
   line-height: 1.15;
   white-space: nowrap;
 }
 body:has(> #view) > nav svg {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
+  flex: none;
 }
 body:has(> #view) > nav a[aria-current="page"] {
   color: var(--accent);
@@ -1648,8 +1644,8 @@ body:has(> #view) > nav > #sign-in[aria-current="page"]::after {
 body:has(> #view) > nav > #sign-in .lc-account-avatar,
 body > header #desktop-account .lc-account-avatar {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   object-fit: cover;
   border-radius: 50%;
 }
@@ -1850,6 +1846,21 @@ body > header #desktop-account .lc-account-initial {
   height: 100%;
   object-fit: cover;
 }
+.lc-v2-library .lc-hub-song-cover {
+  display: grid;
+  place-items: center;
+  background: var(--song-cover-bg);
+}
+.lc-v2-library .lc-hub-song-cover .lc-song-cover-icon {
+  width: 32%;
+  max-width: 90px;
+  color: var(--song-note);
+}
+.lc-v2-library .lc-hub-song-cover img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
 .lc-v2-library .lc-hub-reading-cover {
   display: flex;
   align-items: center;
@@ -1902,10 +1913,12 @@ body > header #desktop-account .lc-account-initial {
   display: none;
 }
 .lc-v2-library .lc-hub-card-menu-panel {
-  position: absolute;
-  z-index: 20;
-  right: 0;
-  top: 32px;
+  position: fixed;
+  z-index: 1000;
+  inset: auto;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   width: 190px;
   padding: 6px;
   background: var(--panel);

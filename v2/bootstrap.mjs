@@ -323,7 +323,7 @@ const routes = [
         title: "My study library",
         load: async () =>
           (
-            await import("./src/library-view.mjs?v=song-playlist-2")
+            await import("./src/library-view.mjs?v=library-artwork-1")
           ).createLibraryView({ document, api, services }),
       });
     },
@@ -969,6 +969,14 @@ document.addEventListener("keydown", (event) => {
     menu.querySelector("summary")?.focus();
   }
 });
+// Dismiss Library menus when their anchor is moved by scrolling or resizing.
+const closeMovedLibraryMenus = (event) => {
+  for (const menu of document.querySelectorAll("details.lc-hub-card-menu[open]")) {
+    if (!menu.contains(event.target instanceof Node ? event.target : null)) menu.open = false;
+  }
+};
+document.addEventListener("scroll", closeMovedLibraryMenus, true);
+window.addEventListener("resize", closeMovedLibraryMenus);
 // Desktop rail keeps the same shared routes and controls as the mobile shell.
 const desktopRail = document.getElementById("desktop-rail"),
   menuToggle = document.getElementById("desktop-menu"),

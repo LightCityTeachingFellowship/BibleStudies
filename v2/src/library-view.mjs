@@ -160,9 +160,45 @@ export function createLibraryView({ document, api, services }) {
       panel = el("div", "", "lc-hub-card-menu-panel");
     title.append(name);
     summary.setAttribute("aria-label", "Actions for " + name.textContent);
+    panel.setAttribute("popover", "manual");
     menu.append(summary, panel);
+    menu.addEventListener("toggle", () => {
+      if (!menu.open) {
+        if (typeof panel.hidePopover === "function" && panel.matches(":popover-open")) panel.hidePopover();
+        return;
+      }
+      if (!menu.isConnected) return;
+      if (typeof panel.showPopover === "function") panel.showPopover();
+      const anchor = summary.getBoundingClientRect();
+      const gap = 8;
+      const width = panel.offsetWidth;
+      const availableBelow = window.innerHeight - anchor.bottom - gap;
+      const availableAbove = anchor.top - gap;
+      const above = panel.scrollHeight > availableBelow && availableAbove > availableBelow;
+      panel.style.maxHeight = Math.max(48, (above ? availableAbove : availableBelow) - gap) + "px";
+      panel.style.left = Math.max(gap, Math.min(anchor.right - width, window.innerWidth - width - gap)) + "px";
+      panel.style.top = Math.max(gap, above ? anchor.top - panel.offsetHeight - gap : anchor.bottom + gap) + "px";
+    });
     if (entry.type === "song") {
-      cover.classList.add("lc-hub-reading-cover"); cover.append(el("span", "LIGHTCITY SONGS"));
+      cover.classList.add("lc-hub-song-cover");
+      const icon = el("span", "", "lc-song-cover-icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg>';
+      cover.append(icon);
+      try {
+        const artwork = new URL(entry.item.artworkUrl);
+        if (artwork.protocol === "https:" && /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(artwork.hostname)) {
+          const img = el("img");
+          img.src = artwork.href;
+          img.alt = "";
+          img.loading = "lazy";
+          img.onerror = () => img.remove();
+          cover.append(img);
+        }
+      } catch {}
+      cover.dataset.lcDurationId = entry.row.id;
+      const duration = Number(entry.item.durationSeconds || entry.row.duration);
+      if (duration > 0) cover.dataset.lcDurationSeconds = String(duration);
       cover.href = title.href = "/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id);
       cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"}).catch(() => status.textContent = "Could not open this song."); };
     } else if (entry.type === "media") {
@@ -203,13 +239,11 @@ export function createLibraryView({ document, api, services }) {
         "/v2/read/?url=" +
         encodeURIComponent(entry.item.url) +
         (kind === "history" ? "&continue=reading" : "");
-      cover.classList.add("lc-hub-reading-cover");
-      cover.append(
-        el(
-          "span",
-          entry.item.kind === "Summary" ? "Study & remember" : "Read & reflect",
-        ),
-      );
+      const img = el("img");
+      img.src = "/images/share/" + (entry.item.kind === "Summary" ? "summary" : "article") + ".png";
+      img.alt = "";
+      img.loading = "lazy";
+      cover.append(img);
     }
     const target =
       entry.type === "song" ? "https://lightcityfellowship.com/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id) : entry.type === "media"
@@ -353,7 +387,21 @@ export function createLibraryView({ document, api, services }) {
     return section;
   }
   // Older players stored seconds separately, without the track duration.
-  let songLengths;
+  let songCatalogue = new Map();
+  let songCatalogueLoaded = false;
+  async function loadSongCatalogue() {
+    if (songCatalogueLoaded) return;
+    try {
+      const songs = await import("/script/audio-archive-api.mjs?v=songs-1").then(module => module.songRecordings());
+      songCatalogue = new Map(songs.map(song => [song.id, song]));
+      songCatalogueLoaded = true;
+    } catch {}
+  }
+  const songEntry = row => ({
+    type: "song",
+    row,
+    item: songCatalogue.get(row.id) || {title: row.title},
+  });
   function songHistory() {
     const rows = songStore(services.session).history();
     for (const row of rows) {
@@ -362,16 +410,7 @@ export function createLibraryView({ document, api, services }) {
       try { seconds = Number(localStorage.getItem("lc-archive-position:" + row.id)); } catch { continue; }
       if (!(seconds > 0 && Number.isFinite(seconds))) continue;
       row.seconds = seconds;
-      if (!songLengths) {
-        songLengths = new Map();
-        import("/script/audio-archive-api.mjs?v=songs-1")
-          .then(module => module.songRecordings())
-          .then(songs => {
-            for (const song of songs) songLengths.set(song.id, Number(song.durationSeconds));
-            if (!disposed) void refresh();
-          }).catch(() => {});
-      }
-      row.duration = songLengths.get(row.id);
+      row.duration = Number(songCatalogue.get(row.id)?.durationSeconds) || undefined;
       row.completed = row.duration > 0 && seconds >= row.duration - Math.min(5, row.duration * .05);
     }
     return rows;
@@ -386,6 +425,8 @@ export function createLibraryView({ document, api, services }) {
       ]);
       const personal = module.personal;
       await personal.ready;
+      const songs = songStore(services.session);
+      if (songs.rows().length || songs.history().length) await loadSongCatalogue();
       if (disposed || ticket !== revision) return;
       const state = services.session.state,
         videos =
@@ -435,10 +476,10 @@ export function createLibraryView({ document, api, services }) {
       drawTabs();
       content.replaceChildren();
       status.textContent = "";
-      const saved = [...rows("saved"), ...songStore(services.session).rows().map(row => ({type:"song", row, item:{title:row.title}}))].sort((a,b) => (b.row.updatedAt||0)-(a.row.updatedAt||0)),
+      const saved = [...rows("saved"), ...songStore(services.session).rows().map(songEntry)].sort((a,b) => (b.row.updatedAt||0)-(a.row.updatedAt||0)),
         history = [
           ...rows("history"),
-          ...songHistory().map(row => ({type:"song", row, item:{title:row.title}})),
+          ...songHistory().map(songEntry),
           ...(quizModule?.quizHistory() || []),
         ].sort((a, b) => activityTime(b.row) - activityTime(a.row));
       if (view === "overview") {
