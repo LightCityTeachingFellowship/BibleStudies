@@ -15,13 +15,13 @@ export function installStartupGate({
     window.location.replace("/v2/downloads/");
     return () => {};
   }
-  if (retry && !overlay.querySelector(".lc-startup-downloads")) {
-    const link = document.createElement("a");
-    link.className = "lc-startup-downloads";
-    link.href = "/v2/downloads/";
-    link.textContent = "Open offline downloads";
-    overlay.append(link);
-  }
+  // if (retry && !overlay.querySelector(".lc-startup-downloads")) {
+  //   const link = document.createElement("a");
+  //   link.className = "lc-startup-downloads";
+  //   link.href = "/v2/downloads/";
+  //   link.textContent = "Open offline downloads";
+  //   overlay.append(link);
+  // }
   let done = false,
     revision = 0,
     unsubscribe = () => {};
