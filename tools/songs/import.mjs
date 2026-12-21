@@ -45,10 +45,11 @@ try{
  const skipped=[];
  let completed=0, lastTitle=null;
  const recordProgress=()=>save(statusPath,{completed,total:files.length,lastTitle,updatedAt:new Date().toISOString()});
+ await recordProgress();
  for(const path of files){
   const rel=relative(source,path).replaceAll('\\','/'),id=createHash('sha256').update('lightcity-song:'+(process.argv[3] ? process.argv[3]+'\0' : '')+rel).digest('hex').slice(0,32),Key=`songs/${id}.mp3`;
   const before=await stat(path),existing=catalog.recordings.find(r=>r.id===id);
-  if(existing?.sha256&&existing.bytes===before.size){const verified=await sendStorage(()=>new sdk.HeadObjectCommand({Bucket,Key}));if(verified.Metadata?.sha256===existing.sha256&&Number(verified.ContentLength)===before.size){completed++;lastTitle=existing.title;continue;}}
+  if(existing?.sha256&&existing.bytes===before.size){const verified=await sendStorage(()=>new sdk.HeadObjectCommand({Bucket,Key}));if(verified.Metadata?.sha256===existing.sha256&&Number(verified.ContentLength)===before.size){completed++;lastTitle=existing.title;await recordProgress();continue;}}
   currentTitle = rel.split('/').at(-1).replace(/\.mp3$/i, '');
   await recordActivity('running');
   let info;

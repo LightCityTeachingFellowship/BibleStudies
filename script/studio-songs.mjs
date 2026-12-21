@@ -6,7 +6,7 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
   const configure = get("studio-songs-configure"), upload = get("studio-songs-upload"), refreshButton = get("studio-songs-refresh");
   const otherUpload = get("studio-songs-upload-other");
   const labels = {unconfigured:"Choose your website project and songs folders to get started.", paused:"Ready to upload songs.", running:"Preparing and uploading songs. Originals stay in your folder.", complete:"Song upload complete.", failed:"The upload stopped. Check the files and try again.", "stale-lock":"The previous upload stopped unexpectedly. You can retry.", checking:"Checking upload status…"};
-  let busy = false, lastState = "", listLoaded = false;
+  let busy = false, polling = false, lastState = "", listLoaded = false, actionError = "";
   actions.hidden = false;
   async function drawList() {
     const rows = await desktop.listSongs();
@@ -26,11 +26,29 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
     }
     listLoaded=true;
   }
-  async function perform(fn,error) {if(busy)return;busy=true;configure.disabled=upload.disabled=refreshButton.disabled=true;try{await fn();}catch{status.textContent=error;}finally{busy=false;configure.disabled=refreshButton.disabled=false;upload.disabled=["running","checking"].includes(lastState);}}
+  async function perform(fn,error) {
+    if(busy)return;
+    busy=true;
+    actionError="";
+    configure.disabled=upload.disabled=refreshButton.disabled=true;
+    if(otherUpload)otherUpload.disabled=true;
+    try {
+      while(polling)await new Promise(resolve=>setTimeout(resolve,50));
+      await fn();
+    } catch(err) {
+      actionError=error+(err?.message?" "+err.message:"");
+      status.textContent=actionError;
+    } finally {
+      busy=false;
+      configure.disabled=refreshButton.disabled=false;
+      upload.disabled=["running","checking"].includes(lastState);
+      if(otherUpload)otherUpload.disabled=upload.disabled;
+    }
+  }
   async function update() {
     const data=await desktop.getSongUpload();
     const count=data.total ? `${data.completed} of ${data.total} songs uploaded. ` : "";
-    status.textContent=count+(labels[data.state] || "Unable to read song upload status.");
+    status.textContent=actionError || count+(data.failure || labels[data.state] || "Unable to read song upload status.");
     progress.hidden=!data.total;if(data.total){progress.max=data.total;progress.value=data.completed;}
     upload.hidden=data.state==="unconfigured";upload.disabled=["running","checking"].includes(data.state);
     if (otherUpload) {
@@ -38,17 +56,23 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
       otherUpload.disabled = upload.disabled;
     }
     refreshButton.hidden=data.state==="unconfigured";
-    if(data.state!=="unconfigured" && data.state!=="running" && (!listLoaded || (lastState==="running" && data.state==="complete"))) await drawList();
+    if(data.state!=="unconfigured" && !["running","checking"].includes(data.state) && (!listLoaded || lastState==="running")) await drawList();
     lastState=data.state;
   }
   configure.addEventListener("click",()=>void perform(async()=>{await desktop.configureSongUpload();listLoaded=false;await update();},"Could not select the folders."));
-  upload.addEventListener("click",()=>void perform(async()=>{await desktop.uploadSongs();await update();},"Could not start the song upload."));
+  upload.addEventListener("click",()=>void perform(async()=>{listLoaded=false;await desktop.uploadSongs();await update();},"Could not start the song upload."));
   otherUpload?.addEventListener("click", () => void perform(async () => {
-    await desktop.uploadSongsFromFolder();
+    listLoaded=false;await desktop.uploadSongsFromFolder();
     await update();
   }, "Could not upload from the selected folder."));
   refreshButton.addEventListener("click",()=>void perform(async()=>{await drawList();},"Could not load the songs."));
-  const refresh=()=>{const view=panel.closest("[data-studio-view]");if(!view?.hidden&&!document.getElementById("admin-content")?.hidden)void perform(update,"Could not check the song upload.");};
+  const refresh=async()=>{
+    const view=panel.closest("[data-studio-view]");
+    if(busy||polling||view?.hidden||document.getElementById("admin-content")?.hidden)return;
+    polling=true;
+    try{await update();}catch(err){if(!actionError)status.textContent="Could not check the song upload. "+(err?.message||"");}
+    finally{polling=false;}
+  };
   const view=panel.closest("[data-studio-view]"), content=document.getElementById("admin-content");
   if(view)new MutationObserver(refresh).observe(view,{attributeFilter:["hidden"]});if(content)new MutationObserver(refresh).observe(content,{attributeFilter:["hidden"]});
   setInterval(refresh,4000);refresh();
