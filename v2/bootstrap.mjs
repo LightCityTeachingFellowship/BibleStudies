@@ -6,7 +6,7 @@ import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.m
 import { createHomeView } from "./src/home-view.mjs?v=songs-page-2";
 import { createLazyView } from "./src/lazy-view.mjs?v=app-v2-1";
 import { createLinkRouter } from "./src/link-router.mjs?v=shared-loading-1";
-import { installStartupGate } from "./src/startup-gate.mjs?v=offline-downloads-1";
+import { installStartupGate } from "./src/startup-gate.mjs?v=offline-navigation-2";
 // Keep Android's phone bars in step with the selected website theme.
 if (globalThis.androidBridge && globalThis.Capacitor?.nativePromise) {
   void import("/script/native/capacitor-core.mjs")
@@ -73,7 +73,7 @@ try {
     .map(([id, title]) => ({ id, title, visibility: "public" }));
 } catch {}
 let memberBootError = null;
-const memberModule = import("/script/members-v2.js?v=offline-release-1")
+const memberModule = import("/script/members-v2.js?v=song-access-1")
   .then(() => window.LightCityMembers)
   .catch((error) => {
     memberBootError = error;
@@ -190,10 +190,10 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=offline-downloads-2"),
-    import("/script/audio-archive-api.mjs?v=songs-1"),
+    import("./src/archive-player.mjs?v=offline-playback-3"),
+    import("/script/audio-archive-api.mjs?v=song-access-1"),
     import("/script/audio-controls.mjs?v=song-transport-1"),
-    import("/script/native-app.mjs?v=navigation-shell-1"),
+    import("/script/native-app.mjs?v=offline-playback-3"),
   ]).catch((error) => {
     archiveDeps = null;
     throw error;
@@ -438,7 +438,7 @@ const app = createApplication({
   loadResource: async (key) => {
     if (key === "archive") {
       const archive = await import(
-        "/script/audio-archive-api.mjs?v=songs-1"
+        "/script/audio-archive-api.mjs?v=song-access-1"
       );
       return archive.allArchiveRecordings();
     }

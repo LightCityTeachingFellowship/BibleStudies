@@ -15,16 +15,19 @@ export function installStartupGate({
     window.location.replace("/v2/downloads/");
     return () => {};
   }
-  // if (retry && !overlay.querySelector(".lc-startup-downloads")) {
-  //   const link = document.createElement("a");
-  //   link.className = "lc-startup-downloads";
-  //   link.href = "/v2/downloads/";
-  //   link.textContent = "Open offline downloads";
-  //   overlay.append(link);
-  // }
+  const downloads = document.createElement("a");
+  downloads.className = "lc-startup-downloads";
+  downloads.href = "/v2/downloads/";
+  downloads.textContent = "Open offline downloads";
+  overlay.append(downloads);
+  downloads.hidden = true;
+  const goOffline = () => {
+    if (!done) window.location.replace("/v2/downloads/");
+  };
   let done = false,
     revision = 0,
     unsubscribe = () => {};
+  window.addEventListener("offline", goOffline);
   retry.onclick = () => window.location.reload();
   const changed = (state) => {
     if (done) return;
@@ -40,6 +43,7 @@ export function installStartupGate({
         "We could not confirm your account access. Check your connection and try again.";
       spinner.hidden = true;
       retry.hidden = false;
+      downloads.hidden = false;
       return;
     }
     if (state.status !== "member" && state.status !== "public") return;
@@ -60,6 +64,7 @@ export function installStartupGate({
         done = true;
         overlay.hidden = true;
         unsubscribe();
+        window.removeEventListener("offline", goOffline);
       })
       .catch(() => {
         if (done || ticket !== revision) return;
@@ -67,12 +72,16 @@ export function installStartupGate({
           "The app could not finish loading. Please try again.";
         spinner.hidden = true;
         retry.hidden = false;
+        downloads.hidden = false;
       });
   };
   unsubscribe = session.subscribe(changed);
+  const delay = window.setTimeout(() => { if (!done) downloads.hidden = false; }, 5000);
   return () => {
     done = true;
+    window.clearTimeout(delay);
     unsubscribe();
     retry.onclick = null;
+    window.removeEventListener("offline", goOffline);
   };
 }

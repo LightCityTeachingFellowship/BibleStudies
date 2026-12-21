@@ -72,8 +72,9 @@ async function boundedBlob(response) {
 export async function downloadSong(row) {
   if (!/^[a-f0-9]{32}$/.test(row.id)) throw Error("Invalid song.");
   await prepareOffline();
-  const {archiveRequest} = await import("/script/audio-archive-api.mjs?v=songs-1");
-  const recording = await archiveRequest({id:row.id});
+  const {archiveRequest} = await import("/script/audio-archive-api.mjs?v=song-access-1");
+  const recording = await archiveRequest({id:row.id,collection:"songs"});
+  if(recording.visibility==="members") throw Error("Members-only songs are available for streaming.");
   const source = new URL(recording.url);
   if (recording.collection !== "songs" || recording.id !== row.id || source.protocol !== "https:" ||
       !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(source.hostname)) throw Error("Song unavailable.");
@@ -136,7 +137,7 @@ export async function renderOfflineLibrary({document,container,status,services})
     grid.replaceChildren();
     for(const button of filters.children)button.setAttribute("aria-pressed",String(button.dataset.filter===filter));
     const visible=rows.filter(row=>filter==="All"||row.kind===filter);
-    status.textContent=rows.length?rows.length+" downloads · Available offline":"Your downloads will appear here.";
+    status.textContent=rows.length?rows.length+(rows.length===1?" download":" downloads")+" · Available offline":"Your downloads will appear here.";
     for(const item of visible){
       const card=el("article","","lc-hub-resource"),cover=el("a","","lc-hub-cover"),body=el("div","","lc-hub-resource-body"),title=el("h3",item.title);
       if(item.artwork||!item.blob){const image=el("img");image.alt="";image.src=item.artwork?URL.createObjectURL(item.artwork):"/images/share/"+item.kind.toLowerCase()+".png";if(item.artwork)urls.push(image.src);cover.append(image);}
@@ -184,8 +185,8 @@ export function saveFile(blob, title, extension) {
 export async function downloadSongToDevice(row) {
   const saved=await getDownload("song:"+row.id);
   if(saved?.blob){saveFile(saved.blob,saved.title,".mp3");return;}
-  const {archiveRequest}=await import("/script/audio-archive-api.mjs?v=songs-1");
-  const result=await archiveRequest({id:row.id,download:true});
+  const {archiveRequest}=await import("/script/audio-archive-api.mjs?v=song-access-1");
+  const result=await archiveRequest({id:row.id,collection:"songs",download:true});
   const link=document.createElement("a");link.href=result.url;link.download=(row.title||"LightCity")+".mp3";
   document.body.append(link);link.click();link.remove();
 }

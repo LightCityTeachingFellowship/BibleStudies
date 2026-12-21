@@ -522,7 +522,7 @@ export function createWatchView({ document, services, url }) {
 
   const savedSongs = songStore(services.session);
   let songIds = new Set(), songDetails = new Map(), lastSongRecorded = "", songCatalogueReady = false;
-  void import("/script/audio-archive-api.mjs?v=songs-1").then(m => m.songRecordings()).then(rows => { songCatalogueReady = true; songIds = new Set(rows.map(r => r.id)); songDetails = new Map(rows.map(r => [r.id,r])); if (!disposed) update(services.player.current); }).catch(() => {});
+  void import("/script/audio-archive-api.mjs?v=song-access-1").then(m => m.songRecordings()).then(rows => { songCatalogueReady = true; songIds = new Set(rows.map(r => r.id)); songDetails = new Map(rows.map(r => [r.id,r])); if (!disposed) update(services.player.current); }).catch(() => {});
   const isSong = state => state?.kind === "archive" && songIds.has(state.id);
   function update(state) {
     if (disposed) return;
@@ -553,7 +553,7 @@ export function createWatchView({ document, services, url }) {
     actions.hidden = state ? state.kind === "archive" : url.searchParams.get("kind") === "archive";
     watch.hidden = state?.kind === "archive";
     listen.hidden = state?.kind === "archive";
-    offlineDownload.hidden = deviceDownload.hidden = !isSong(state);
+    offlineDownload.hidden = deviceDownload.hidden = !isSong(state) || songDetails.get(state.id)?.visibility === "members";
     if (isSong(state)) {
       const songId = state.id;
       void import("./offline-library.mjs?v=2").then(module=>module.getDownload("song:"+songId)).then(saved=>{

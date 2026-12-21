@@ -12,7 +12,7 @@ export async function manageSongs({s3, sdk, bucket}, operation, id, value) {
     etag = response.ETag; catalog = JSON.parse(await response.Body.transformToString());
     if (!Array.isArray(catalog.recordings)) throw Error("Invalid song catalogue");
   } catch (error) { if (error.$metadata?.httpStatusCode !== 404) throw error; }
-  if (operation === "list") return catalog.recordings.filter(row => validId(row.id) && typeof row.title === "string").map(({id,title,hidden,durationSeconds,author,artwork}) => ({id,title,hidden:hidden===true,durationSeconds,author:author||"",artwork:artwork===true}));
+  if (operation === "list") return catalog.recordings.filter(row => validId(row.id) && typeof row.title === "string").map(({id,title,hidden,durationSeconds,author,artwork,visibility}) => ({id,title,hidden:hidden===true,durationSeconds,author:author||"",artwork:artwork===true,visibility:visibility==='members'?'members':'public'}));
   const song = catalog.recordings.find(row => row.id === id);
   if (!song) throw Error("Song not found");
   if (operation === "rename") song.title = value.trim();

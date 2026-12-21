@@ -1,6 +1,6 @@
 import { songStore } from "./song-saved.mjs?v=sync-2";
 import { menuButton } from "./content-menu.mjs";
-import { archiveRecordings, songRecordings } from "/script/audio-archive-api.mjs?v=songs-1";
+import { archiveRecordings, songRecordings } from "/script/audio-archive-api.mjs?v=song-access-1";
 export function createArchiveView({ document, services, collection = "messages" }) {
   const songs = collection === "songs";
   const section = document.createElement("section"),
@@ -66,12 +66,12 @@ export function createArchiveView({ document, services, collection = "messages" 
         if (Number.isFinite(seconds) && seconds > 0) cover.dataset.lcDurationSeconds = String(seconds);
         titleRow.className = "lc-browse-title-row lc-song-row-content"; heading.className = "video-title"; titleLink.textContent = row.title; heading.append(titleLink);
         const meta=document.createElement("p"),count=songStore(services.session).playCount(row.id);meta.className="lc-song-row-meta";meta.textContent=[row.author||"LightCity",count+" "+(count===1?"play":"plays")].join(" · ");
-        const playSong = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void (async()=>{const saved=await import("./offline-library.mjs?v=1").then(offline=>offline.openDownloaded("song:"+row.id)).catch(()=>false);if(!saved)await services.openWatch({id:row.id,kind:"archive",mode:"audio"})})().catch(() => { status.textContent = "Unable to play this song. Please try again."; }); };
+        const playSong = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void (async()=>{const saved=row.visibility!=="members" && await import("./offline-library.mjs?v=1").then(offline=>offline.openDownloaded("song:"+row.id)).catch(()=>false);if(!saved)await services.openWatch({id:row.id,kind:"archive",mode:"audio"})})().catch(() => { status.textContent = "Unable to play this song. Please try again."; }); };
         cover.onclick = titleLink.onclick = playSong;
         menu.className = "lc-library-menu"; toggle.textContent = "⋮"; toggle.setAttribute("aria-label", "More actions for " + row.title); options.className = "lc-browse-menu-options";
         const publicUrl = new URL(url.pathname + url.search, "https://lightcityfellowship.com").href;
         const add = (text, icon, fn) => options.append(menuButton(document, text, icon, async () => { menu.open = false; try { await fn(); } catch (error) { status.textContent = text.startsWith("Download") ? (error?.message || "Download failed. Try again.") : "Unable to complete that action."; } }));
-        add("Download for offline listening", "offline", async () => {
+        if(row.visibility !== "members") add("Download for offline listening", "offline", async () => {
           const offline=await import("./offline-library.mjs?v=1");
           if(!await offline.getDownload("song:"+row.id)) {
             status.textContent="Downloading song…";
@@ -80,12 +80,12 @@ export function createArchiveView({ document, services, collection = "messages" 
           await offline.showDownloadState("song:"+row.id, offlineAction, meta, "Download for offline listening");
           status.textContent="Song downloaded. Open My library → Downloads.";
         });
-        const offlineAction=options.lastElementChild;
-        add("Download to device", "download", async () => {
+        const offlineAction=row.visibility!=="members"?options.lastElementChild:null;
+        if(row.visibility !== "members") add("Download to device", "download", async () => {
           const offline=await import("./offline-library.mjs?v=1");
           await offline.downloadSongToDevice(row);
         });
-        const syncDownload=()=>import("./offline-library.mjs?v=1").then(module=>module.showDownloadState("song:"+row.id,offlineAction,meta,"Download for offline listening")).catch(()=>{});
+        const syncDownload=()=>row.visibility==="members"?Promise.resolve():import("./offline-library.mjs?v=1").then(module=>module.showDownloadState("song:"+row.id,offlineAction,meta,"Download for offline listening")).catch(()=>{});
         void syncDownload();
         menu.addEventListener?.("toggle",()=>{if(menu.open)void syncDownload()});
         add("Save song for later", "save", async () => { const store = songStore(services.session); const wanted = !store.saved(row.id); store.set(row.id,row.title,wanted); status.textContent = wanted ? "Song saved for later." : "Song removed from saved items."; });

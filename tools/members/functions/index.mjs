@@ -27,7 +27,7 @@ import {serveVideoShare} from './video-share.mjs';
 import {getMessaging} from 'firebase-admin/messaging';
 import {onDocumentWritten} from 'firebase-functions/v2/firestore';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
-import {githubPublisher,createStudioPublishing,validHelperBearer,markStudioSelection} from './studio-publishing.mjs';
+import {githubPublisher,createStudioPublishing,validHelperBearer,markStudioSelection,requireStudioAdmin} from './studio-publishing.mjs';
 import { createAdminDashboard } from './admin.mjs';
 import { createReadingActivity } from './reading-activity.mjs';
 import { initializeApp } from 'firebase-admin/app';
@@ -70,7 +70,7 @@ export const unlinkChurchDevice = onCall(options, handlers.unlinkChurchDevice);
 
 export const registerGoogleChurchMember = onCall({ ...options, secrets: [registrationCode] }, handlers.registerGoogleChurchMember);
 
-export const getChurchAudioArchive = onCall({...options,cors:[...options.cors,'https://auth.lightcityfellowship.com'],secrets:[r2Access,r2Secret]},createAudioArchive(audioConfig,HttpsError));
+export const getChurchAudioArchive = onCall({...options,cors:[...options.cors,'https://auth.lightcityfellowship.com'],secrets:[r2Access,r2Secret]},createAudioArchive(audioConfig,HttpsError,{requireMember:handlers.requireMember,requireAdmin:request=>requireStudioAdmin(request,{auth:getAuth(),emails:()=>adminEmails.value(),fail:HttpsError})}));
 export const getChurchAudio = onCall({ ...options, secrets: [r2Access, r2Secret, livePlaybackKey] }, handlers.getChurchAudio);
 export const getChurchLiveAudio = onCall({ ...options, secrets: [livePlaybackKey] }, handlers.getChurchLiveAudio);
 

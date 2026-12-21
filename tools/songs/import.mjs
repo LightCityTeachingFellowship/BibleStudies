@@ -80,7 +80,7 @@ try{
   let latest;
   for(let attempt=0;;attempt++){
    latest=await get();const current=latest.recordings.find(r=>r.id===id);
-   const updated={...entry,title:current?.title||entry.title,...(current?.hidden===true?{hidden:true}:{})};
+   const updated={...current,...entry,title:current?.title||entry.title,...(current?.hidden===true?{hidden:true}:{})};
    latest.recordings=latest.recordings.filter(r=>r.id!==id);latest.recordings.push(updated);
    latest.recordings.sort((a,b)=>String(b.year).localeCompare(String(a.year))||a.title.localeCompare(b.title));
    try{await sendStorage(()=>new sdk.PutObjectCommand({Bucket,Key:catalogKey,Body:JSON.stringify(latest),ContentType:'application/json',CacheControl:'no-cache',...(latest._etag?{IfMatch:latest._etag}:{IfNoneMatch:'*'})}));break;}

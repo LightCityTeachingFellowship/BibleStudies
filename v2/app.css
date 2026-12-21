@@ -6709,7 +6709,7 @@ body.lc-offline-downloads { overflow:auto; background:var(--bg); color:var(--tex
 .lc-downloads-intro h1 { font:700 clamp(26px,4vw,34px)/1.2 var(--lc-font-heading); margin:0; }
 #download-status,.lc-download-card-info p,.lc-download-card-info span,.lc-download-empty p { color:var(--muted); }
 .lc-download-filters { position:static; display:flex; gap:8px; flex-wrap:wrap; }
-.lc-offline-downloads button,.lc-download-back,.lc-download-empty a { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:9px 16px; font:500 14px var(--lc-font-heading); cursor:pointer; }
+.lc-offline-downloads:not(.lc-offline-playing) button,.lc-download-back,.lc-download-empty a { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:9px 16px; font:500 14px var(--lc-font-heading); cursor:pointer; }
 .lc-download-filters button[aria-pressed="true"],.lc-download-card-actions button:first-child,.lc-download-empty a { background:var(--accent); color:#111; border-color:var(--accent); }
 #download-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr)); gap:15px; }
 .lc-download-card { display:grid; grid-template-columns:88px minmax(0,1fr); gap:12px; align-items:center; padding:14px; }
@@ -6730,8 +6730,29 @@ body.lc-offline-downloads { overflow:auto; background:var(--bg); color:var(--tex
 #download-player p { line-height:1.65; }
 
 .lc-offline-indicator { display:block; color:var(--accent)!important; font-size:10px; font: 400 var(--song-author-size, 10px) / 1.4 var(--lc-font-heading); margin:2px 0; }
-body.lc-offline-downloads #download-player #player.lc-offline-player { position:relative; inset:auto; width:100%; max-width:none; margin-top:18px; }
-body.lc-offline-downloads #player .lc-shared-player-viewport { height:min(78dvh,800px); max-height:none; aspect-ratio:auto; }
+body.lc-offline-playing { overflow:hidden; }
+body.lc-offline-playing > header.lc-downloads-header {
+  position:relative; display:flex; height:var(--lc-header-height,66px);
+  padding:0 clamp(14px,3vw,40px); border-bottom:1px solid var(--border);
+}
+body.lc-offline-playing .lc-downloads-shell {
+  position:relative; inset:auto; width:100%; height:calc(100dvh - var(--lc-header-height,66px));
+  overflow:auto; padding:clamp(8px,2vw,24px); margin:0; max-width:none;
+}
+body.lc-offline-playing #download-player { padding:0; border:0; background:none; width:100%; }
+body.lc-offline-playing #download-player #player.lc-offline-player {
+  position:relative; inset:auto; width:100%; max-width:none; margin:0;
+  height:var(--song-player-height,min(78dvh,740px));
+  border-radius:var(--lc-card-border-radius); overflow:hidden;
+}
+body.lc-offline-playing #player .lc-shared-player-viewport {
+  height:100%; max-height:none; aspect-ratio:auto;
+}
+body.lc-offline-playing:has(.lc-song-player) {
+  --song-player-height:calc(100dvh - var(--lc-header-height,66px) - clamp(16px,4vw,48px) - env(safe-area-inset-bottom));
+}
+body.lc-offline-playing #player .lc-song-player-copy .lc-offline-indicator { grid-column:1/-1; }
+body.lc-offline-playing #player .lc-archive-player { height:100%; }
 .lc-offline-reading { max-width:820px; margin:24px auto; font-family:var(--lc-font-body); line-height:1.65; }
 .lc-offline-downloads .lc-hub-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; }
 .lc-offline-downloads .lc-hub-resource { border:1px solid var(--border); border-radius:var(--lc-card-border-radius); background:var(--panel); overflow:hidden; }
@@ -6752,3 +6773,5 @@ body.lc-offline-downloads #player .lc-shared-player-viewport { height:min(78dvh,
 
 .lc-offline-downloads .lc-hub-card-menu-panel[popover] {position:fixed;inset:auto;margin:0;overflow-y:auto;width:280px;max-width:calc(100vw - 32px);padding:7px;background:var(--panel);border:1px solid var(--border);border-radius:var(--lc-card-border-radius);color:var(--text)}
 .lc-audio-download[aria-pressed="true"] {color:var(--accent)!important;}
+
+.lc-startup-downloads:not([hidden]) { display:inline-block; color:var(--text); text-decoration:underline; padding:12px; }

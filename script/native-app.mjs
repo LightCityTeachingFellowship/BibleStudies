@@ -69,7 +69,7 @@ export async function nativeAudio(audio) {
       (async () => {
         const [p, { connectNativeAudio }] = await Promise.all([
           plugins(),
-          import("./native/audio-element.mjs"),
+          import("./native/audio-element.mjs?v=offline-playback-1"),
         ]);
         return connectNativeAudio(audio, p.audio);
       })(),

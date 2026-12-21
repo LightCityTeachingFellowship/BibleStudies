@@ -22,7 +22,20 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
       toggle.addEventListener("click",()=>void perform(async()=>{await desktop.setSongVisible(row.id,!!row.hidden);await drawList();},"Could not change the song visibility."));
       const author=document.createElement("input"), saveAuthor=document.createElement("button"), artwork=document.createElement("button"); author.value=row.author||""; author.maxLength=120; author.placeholder="Author or artist"; author.setAttribute("aria-label","Song author"); saveAuthor.type="button";saveAuthor.textContent="Save author";artwork.type="button";artwork.textContent=row.artwork?"Change artwork":"Add artwork";
       saveAuthor.onclick=()=>void perform(async()=>{await desktop.setSongAuthor(row.id,author.value);await drawList();},"Could not save the author."); artwork.onclick=()=>void perform(async()=>{await desktop.setSongArtwork(row.id);await drawList();},"Could not save the artwork.");
-      form.append(input,save,author,saveAuthor,artwork,toggle,state);item.append(form);list.append(item);
+      const access=document.createElement("select"), saveAccess=document.createElement("button");
+      access.setAttribute("aria-label","Song access");
+      for(const [value,label] of [["public","Public"],["members","Members"]]){
+        const option=document.createElement("option");option.value=value;option.textContent=label;access.append(option);
+      }
+      const current=row.visibility==="members"?"members":"public";
+      access.value=current;saveAccess.type="button";saveAccess.textContent="Change access";
+      saveAccess.onclick=()=>void perform(async()=>{
+        if(access.value===current)return;
+        if(typeof window.LightCityMembers?.changeSongAccess!=="function")throw Error("Refresh Studio to enable access changes.");
+        await window.LightCityMembers.changeSongAccess({id:row.id,visibility:access.value,expectedVisibility:current});
+        await drawList();
+      },"Could not change song access.");
+      form.append(input,save,author,saveAuthor,artwork,toggle,state,access,saveAccess);item.append(form);list.append(item);
     }
     listLoaded=true;
   }
@@ -49,7 +62,7 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
     const data=await desktop.getSongUpload();
     const count=data.total ? `${data.completed} of ${data.total} songs uploaded. ` : "";
     status.textContent=actionError || count+(data.failure || labels[data.state] || "Unable to read song upload status.");
-    progress.hidden=!data.total;if(data.total){progress.max=data.total;progress.value=data.completed;}
+    progress.hidden=data.state!=="running" || !data.total;if(data.total){progress.max=data.total;progress.value=data.completed;}
     upload.hidden=data.state==="unconfigured";upload.disabled=["running","checking"].includes(data.state);
     if (otherUpload) {
       otherUpload.hidden = upload.hidden || typeof desktop.uploadSongsFromFolder !== "function";

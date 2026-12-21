@@ -21,7 +21,7 @@ export async function createArchivePlayer({
 }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error("Invalid archive recording");
   const offline = offlineRecording || await import("./offline-library.mjs?v=1").then(module => module.getDownload("song:" + id)).catch(() => null);
-  const localUrl = offline?.blob ? URL.createObjectURL(offline.blob) : null;
+  let localUrl = offline?.blob ? URL.createObjectURL(offline.blob) : null;
   const artworkUrl = offline?.artwork ? URL.createObjectURL(offline.artwork) : null;
   const result = localUrl ? {id,collection:"songs",author:offline.author,url:localUrl,artworkUrl} : await request({ id });
   const url = new URL(result.url);
@@ -110,6 +110,46 @@ export async function createArchivePlayer({
     } catch {}
   };
   let songControls, onEnded, previousTrack, nextTrack, countPlay, restoreWatchMenu = () => {};
+  let switching = null;
+  const useDownloadedAudio = () => {
+    if (!isSong || disposed || localUrl) return Promise.resolve();
+    if (switching) return switching;
+    switching = (async () => {
+      const stored = await import("./offline-library.mjs?v=1").then(module => module.getDownload("song:" + id));
+      if (!stored?.blob || disposed) return;
+      const position = audio.currentTime, playing = !audio.paused, rate = audio.playbackRate;
+      const volume = audio.volume, muted = audio.muted;
+      if (engine) {
+        await engine.stop();
+        await engine.detach();
+        engine = null;
+      } else audio.pause();
+      if (disposed) return;
+      localUrl = URL.createObjectURL(stored.blob);
+      audio.addEventListener("loadedmetadata", () => {
+        if (disposed) return;
+        audio.currentTime = Math.min(position || 0, audio.duration || Infinity);
+        audio.playbackRate = rate;
+        audio.volume = volume;
+        audio.muted = muted;
+        if (playing) void audio.play().catch(() => {});
+      }, {once:true});
+      audio.src = localUrl;
+      audio.load();
+    })().finally(() => { switching = null; });
+    return switching;
+  };
+  const downloadChanged = () => void useDownloadedAudio().catch(() => {});
+  const listenForDownload = () => {
+    if(isSong) {
+      document.defaultView.addEventListener("lightcity-downloads-changed", downloadChanged);
+      document.defaultView.addEventListener("offline", downloadChanged);
+    }
+  };
+  const stopListeningForDownload = () => {
+    document.defaultView.removeEventListener("lightcity-downloads-changed", downloadChanged);
+    document.defaultView.removeEventListener("offline", downloadChanged);
+  };
   if (result.collection === "songs") {
     songControls = document.createElement("details");
     songControls.className = "lc-library-menu lc-song-controls";
@@ -137,13 +177,18 @@ export async function createArchivePlayer({
       if (moving || disposed) return;
       moving = true;
       try {
-        const rows = await songs();
+        const rows = !document.defaultView.navigator.onLine && localUrl
+          ? (await import("./offline-library.mjs?v=1").then(module => module.downloads())).filter(row => row.kind === "Song").map(row => ({id:row.key.slice(5),title:row.title}))
+          : await songs();
         const options = { repeat: repeated, direction };
         const row = shuffled ? songShuffle.next(rows, id, options) : nextSong(rows, id, options);
         if (row?.id === id) {
           audio.currentTime = 0;
           await audio.play();
-        } else if (row) await openSong(row.id);
+        } else if (row) {
+          if (!document.defaultView.navigator.onLine && localUrl) document.defaultView.location.assign("/v2/downloads/?open="+encodeURIComponent("song:"+row.id));
+          else await openSong(row.id);
+        }
         else status.textContent = direction > 0 ? "End of songs." : "Beginning of songs.";
       }
       catch { status.textContent = "Unable to play the next song."; }
@@ -165,15 +210,16 @@ export async function createArchivePlayer({
   try {
     release = mountControls(audio, {
       title,
-      ...(isSong ? {offlineSaved:!!localUrl, checkOfflineSaved:()=>import("./offline-library.mjs?v=1").then(module=>module.getDownload("song:"+id)), downloadOffline:async()=>{
+      ...(isSong && result.visibility !== "members" ? {offlineSaved:!!localUrl, checkOfflineSaved:()=>import("./offline-library.mjs?v=1").then(module=>module.getDownload("song:"+id)), downloadOffline:async()=>{
         const module=await import("./offline-library.mjs?v=1");
         if(!await module.getDownload("song:"+id))await module.downloadSong({id,title});
+        await useDownloadedAudio();
         const identity=panel.querySelector(".lc-song-player-copy");
         if(identity&&!identity.querySelector(".lc-offline-indicator")){
           const badge=document.createElement("p");badge.className="lc-offline-indicator";badge.textContent="✓ Downloaded · Available offline";identity.append(badge);
         }
       }} : {}),
-      downloadAudio: localUrl ? async () => ({url:localUrl,title}) : () => request({ id, download: true }),
+      downloadAudio: result.visibility === "members" ? undefined : () => localUrl ? Promise.resolve({url:localUrl,title}) : request({ id, download: true }),
       previousTrack, nextTrack,
     });
     if (result.collection === "songs") {panel.classList.add("lc-song-player");try {const imageUrl=new URL(result.artworkUrl);if(artworkUrl || (imageUrl.protocol==='https:'&&/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(imageUrl.hostname))){const art=panel.querySelector('.lc-audio-cover');if(art){art.style.backgroundImage=`url("${imageUrl.href}")`;art.classList.add('lc-song-artwork');}}}catch{}}
@@ -208,6 +254,7 @@ export async function createArchivePlayer({
         title,
         videoId: id,
         callable: "getChurchAudioArchive",
+        accountUid: result.visibility === "members" ? globalThis.LightCityMembers?.user?.uid : undefined,
         expiresAt: result.expiresAt,
       });
       restore();
@@ -220,6 +267,7 @@ export async function createArchivePlayer({
     } catch (error) {
       if (error?.name !== "NotAllowedError") throw error;
     }
+    listenForDownload();
     return {
       isPlaying: () => !audio.paused,
       toggle: async () => {
@@ -235,6 +283,7 @@ export async function createArchivePlayer({
       dispose(options = {}) {
         if (disposed) return;
         disposed = true;
+        stopListeningForDownload();
         remember();
         if(countPlay)audio.removeEventListener("timeupdate",countPlay);
         restoreWatchMenu();
@@ -268,6 +317,7 @@ export async function createArchivePlayer({
       },
     };
   } catch (error) {
+    stopListeningForDownload();
     restoreWatchMenu();
     songControls?._cleanup?.();
     audio.pause();

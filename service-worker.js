@@ -5,7 +5,7 @@ const BASE = new URL('./', self.location.href);
 const CACHE = 'lightcity-pwa-v2-' + BASE.pathname;
 const offline = new URL('offline.html', BASE).href;
 const DOWNLOADS_CACHE = 'lightcity-download-shell-v1';
-const downloadPaths = ['/v2/downloads/','/v2/app.css?v=offline-downloads-1','/v2/src/offline-library.mjs?v=1','/v2/src/offline-library.mjs?v=2','/v2/src/content-menu.mjs','/v2/src/archive-player.mjs?v=offline-downloads-2','/v2/src/song-queue.mjs?v=2','/script/audio-controls.mjs?v=song-transport-1','/style/audio-controls.css?v=offline-downloads-2','/images/LightCityLOGO.jpg','/images/share/article.png','/images/share/summary.png'];
+const downloadPaths = ['/v2/downloads/','/v2/app.css?v=offline-layout-2','/v2/src/offline-library.mjs?v=1','/v2/src/offline-library.mjs?v=2','/v2/src/content-menu.mjs','/v2/src/archive-player.mjs?v=offline-playback-3','/v2/src/song-queue.mjs?v=2','/script/audio-controls.mjs?v=song-transport-1','/style/audio-controls.css?v=offline-downloads-2','/images/LightCityLOGO.jpg','/images/share/article.png','/images/share/summary.png'];
 self.addEventListener('message', event => {
  if(event.data?.type !== 'lightcity-prepare-downloads') return;
  event.waitUntil(caches.open(DOWNLOADS_CACHE).then(cache=>cache.addAll(downloadPaths)).then(()=>event.ports[0]?.postMessage({ok:true}),()=>event.ports[0]?.postMessage({ok:false})));
@@ -48,10 +48,10 @@ self.addEventListener('fetch', event => {
   event.waitUntil(network.then(() => undefined, () => undefined));
   event.respondWith((async () => {
    const cached = privateRoute ? null : await caches.match(request);
-   if (!cached) { try { return await network; } catch { return (await caches.match("/v2/downloads/")) || (await caches.match(offline)) || Response.error(); } }
+   if (!cached) { try { return await network; } catch { return (await caches.match("/v2/downloads/")) ? Response.redirect(new URL("/v2/downloads/", BASE).href) : (await caches.match(offline)) || Response.error(); } }
    let timer;
    try { return await Promise.race([network, new Promise(resolve => { timer = setTimeout(() => resolve(cached), 1000); })]); }
-   catch { return cached; }
+   catch { if (await caches.match('/v2/downloads/')) return Response.redirect(new URL('/v2/downloads/', BASE).href); return cached; }
    finally { clearTimeout(timer); }
   })());
  }

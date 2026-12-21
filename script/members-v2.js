@@ -543,6 +543,8 @@ document.addEventListener(
   "visibilitychange",
   () => void refreshVideoCatalogue(),
 );
+api.getAudioArchive = async data => { await api.ready; return call("getChurchAudioArchive", data); };
+api.changeSongAccess = async data => { await api.ready; return call("getChurchAudioArchive", {...data, action:"change-access", accountUid:api.user?.uid}); };
 api.getAudio = async (videoId, diagnose = false, download = false) => {
   await api.ready;
   if (!memberAuth || !functions)

@@ -47,6 +47,7 @@ export function createMemberHandlers({ auth, db, secret, fail, stamp = () => Dat
     });
   }
   return {
+    requireMember: member,
     async getChurchLiveAudio(request) {
       if (!live) throw new fail('unavailable', 'Live listening is not configured.');
       const videoId = request.data?.videoId;

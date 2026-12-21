@@ -275,7 +275,7 @@ export function createLibraryView({ document, api, services }) {
       entry.type === "reading" ? "reading:"+new URL(entry.item.url,document.location.origin).pathname :
       entry.type === "media" ? "audio:"+entry.row.videoId : null;
     let offlineAction;
-    if (entry.type === "song" || (entry.type === "reading" && entry.item.visibility !== "members")) {
+    if ((entry.type === "song" && entry.item?.visibility !== "members") || (entry.type === "reading" && entry.item.visibility !== "members")) {
       add("Download for offline use", "offline", async () => {
         status.textContent = "Downloading…";
         const offline = await import("./offline-library.mjs?v=1");
@@ -419,7 +419,7 @@ export function createLibraryView({ document, api, services }) {
   async function loadSongCatalogue() {
     if (songCatalogueLoaded) return;
     try {
-      const songs = await import("/script/audio-archive-api.mjs?v=songs-1").then(module => module.songRecordings());
+      const songs = await import("/script/audio-archive-api.mjs?v=song-access-1").then(module => module.songRecordings());
       songCatalogue = new Map(songs.map(song => [song.id, song]));
       songCatalogueLoaded = true;
     } catch {}
