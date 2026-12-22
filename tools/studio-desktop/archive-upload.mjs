@@ -20,6 +20,8 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
   let child = null;
   let starting = false;
   let launchFailed = false;
+  let launchError = null;
+  let uploadStartedAt = 0;
 
   async function project() {
     const settings = await readJson(preferencesFile);
@@ -37,8 +39,9 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
     ]);
     const active = running(Number(lock));
     const current = activity?.pid === Number(lock) && active;
-    const total = progress?.total || 0;
-    const completed = progress?.completed || 0;
+    const freshProgress = !uploadStartedAt || Date.parse(progress?.updatedAt || '') >= uploadStartedAt;
+    const total = freshProgress ? progress?.total || 0 : 0;
+    const completed = freshProgress ? progress?.completed || 0 : 0;
     const state = starting || child || active ? 'running'
       : mode === 'songs' && (launchFailed || activity?.state === 'failed') ? 'failed'
       : total && completed >= total ? 'complete'
@@ -51,7 +54,7 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
       currentTitle: current ? activity.title : null,
       lastTitle: progress?.lastTitle || null,
       failedTitle: state === 'failed' ? activity?.title : null,
-      failure: state === 'failed' ? activity?.message : null,
+      failure: state === 'failed' ? launchError || activity?.message : null,
     };
   }
 
@@ -81,12 +84,12 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
       if (mode === 'songs') {
         const settings = await readJson(preferencesFile);
         const source = otherFolder ? await selectSource?.() : settings?.source;
-        if (!source) return current;
+        if (!source) return {...current, cancelled:true};
         sourceArgs = ['-Source', source];
         if (otherFolder && source.toLowerCase() !== settings?.source?.toLowerCase())
           sourceArgs.push('-SeparateSource');
       }
-      if (!await approveResume()) return current;
+      if (!await approveResume()) return {...current, cancelled:true};
       const work = join(folder, 'tools/audio-library/work', workName);
       await mkdir(work, {recursive: true});
       if (current.state === 'stale-lock') {
@@ -96,17 +99,35 @@ export function createArchiveUpload({preferencesFile, selectProject, approveResu
         await unlink(lockPath);
       }
       log = await open(join(work, 'studio-upload.log'), 'a');
+      await log.writeFile('\nStarting upload '+new Date().toISOString()+'\n');
       const powershell = join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
       const processHandle = spawn(powershell, [
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
         '-File', join(folder, runner),
         ...sourceArgs,
-      ], {cwd: folder, env: {...process.env, PSModulePath: join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/Modules')}, windowsHide: true, detached: true, stdio: ['ignore', log.fd, log.fd]});
+      ], {cwd: folder, env: {...process.env, PSModulePath: join(process.env.SystemRoot || 'C:/Windows', 'System32/WindowsPowerShell/v1.0/Modules')}, windowsHide: true, detached: false, stdio: ['ignore', log.fd, log.fd]});
       child = processHandle;
       launchFailed = false;
-      processHandle.once('error', () => { child = null; launchFailed = true; });
-      processHandle.once('exit', code => { child = null; launchFailed = code !== 0; });
-      processHandle.unref();
+      launchError = null;
+      uploadStartedAt = mode === 'songs' ? Date.now() : 0;
+      const outputLog=log;
+      log=null;
+      processHandle.once('error', error => {
+        child = null;
+        launchFailed = true;
+        launchError = 'Could not start upload: '+error.message;
+        void outputLog.close().catch(()=>{});
+      });
+      processHandle.once('exit', async (code, signal) => {
+        try {
+          await outputLog.writeFile('Upload process finished: '+(code ?? signal)+'\n');
+          if(mode==='songs'){
+            const latest=await readJson(join(work,'status.json'));
+            launchFailed=code!==0 || !(Date.parse(latest?.updatedAt || '')>=uploadStartedAt);
+            if(launchFailed) launchError='Upload did not finish a new scan. Check studio-upload.log and retry.';
+          }else launchFailed=code!==0;
+        }finally{child=null;await outputLog.close().catch(()=>{});}
+      });
       return status(folder);
     } finally {
       starting = false;

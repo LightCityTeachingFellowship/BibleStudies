@@ -1,6 +1,6 @@
 import { createRouter, isOrdinaryLink } from "./router.mjs?v=app-v2-1";
 import { createSessionService } from "./session.mjs?v=app-v2-1";
-import { createPlayerService } from "./player.mjs?v=background-play-1";
+import { createPlayerService } from "./player.mjs?v=offline-media-2";
 import { createResourceStore } from "./resource-store.mjs?v=app-v2-1";
 // Application services are created once, above the route outlet. A view may
 // use them but cannot destroy them when navigation occurs.
@@ -168,12 +168,17 @@ export function createApplication({
     onChange,
   });
   services.router = router;
-  services.openWatch = ({
+  services.openWatch = async ({
     id,
     mode = "video",
     kind = "video",
     startSeconds = null,
   }) => {
+    if (!window.navigator.onLine) {
+      const offline = await import("./offline-library.mjs?v=6");
+      const key = kind === "archive" ? "song:"+id : "audio:"+id;
+      if(await offline.openDownloaded(key))return true;
+    }
     const url = new URL("/v2/watch/", window.location.href);
     url.searchParams.set("v", id);
     url.searchParams.set("mode", mode);

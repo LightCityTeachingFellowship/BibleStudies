@@ -53,7 +53,7 @@ export function createAdminDashboard({ auth, db, fail, emails, audio, live, lear
   const videos=[...current.map(v=>({...v,published:true})),...pending.map(v=>({...v,published:false}))].filter(v=>validId(v.id)).map(v=>{
    const feed=broadcasts.get(v.id);
    const retryAt=studio.data()?.retryRequests?.[v.id];
-   return {id:v.id,title:String(v.title||feed?.title||v.id).slice(0,300),visibility:v.visibility==='public'?'public':'members',published:v.published,
+   return {id:v.id,title:String(v.title||feed?.title||v.id).slice(0,300),visibility:v.visibility,published:v.published,
     audio:recordings.has(v.id)||!!feed,live:feed?.active===true&&!feed.replay,replay:feed?.replay===true,replacement:!!v.replaces?.length,
     ...(!v.published&&validId(v.replaces?.[0])?{replaceVideoId:v.replaces[0]}:{}),
     ...(pendingReplacements.has(v.id)?{pendingReplacementId:pendingReplacements.get(v.id)}:{}),

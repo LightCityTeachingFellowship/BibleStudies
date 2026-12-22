@@ -29,7 +29,7 @@ export function reconcileReplacements(previous,current,declared=[]){
  const handledFrom=new Set(),handledTo=new Set();for(const row of links.values())if(removed.some(v=>v.id===row.from)&&added.some(v=>v.id===row.to)){handledFrom.add(row.from);handledTo.add(row.to);}
  const inferred=[];
  for(const visibility of ['public','members']){
-  const audience=v=>v.visibility==='public'?'public':'members';
+  const audience=v=>v.visibility;
   const old=removed.filter(v=>audience(v)===visibility&&!handledFrom.has(v.id)),fresh=added.filter(v=>audience(v)===visibility&&!handledTo.has(v.id));
   if(old.length&&fresh.length){if(old.length!==1||fresh.length!==1)throw Error('Ambiguous '+visibility+' video changes: replace one ID at a time, or use the explicit replacement helper for a mixed batch. No replacement or notification was guessed.');inferred.push({from:old[0].id,to:fresh[0].id,visibility});}
  }
@@ -38,6 +38,8 @@ export function reconcileReplacements(previous,current,declared=[]){
  return {videos:attachReplacements(current,rows),inferred};
 }
 export function publishedNotificationLibrary(current,published){
+ if(Array.isArray(published))published=published.filter(v=>v.visibility!=="shared");
+ current=current.filter(v=>v.visibility!=="shared");
  if(!Array.isArray(published))return current;const ids=new Map(published.map(v=>[v.id,v]));
  if(ids.size!==current.length||current.some(v=>!ids.has(v.id)||(ids.get(v.id).visibility==='public')!==(v.visibility==='public')))throw Error('The published video snapshot is not ready for these ID lists. Sync the protected library before sending notifications.');
  return published;

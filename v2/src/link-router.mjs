@@ -227,6 +227,7 @@ export function createLinkRouter({
       );
       if (target.searchParams.has("t"))
         watch.searchParams.set("t", target.searchParams.get("t"));
+      if(target.searchParams.has("access"))watch.searchParams.set("access",target.searchParams.get("access"));
       if (target.searchParams.get("shared") === "1")
         watch.searchParams.set("shared", "1");
       void router.navigate(watch.href);
@@ -247,7 +248,7 @@ export function createLinkRouter({
     void (
       path === "/studyresource/"
         ? waitForSession().then(() => resources.get("publications"))
-        : resources.get("publications")
+        : resources.get("publications").catch(()=>({publications:[]}))
     )
       .then(async (catalogue) => {
         if (window.location.href !== original) return;
@@ -264,6 +265,7 @@ export function createLinkRouter({
             }
           });
         let found = has();
+        if (!found && window.indexedDB) found = !!(await import("./offline-library.mjs?v=6").then(module=>module.getDownload("reading:"+target.pathname)).catch(()=>null));
         if (!found && catalogue.memberReady) {
           await catalogue.memberReady;
           if (window.location.href !== original) return;

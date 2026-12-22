@@ -1,7 +1,7 @@
 import {mergeStudioVideos} from '../members/functions/direct-library.mjs';
 import {readinessJson} from './readiness-network.mjs';
 import { writeVideoSharePages } from '../share-previews.mjs';
-import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
+import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { writeFile, appendFile, mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -19,17 +19,17 @@ export async function preparePublication({ root, previous, desired, recordings, 
   const changed = JSON.stringify(plan.videos) !== JSON.stringify(previous.videos);
   const publish = force || changed || previous.revision !== revision;
   if (publish) {
-    await writeVideoSharePages(root,plan.videos);
+    await writeVideoSharePages(root,plan.videos.filter(v=>v.visibility!=='shared'));
     await mkdir(join(root, 'tools/audio-library/work'), { recursive: true });
     await writeFile(join(root, 'tools/audio-library/work/publication.json'), JSON.stringify({ videos: plan.videos, sourceIds, titleMetadata, live: live.map(({videoId,active,replay,expiresAt}) => ({videoId,active,replay,expiresAt})) }));
     // These are build-only copies. The checkout is disposable; the user's source
     // ID files remain desired input for the Windows helper and later builds.
-    for (const audience of ['public', 'members']) await writeFile(join(root, `_includes/video-ids-${audience}.txt`), plan.videos.filter(v => (v.visibility === 'public' ? 'public' : 'members') === audience).map(v => v.id).join('\n') + '\n');
+    for (const audience of ['public', 'members']) await writeFile(join(root, `_includes/video-ids-${audience}.txt`), plan.videos.filter(v => v.visibility === audience).map(v => v.id).join('\n') + '\n');
     // Only public-source/public-destination aliases belong in the public artifact.
     const aliases = plan.videos.filter(v => v.visibility === 'public').flatMap(v => (v.replaces || []).filter(from => v.replacementVisibility?.[from] === 'public').map(from => ({ from, to: v.id, visibility: 'public' })));
     await writeFile(join(root, '_data/video_replacements.json'), JSON.stringify(aliases, null, 2) + '\n');
     // Members aliases and IDs must not leak through Jekyll's public site.data.
-    await writeFile(join(root, '_data/videos.json'), JSON.stringify(plan.videos.map(({replaces, replacementVisibility, ...v}) => v), null, 2) + '\n');
+    await writeFile(join(root, '_data/videos.json'), JSON.stringify(plan.videos.filter(v=>v.visibility!=='shared').map(({replaces, replacementVisibility, ...v}) => v), null, 2) + '\n');
   }
   await output(`publish=${publish}\npending=${plan.pending.length}\n`);
   return { ...plan, publish, intended };
@@ -40,7 +40,7 @@ async function main() {
   const root = fileURLToPath(new URL('../..', import.meta.url));
   let desired = await loadVideoLibrary(root);
   const declared = await loadReplacements(root);
-  const credential = process.env.FIREBASE_SERVICE_ACCOUNT ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) : applicationDefault();
+  const credential = cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT));
   initializeApp({ credential });
   const db = getFirestore();
   const snapshot = await db.doc('churchVideoLibrary/current').get();
@@ -49,7 +49,7 @@ async function main() {
   if (!snapshot.exists) throw Error('Publish the existing library baseline before enabling this workflow.');
   let playbackKey = process.env.LIVE_AUDIO_PLAYBACK_KEY;
   if (!playbackKey) {
-    const project = process.env.GOOGLE_CLOUD_PROJECT || JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
+    const project = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT).project_id;
     const token = await credential.getAccessToken();
     const secret=await readinessJson('Playback credential lookup',`https://secretmanager.googleapis.com/v1/projects/${project}/secrets/LIVE_AUDIO_PLAYBACK_KEY/versions/latest:access`,{
       headers:{Authorization:`Bearer ${token.access_token}`},timeoutMs:20000,

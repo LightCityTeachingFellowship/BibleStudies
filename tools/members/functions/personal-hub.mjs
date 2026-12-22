@@ -1,3 +1,4 @@
+import {visibleVideos} from "./shared-video-access.mjs";
 import {getSongs} from './song-catalog.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {publishedReadingCatalog,generatedMemberReadings} from './reading-activity.mjs';
@@ -25,8 +26,8 @@ export function createPersonalHub({auth,db,fail,privateCatalog=[],catalog=publis
   if(!Array.isArray(videos))throw new fail('unavailable','The library is temporarily unavailable.');
   const map=new Map(),announcements=new Map(),current=new Set(videos.map(v=>v.id));
   const restricted=new Set(videos.filter(v=>v.visibility!=='public').map(v=>v.id));
-  for(const v of videos){
-   if(!validVideo(v.id)||(restricted.has(v.id)&&!person.member))continue;
+  for(const v of await visibleVideos(db,videos,person.uid,person.member)){
+   if(!validVideo(v.id))continue;
    const item={type:'media',id:v.id,title:String(v.title||'LightCity video').slice(0,300),kind:'Video',url:'/Watch/?v='+v.id};map.set('media:'+v.id,item);announcements.set(hash('video:'+v.id),item);
    for(const old of v.replaces||[])if(validVideo(old)&&!current.has(old)){
     map.set('media:'+old,item);

@@ -1,4 +1,4 @@
-import { createSongShuffle, nextSong } from "./song-queue.mjs?v=2";
+import { createSongShuffle, nextSong } from "./song-queue.mjs?v=3";
 
 const songShuffle = createSongShuffle();
 // Archive recordings have their own public endpoint and 32-character IDs.
@@ -13,25 +13,25 @@ export async function createArchivePlayer({
   isAndroid,
   onPlaybackChange = () => {},
   songs = async () => [],
-  openSong = async () => {},
+  onTrackChange = () => {},
   songHistory = () => null,
   saveSongProgress = () => {},
   onSongPlay = () => {},
   offlineRecording = null,
 }) {
   if (!/^[a-f0-9]{32}$/.test(id)) throw Error("Invalid archive recording");
-  const offline = offlineRecording || await import("./offline-library.mjs?v=1").then(module => module.getDownload("song:" + id)).catch(() => null);
-  let localUrl = offline?.blob ? URL.createObjectURL(offline.blob) : null;
-  const artworkUrl = offline?.artwork ? URL.createObjectURL(offline.artwork) : null;
-  const result = localUrl ? {id,collection:"songs",author:offline.author,url:localUrl,artworkUrl} : await request({ id });
-  const url = new URL(result.url);
-  if (!localUrl && (
-    result.id !== id ||
-    url.protocol !== "https:" ||
-    !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname) ||
-    !(result.expiresAt > Date.now())
-  ))
-    throw Error("Invalid archive audio link");
+  const loadRecording = async (recordingId, saved = null) => {
+    const offline = saved || await import("./offline-library.mjs?v=6").then(module => module.getDownload("song:" + recordingId)).catch(() => null);
+    const localUrl = offline?.blob ? URL.createObjectURL(offline.blob) : null;
+    const artworkUrl = offline?.artwork ? URL.createObjectURL(offline.artwork) : null;
+    const result = localUrl ? {id:recordingId,collection:"songs",author:offline.author,url:localUrl,artworkUrl} : await request({ id: recordingId });
+    const url = new URL(result.url);
+    if (!localUrl && (result.id !== recordingId || url.protocol !== "https:" ||
+      !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname) || !(result.expiresAt > Date.now())))
+      throw Error("Invalid archive audio link");
+    return { localUrl, artworkUrl, result };
+  };
+  let { localUrl, artworkUrl, result } = await loadRecording(id, offlineRecording);
   const viewport = document.createElement("div"),
     panel = document.createElement("div"),
     heading = document.createElement("p"),
@@ -76,15 +76,16 @@ export async function createArchivePlayer({
       } catch {}
   };
   const isSong = result.collection === "songs";
-  let lastWrite = 0, lastPosition = -1;
+  let lastWrite = 0, lastPosition = -1, changingTrack = false;
   const remember = event => {
+    if (changingTrack) return;
     if (isSong) {
       const seconds = Number(audio.currentTime), duration = Number(audio.duration);
       if (!(seconds > 0 && duration > 0 && Number.isFinite(duration))) return;
       if (event?.type === "timeupdate" && Date.now() - lastWrite < 15000) return;
       if (seconds === lastPosition) return;
       try {
-        saveSongProgress(seconds, duration);
+        saveSongProgress(seconds, duration, id, title);
         lastPosition = seconds;
         lastWrite = Date.now();
       } catch {}
@@ -99,7 +100,7 @@ export async function createArchivePlayer({
   };
   const restore = () => {
     try {
-      const row = isSong ? songHistory() : null;
+      const row = isSong ? songHistory(id) : null;
       if (row?.completed) return;
       const time = Number(row?.seconds ?? localStorage.getItem("lc-archive-position:" + id));
       if (
@@ -109,13 +110,13 @@ export async function createArchivePlayer({
         audio.currentTime = time;
     } catch {}
   };
-  let songControls, onEnded, previousTrack, nextTrack, countPlay, restoreWatchMenu = () => {};
+  let songControls, onEnded, previousTrack, nextTrack, countPlay, resetPlayCount, restoreWatchMenu = () => {};
   let switching = null;
   const useDownloadedAudio = () => {
-    if (!isSong || disposed || localUrl) return Promise.resolve();
+    if (!isSong || disposed || localUrl || changingTrack) return Promise.resolve();
     if (switching) return switching;
     switching = (async () => {
-      const stored = await import("./offline-library.mjs?v=1").then(module => module.getDownload("song:" + id));
+      const stored = await import("./offline-library.mjs?v=6").then(module => module.getDownload("song:" + id));
       if (!stored?.blob || disposed) return;
       const position = audio.currentTime, playing = !audio.paused, rate = audio.playbackRate;
       const volume = audio.volume, muted = audio.muted;
@@ -178,7 +179,7 @@ export async function createArchivePlayer({
       moving = true;
       try {
         const rows = !document.defaultView.navigator.onLine && localUrl
-          ? (await import("./offline-library.mjs?v=1").then(module => module.downloads())).filter(row => row.kind === "Song").map(row => ({id:row.key.slice(5),title:row.title}))
+          ? (await import("./offline-library.mjs?v=6").then(module => module.downloads())).filter(row => row.kind === "Song").map(row => ({id:row.key.slice(5),title:row.title}))
           : await songs();
         const options = { repeat: repeated, direction };
         const row = shuffled ? songShuffle.next(rows, id, options) : nextSong(rows, id, options);
@@ -186,8 +187,7 @@ export async function createArchivePlayer({
           audio.currentTime = 0;
           await audio.play();
         } else if (row) {
-          if (!document.defaultView.navigator.onLine && localUrl) document.defaultView.location.assign("/v2/downloads/?open="+encodeURIComponent("song:"+row.id));
-          else await openSong(row.id);
+          await changeTrack(row);
         }
         else status.textContent = direction > 0 ? "End of songs." : "Beginning of songs.";
       }
@@ -198,7 +198,7 @@ export async function createArchivePlayer({
     repeat.onclick = () => { repeated = repeated === "off" ? "all" : repeated === "all" ? "one" : "off"; try { localStorage.setItem("lc-song-repeat", repeated); } catch {} update(); };
     previousTrack = () => void move(-1); nextTrack = () => void move(1);
     previous.onclick = () => {audio.currentTime=Math.max(0,audio.currentTime-15);}; next.onclick = () => {audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+15);};
-    let counted=false, lastTime=null, listened=0; countPlay=()=>{const now=audio.currentTime;if(!audio.paused && lastTime!==null && now>=lastTime && now-lastTime<2.5)listened+=now-lastTime;lastTime=now;if(!counted&&listened>=5){counted=true;onSongPlay(id,title);} }; audio.addEventListener("timeupdate",countPlay);
+    let counted=false, lastTime=null, listened=0; resetPlayCount=()=>{counted=false;lastTime=null;listened=0;}; countPlay=()=>{if(changingTrack)return;const now=audio.currentTime;if(!audio.paused && lastTime!==null && now>=lastTime && now-lastTime<2.5)listened+=now-lastTime;lastTime=now;if(!counted&&listened>=5){counted=true;onSongPlay(id,title);} }; audio.addEventListener("timeupdate",countPlay);
     onEnded = () => { remember(); if (repeated === "one") { counted=false;listened=0;lastTime=null; audio.currentTime = 0; void audio.play().catch(() => { status.textContent = "Press play to repeat."; }); } else void move(1); };
     audio.addEventListener("ended", onEnded);
     const speed = document.createElement("select"); speed.setAttribute("aria-label", "Playback speed");
@@ -207,11 +207,78 @@ export async function createArchivePlayer({
     status.setAttribute("role", "status"); const speedRow = document.createElement("label"); speedRow.className = "lc-song-speed lc-content-menu-action"; speedRow.innerHTML = icon('<path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M8 19h8"/>'); speedRow.append(speed);
     menuContent.append(previous, next, shuffle, repeat, speedRow, status); update();
   }
+  const changeTrack = async row => {
+    remember();
+    changingTrack = true;
+    try {
+      if (switching) await switching;
+      const next = await loadRecording(row.id);
+      if (disposed) {
+        if (next.localUrl) URL.revokeObjectURL(next.localUrl);
+        if (next.artworkUrl) URL.revokeObjectURL(next.artworkUrl);
+        return;
+      }
+      const rate = audio.playbackRate, volume = audio.volume, muted = audio.muted;
+      if (engine) { await engine.stop(); await engine.detach(); engine = null; }
+      else audio.pause();
+      if (disposed) {
+        if(next.localUrl) URL.revokeObjectURL(next.localUrl);
+        if(next.artworkUrl) URL.revokeObjectURL(next.artworkUrl);
+        return;
+      }
+      if (localUrl) URL.revokeObjectURL(localUrl);
+      if (artworkUrl) URL.revokeObjectURL(artworkUrl);
+      ({localUrl, artworkUrl, result} = next);
+      id = row.id;
+      title = row.title;
+      lastWrite = 0;
+      lastPosition = -1;
+      resetPlayCount?.();
+      heading.textContent = title;
+      const identity = panel.querySelector(".lc-song-player-copy");
+      identity.querySelector("h2").textContent = title;
+      identity.querySelector("p").textContent = result.author || "LightCity";
+      identity.querySelector(".lc-offline-indicator")?.remove();
+      if (localUrl) {
+        const badge = document.createElement("p");
+        badge.className = "lc-offline-indicator";
+        badge.textContent = "✓ Downloaded · Available offline";
+        identity.append(badge);
+      }
+      const art = panel.querySelector(".lc-audio-cover");
+      art.style.backgroundImage = "";
+      art.classList.remove("lc-song-artwork");
+      try {
+        const image = new URL(result.artworkUrl);
+        if (artworkUrl || (image.protocol === "https:" && /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(image.hostname))) {
+          art.style.backgroundImage = `url("${image.href}")`;
+          art.classList.add("lc-song-artwork");
+        }
+      } catch {}
+      const download = panel.querySelector(".lc-audio-download");
+      if (download) download.hidden = result.visibility === "members";
+      document.defaultView.dispatchEvent(new Event("lightcity-downloads-changed"));
+      if (isAndroid() && !localUrl) {
+        engine = await nativeAudio(audio);
+        if (!engine) throw Error("Android audio service unavailable");
+        await engine.load({url: result.url, title, videoId:id, callable:"getChurchAudioArchive", accountUid:result.visibility === "members" ? globalThis.LightCityMembers?.user?.uid : undefined, expiresAt:result.expiresAt});
+      } else {
+        audio.src = result.url;
+        audio.load();
+      }
+      audio.playbackRate = rate;
+      audio.volume = volume;
+      audio.muted = muted;
+      onTrackChange(id, title);
+      await audio.play();
+    } finally { changingTrack = false; }
+  };
   try {
     release = mountControls(audio, {
       title,
-      ...(isSong && result.visibility !== "members" ? {offlineSaved:!!localUrl, checkOfflineSaved:()=>import("./offline-library.mjs?v=1").then(module=>module.getDownload("song:"+id)), downloadOffline:async()=>{
-        const module=await import("./offline-library.mjs?v=1");
+      ...(isSong ? {offlineSaved:!!localUrl, checkOfflineSaved:()=>import("./offline-library.mjs?v=6").then(module=>module.getDownload("song:"+id)), downloadOffline:async()=>{
+        if (result.visibility === "members") throw Error("Members-only songs are available for streaming.");
+        const module=await import("./offline-library.mjs?v=6");
         if(!await module.getDownload("song:"+id))await module.downloadSong({id,title});
         await useDownloadedAudio();
         const identity=panel.querySelector(".lc-song-player-copy");
@@ -224,6 +291,8 @@ export async function createArchivePlayer({
     });
     if (result.collection === "songs") {panel.classList.add("lc-song-player");try {const imageUrl=new URL(result.artworkUrl);if(artworkUrl || (imageUrl.protocol==='https:'&&/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(imageUrl.hostname))){const art=panel.querySelector('.lc-audio-cover');if(art){art.style.backgroundImage=`url("${imageUrl.href}")`;art.classList.add('lc-song-artwork');}}}catch{}}
     if (songControls) {
+      const download = panel.querySelector(".lc-audio-download");
+      if (download) download.hidden = result.visibility === "members";
       const art = panel.querySelector(".lc-audio-cover"), controls = panel.querySelector(".lc-audio-controls"), identity = document.createElement("div"), text = document.createElement("div"), songTitle = document.createElement("h2"), artist = document.createElement("p");
       identity.className = "lc-song-player-identity"; text.className = "lc-song-player-copy"; songTitle.textContent = title; artist.textContent = result.author || "LightCity"; text.append(songTitle, artist);
       if (localUrl) {

@@ -7,7 +7,7 @@ export async function finishDirectPublication({id,db,auth,messaging,github,live}
  const ref=db.doc('churchStudioPublications/'+id),job=(await ref.get()).data();
  if(!job?.direct||job.state!=='ready')return;
  const current=await db.doc('churchVideoLibrary/current').get(),video=current.data()?.videos?.find(v=>v.id===id&&v.visibility===job.visibility);
- if(!video)return;
+ if(!video || video.visibility==='shared')return;
  const key=createHash('sha256').update('video:'+id).digest('hex'),sent=db.doc('webPushSent/'+key);
  // Reserve the same marker used by the legacy GitHub notifier before it can run.
  const lease=await db.runTransaction(async tx=>{const record=await tx.get(sent),data=record.data();if(record.exists&&!data.direct)return false;if(data?.sentAt||data?.silent)return false;if(data?.leaseUntil>Date.now())throw Error('Notification delivery is already running');tx.set(sent,{direct:true,leaseUntil:Date.now()+120000},{merge:true});return true;});

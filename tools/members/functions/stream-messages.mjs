@@ -1,3 +1,4 @@
+import {hasSharedVideo} from "./shared-video-access.mjs";
 import {createHash} from 'node:crypto';
 import {requireStudioAdmin} from './studio-publishing.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -20,7 +21,8 @@ export function createStreamMessages(deps){
   }
   const snapshot=await db.doc('churchVideoLibrary/current').get(),video=snapshot.data()?.videos?.find(v=>v.id===id);
   if(!video)throw new fail('not-found','This stream is no longer available. Refresh to open its replacement.');
-  if(!admin&&video.visibility!=='public'){
+  if(!admin&&video.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,video))throw new fail('permission-denied','Unlock this video with its link.');}
+  else if(!admin&&video.visibility!=='public'){
    const uid=request.auth?.uid;if(!uid)throw new fail('permission-denied','Church access is required for this stream.');
    const [user,member]=await Promise.all([auth.getUser(uid),db.doc('churchMembers/'+uid).get()]);
    if(user.disabled||!user.emailVerified||member.data()?.active!==true)throw new fail('permission-denied','Church access is required for this stream.');

@@ -26,7 +26,7 @@ export function createRecordedCatalog(config, { staticCatalog, library, send = f
     const declarations = await library();
     if (!Array.isArray(declarations)) throw Error('Published library unavailable');
     const access = new Map();
-    for (const item of declarations) if (/^[\w-]{11}$/.test(item.id || '') && access.get(item.id) !== 'members') access.set(item.id, item.visibility === 'public' ? 'public' : 'members');
+    for (const item of declarations) if (/^[\w-]{11}$/.test(item.id || '') && access.get(item.id) !== 'members') access.set(item.id, item.visibility);
     let dynamic = [];
     try { dynamic = await remote(); } catch { /* Existing bundled recordings continue through gateway outages. */ }
     const merged = new Map(staticCatalog.map(r => [r.videoId, r]));

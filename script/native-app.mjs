@@ -71,7 +71,10 @@ export async function nativeAudio(audio) {
           plugins(),
           import("./native/audio-element.mjs?v=offline-playback-1"),
         ]);
-        return connectNativeAudio(audio, p.audio);
+        const engine = await connectNativeAudio(audio, p.audio);
+        const detach = engine.detach;
+        engine.detach = async () => { await detach(); engines.delete(audio); };
+        return engine;
       })(),
     );
   return engines.get(audio);

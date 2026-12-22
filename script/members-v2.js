@@ -44,6 +44,7 @@ const memberCacheKey = isAndroidApp()
 function clearMemberCache() {
   try {
     localStorage.removeItem(memberCacheKey);
+    void import("/v2/src/offline-library.mjs?v=6").then(module=>module.clearMemberDownloads()).catch(()=>{});
   } catch {}
 }
 function rememberMemberLibrary(user, videos) {
@@ -248,6 +249,7 @@ async function checkAccess({
   if (!api.user || api.user.isAnonymous) {
     if (current !== version) return;
     if (inheritVerifiedLibrary()) return;
+    api.sharedVideos=[];
     publish(null);
     renderPage();
     return;
@@ -258,6 +260,9 @@ async function checkAccess({
     onCached();
   }
   try {
+    const shared = await call("getMySharedVideos", {}).catch(()=>({videos:[]}));
+    if(current!==version)return;
+    api.sharedVideos = shared.videos || [];
     if (invitation) {
       try {
         await call("redeemChurchInvitation", { invitation });
@@ -305,7 +310,7 @@ async function checkAccess({
       (preserveOnTransient || !!cached) &&
       Array.isArray(api.library) &&
       transient;
-    api.error = retain ? null : error;
+    api.error = retain || error?.code === "functions/permission-denied" ? null : error;
     if (!retain) {
       clearMemberCache();
       publish(null);
@@ -483,6 +488,15 @@ api.manageInvitations = async (data) => {
     accountUid: api.user?.uid,
   });
 };
+api.redeemSharedVideo = async (videoId, token) => {
+  await api.ready;
+  if(!api.user || api.user.isAnonymous)await api.signInForVideos();
+  const result=await call("redeemSharedVideo",{videoId,token});
+  api.sharedVideos=(await call("getMySharedVideos",{})).videos||[];
+  if(Array.isArray(api.library))api.library=[...new Map([...api.library,...api.sharedVideos].map(row=>[row.id,row])).values()];
+  window.dispatchEvent(new CustomEvent("lightcity-members-changed",{detail:{videos:api.library}}));
+  return result;
+};
 api.getSharedVideo = async (videoId) => {
   await api.ready;
   return call("getSharedChurchVideo", { videoId });
@@ -511,11 +525,12 @@ async function refreshVideoCatalogue() {
     await api.ready;
     if (!functions) return;
     const account = memberAuth.currentUser?.uid;
-    const [publicData, privateData] = await Promise.all([
+    const [publicData, privateData, sharedData] = await Promise.all([
       call("getPublicVideoLibrary"),
       Array.isArray(api.library)
         ? call("getChurchLibrary")
         : Promise.resolve(null),
+      account && !memberAuth.currentUser?.isAnonymous ? call("getMySharedVideos",{}).catch(()=>null) : Promise.resolve(null),
     ]);
     if (
       account !== memberAuth.currentUser?.uid ||
@@ -525,7 +540,9 @@ async function refreshVideoCatalogue() {
     const changed =
       JSON.stringify(publicData.videos) !== JSON.stringify(api.publicLibrary) ||
       (privateData &&
-        JSON.stringify(privateData.videos) !== JSON.stringify(api.library));
+        JSON.stringify(privateData.videos) !== JSON.stringify(api.library)) ||
+      (sharedData && JSON.stringify(sharedData.videos)!==JSON.stringify(api.sharedVideos));
+    if(sharedData)api.sharedVideos=sharedData.videos||[];
     api.publicLibrary = publicData.videos;
     const metadata = document.getElementById("lc-public-video-data");
     if (metadata)
@@ -835,6 +852,7 @@ api.signOut = async () => {
   ++version;
   clearMemberCache();
   api.user = null;
+  api.sharedVideos=[];
   publish(null);
   try {
     if (deviceAuth.currentUser)

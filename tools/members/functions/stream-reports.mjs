@@ -1,3 +1,4 @@
+import {hasSharedVideo} from "./shared-video-access.mjs";
 import {configuredNotification} from './notification-templates.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {requireStudioAdmin} from './studio-publishing.mjs';
@@ -91,7 +92,8 @@ export function createStreamReports(deps){
    const id=request.data?.videoId;if(!/^[\w-]{11}$/.test(id||''))throw new fail('invalid-argument','Choose a video.');
    const snapshot=await db.doc('churchVideoLibrary/current').get();const video=snapshot.data()?.videos?.find(v=>v.id===id);
    if(!video)throw new fail('not-found','This video is unavailable.');
-   if(video.visibility!=='public'){
+   if(video.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,video))throw new fail('permission-denied','Unlock this video with its link.');}
+   else if(video.visibility!=='public'){
     const uid=request.auth?.uid;if(!uid)throw new fail('permission-denied','Church access is required.');
     const [user,membership]=await Promise.all([auth.getUser(uid),db.doc('churchMembers/'+uid).get()]);
     if(user.disabled||!user.emailVerified||membership.data()?.active!==true)throw new fail('permission-denied','Church access is required.');
@@ -118,7 +120,8 @@ export function createStreamReports(deps){
     const snapshot=await db.doc('churchVideoLibrary/current').get();video=snapshot.data()?.videos?.find(v=>v.id===id);
    }
    if(!video)throw new fail('not-found','This video is no longer on LightCity. Refresh to open its replacement.');
-   if(!privateTest&&video.visibility!=='public'){
+   if(!privateTest&&video.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,video))throw new fail('permission-denied','Unlock this video with its link.');}
+   else if(!privateTest&&video.visibility!=='public'){
     const uid=request.auth?.uid;if(!uid)throw new fail('permission-denied','Sign in with your church account first.');
     const [user,membership]=await Promise.all([auth.getUser(uid),db.doc('churchMembers/'+uid).get()]);if(user.disabled||!user.emailVerified||membership.data()?.active!==true)throw new fail('permission-denied','Church access is required for this stream.');
    }

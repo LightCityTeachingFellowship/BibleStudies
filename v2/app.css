@@ -1816,7 +1816,14 @@ body > header #desktop-account .lc-account-initial {
   gap: 18px;
   overflow-x: auto;
   padding: 0 2px 20px;
+  scrollbar-width: none;
 }
+.lc-v2-library .lc-hub-rail::-webkit-scrollbar { display:none; }
+.lc-hub-shelf-controls { display:flex; gap:8px; align-items:center; flex:none; }
+#view .lc-v2-library .lc-hub-scroll-arrow { display:grid; place-items:center; padding:0; width:40px; height:40px; flex:none; }
+.lc-hub-scroll-arrow svg { width:22px; height:22px; }
+.lc-hub-scroll-arrow:disabled { opacity:.45; cursor:default; }
+@media(max-width:420px){ .lc-hub-shelf-controls { gap:5px; } #view .lc-v2-library .lc-hub-scroll-arrow { width:33px;height:33px; } }
 .lc-v2-library .lc-hub-rail > .lc-hub-resource {
   flex: 0 0 255px;
 }
@@ -3418,11 +3425,11 @@ body.lc-v2-inline-active #player .lc-inline-audio select {
     display: none;
   }
   .lc-publication-mobile summary:after {
-    content: "â–¸";
+    content: "\25B8";
     float: right;
   }
   .lc-publication-mobile[open] summary:after {
-    content: "â–¾";
+    content: "\25BE";
   }
   .lc-publication-mobile-content {
     padding: 24px;
@@ -6629,7 +6636,7 @@ body.lc-v2-watch-active:has(.lc-song-player) .lc-v2-watch-title-row,body.lc-v2-w
 #player .lc-song-player-identity .watch-menu-panel button[hidden]{display:none!important}
 
 body.lc-v2-watch-active:has(.lc-song-player){
-  --song-player-width: min(94vw, 900px);
+  --song-player-width: min(99.5vw, 900px);
   --song-player-height: clamp(420px, 100dvh - 150px, 1180px);
   --song-content-width: min(100%, 720px);
   --song-control-size: clamp(52px, 7dvh, 86px);
@@ -6658,7 +6665,7 @@ body.lc-v2-watch-active:has(.lc-song-player){
 @media (max-width:900px){
   body.lc-v2-watch-active:has(.lc-song-player){
     --song-header-offset:var(--lc-header-height, 66px);
-    --song-player-height:calc(100dvh - var(--song-header-offset) - 66px - env(safe-area-inset-bottom));
+    --song-player-height:calc(100dvh - var(--song-header-offset) - 60px - env(safe-area-inset-bottom));
   }
 }
 @media (max-height:470px), (max-width:360px){
@@ -6701,7 +6708,7 @@ body.lc-v2-watch-active:has(.lc-song-player){
 /* Downloads use the same palette, shared cards and controls as the app. */
 body.lc-offline-downloads { overflow:auto; background:var(--bg); color:var(--text); }
 .lc-downloads-shell { max-width:1440px; margin:auto; padding:16px clamp(14px,3vw,40px) 36px; }
-.lc-downloads-header { position:static; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0 24px; }
+.lc-downloads-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .lc-downloads-header img { display:block; width:clamp(124px,15vw,210px); height:auto; }
 .lc-offline-downloads a { color:var(--text); text-decoration:none; }
 .lc-downloads-intro,.lc-download-empty,#download-player,.lc-download-card { background:var(--panel); border:1px solid var(--border); border-radius:var(--lc-card-border-radius); }
@@ -6709,9 +6716,21 @@ body.lc-offline-downloads { overflow:auto; background:var(--bg); color:var(--tex
 .lc-downloads-intro h1 { font:700 clamp(26px,4vw,34px)/1.2 var(--lc-font-heading); margin:0; }
 #download-status,.lc-download-card-info p,.lc-download-card-info span,.lc-download-empty p { color:var(--muted); }
 .lc-download-filters { position:static; display:flex; gap:8px; flex-wrap:wrap; }
-.lc-offline-downloads:not(.lc-offline-playing) button,.lc-download-back,.lc-download-empty a { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:9px 16px; font:500 14px var(--lc-font-heading); cursor:pointer; }
+.lc-download-back,.lc-download-empty a { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:9px 16px; font:500 14px var(--lc-font-heading); cursor:pointer; }
 .lc-download-filters button[aria-pressed="true"],.lc-download-card-actions button:first-child,.lc-download-empty a { background:var(--accent); color:#111; border-color:var(--accent); }
-#download-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr)); gap:15px; }
+#download-list { min-width:0; }
+#download-list[hidden],.lc-download-song-list[hidden],#download-list .lc-hub-grid[hidden] { display:none; }
+body.lc-offline-downloads:not(.lc-offline-playing) #view.lc-downloads-shell {
+  left:0; bottom:0; width:auto; max-width:none;
+  padding:calc(var(--lc-header-height,74px) + 24px) clamp(14px,3vw,40px) 32px;
+}
+.lc-download-song-list { grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); }
+#view .lc-download-song-list .lc-song-row { flex-wrap:nowrap; }
+#view .lc-download-song-list .lc-song-row-art { flex:0 0 clamp(64px,16vw,72px); }
+#view .lc-download-song-list .lc-song-row-content a { flex-basis:auto; }
+.lc-download-song-list .lc-offline-indicator { margin:0; }
+.lc-download-back { white-space:nowrap; }
+
 .lc-download-card { display:grid; grid-template-columns:88px minmax(0,1fr); gap:12px; align-items:center; padding:14px; }
 .lc-download-card-art { position:relative; display:grid; place-items:center; width:88px; aspect-ratio:1; background:var(--song-cover-bg); color:var(--song-note); border-radius:9px; overflow:hidden; }
 .lc-download-card-art svg { width:48%; height:48%; }
@@ -6753,8 +6772,12 @@ body.lc-offline-playing:has(.lc-song-player) {
 }
 body.lc-offline-playing #player .lc-song-player-copy .lc-offline-indicator { grid-column:1/-1; }
 body.lc-offline-playing #player .lc-archive-player { height:100%; }
-.lc-offline-reading { max-width:820px; margin:24px auto; font-family:var(--lc-font-body); line-height:1.65; }
-.lc-offline-downloads .lc-hub-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; }
+.lc-offline-reading { max-width:90ch; margin:24px auto; padding:clamp(16px,3vw,32px); border:1px solid var(--border); border-radius:var(--lc-card-border-radius); background:var(--panel); font-family:var(--lc-font-body); line-height:1.65; }
+.lc-offline-reading main { position:static; width:auto; height:auto; overflow:visible; padding:0; }
+.lc-offline-reading :is(h2,h3,h4) { margin-block:1.3em .45em; }
+.lc-offline-reading p { margin-block:.65em; }
+.lc-offline-reading table { max-width:100%; display:block; overflow-x:auto; }
+.lc-offline-downloads .lc-hub-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:16px; }
 .lc-offline-downloads .lc-hub-resource { border:1px solid var(--border); border-radius:var(--lc-card-border-radius); background:var(--panel); overflow:hidden; }
 .lc-offline-downloads .lc-hub-resource h3 { font:600 18px/1.35 var(--lc-font-heading); margin:6px 0; }
 
@@ -6775,3 +6798,15 @@ body.lc-offline-playing #player .lc-archive-player { height:100%; }
 .lc-audio-download[aria-pressed="true"] {color:var(--accent)!important;}
 
 .lc-startup-downloads:not([hidden]) { display:inline-block; color:var(--text); text-decoration:underline; padding:12px; }
+
+#lc-connection-status {
+  position:fixed; z-index:10001; left:0; right:0; bottom:0;
+  background:var(--panel); color:var(--text); border-top:1px solid var(--border);
+  padding:7px 16px calc(7px + env(safe-area-inset-bottom)); text-align:center;
+  font:500 13px/1.4 var(--lc-font-body);
+  pointer-events:none;
+}
+#lc-connection-status[data-connected="true"] { background:#45d547; color:#000; }
+#lc-connection-status[hidden] { display:none; }
+body:has(> nav) #lc-connection-status { bottom:calc(60px + env(safe-area-inset-bottom)); padding-bottom:7px; }
+@media(min-width:901px){body:has(> nav) #lc-connection-status {bottom:0;}}

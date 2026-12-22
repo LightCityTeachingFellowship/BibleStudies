@@ -1,3 +1,4 @@
+import {linkToken,sharedLink} from "./shared-video-access.mjs";
 import {listVersion,removeStudioVideo} from './studio-removal.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {requireStudioAdmin} from './studio-publishing.mjs';
@@ -61,18 +62,19 @@ export function createDirectPublishing(deps) {
   },
   async status(request){
    await requireStudioAdmin(request,deps);const {videoId:id,visibility}=request.data||{};
-   if(!valid(id)||!['public','members'].includes(visibility))throw new fail('invalid-argument','Invalid publication.');
+   if(!valid(id)||!['public','members','shared'].includes(visibility))throw new fail('invalid-argument','Invalid publication.');
    const publication=(await db.doc('churchStudioPublications/'+id).get()).data();
    if(publication?.state==='removed')return {state:'removed',message:'This video has been removed from LightCity.'};
    try{await promote(id);}catch{}
    const current=await db.doc('churchVideoLibrary/current').get(),row=current.data()?.videos?.find(v=>v.id===id&&v.visibility===visibility);
-   return row?{state:'ready',url:shareVideoUrl(id),title:row.title||'LightCity video'}:{state:'publishing',message:'Video saved. Waiting for its matching live or recorded audio; GitHub is not required.'};
+   return row?{state:'ready',url:visibility==='shared'?sharedLink(id,publication.shareToken):shareVideoUrl(id),title:row.title||'LightCity video'}:{state:'publishing',message:'Video saved. Waiting for its matching live or recorded audio; GitHub is not required.'};
   }
  };
  async function queuePublication(data,uid,expectedVersion){
    const {videoId:id,visibility,replaceVideoId:from}=data||{};
+   if(visibility==='shared'&&from)throw new fail('invalid-argument','Publish a new private link instead of replacing this video.');
    if(data?.notifyViewers!==undefined&&typeof data.notifyViewers!=='boolean')throw new fail('invalid-argument','Choose whether to notify viewers.');
-   if(!valid(id)||!['public','members'].includes(visibility)||(from!==undefined&&(!valid(from)||from===id)))throw new fail('invalid-argument','Enter a valid YouTube link and audience.');
+   if(!valid(id)||!['public','members','shared'].includes(visibility)||(from!==undefined&&(!valid(from)||from===id)))throw new fail('invalid-argument','Enter a valid YouTube link and audience.');
    const availability={audio:Promise.resolve().then(recordings),feeds:Promise.resolve().then(()=>live.catalog())};
    availability.audio.catch(()=>{});availability.feeds.catch(()=>{});
    let title;
@@ -122,7 +124,7 @@ export function createDirectPublishing(deps) {
     const operationId=randomUUID(),index=old?currentVideos.findIndex(v=>v.id===from):-1;
     const placement=old?{index,afterId:currentVideos[index-1]?.id||null,beforeId:currentVideos[index+1]?.id||null}:null;
     tx.set(studioRef,{...studio.data(),removed:removed.filter(r=>r.id!==id),entries:[{video,state:'pending',operationId,createdAt:now(),sourceSeen:false,...(placement?{placement}:{})},...entries.filter(e=>e.video.id!==id)]});
-    tx.set(jobRef,{direct:true,videoId:id,visibility,title,operationId,notifyViewers:!from&&data.notifyViewers!==false,requestedBy:uid,requestedAt:now(),state:'pending',...(from?{replaceVideoId:from,placement}:{})});
+    tx.set(jobRef,{direct:true,videoId:id,visibility,title,operationId,notifyViewers:visibility!=='shared'&&!from&&data.notifyViewers!==false,...(visibility==='shared'?{shareToken:linkToken()}: {}),requestedBy:uid,requestedAt:now(),state:'pending',...(from?{replaceVideoId:from,placement}:{})});
    });
    try{await promote(id,availability);}catch{/* The readiness poll/helper retries without losing the publication. */}
    return {state:'publishing',videoId:id,visibility};

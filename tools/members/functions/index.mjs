@@ -1,3 +1,4 @@
+import {createSharedVideoAccess} from "./shared-video-access.mjs";
 import {createSongActivity} from './song-activity.mjs';
 import {createCaptionIndexer,newCaptionReplacementIds} from './caption-indexer.mjs';
 import {createCaptionSearch} from './caption-search.mjs';
@@ -65,6 +66,9 @@ const handlers = createMemberHandlers({ audio, live, auth: getAuth(), db: getFir
 const options = { invoker: 'public', region: 'us-central1', maxInstances: 5, cors: ['https://lightcityfellowship.com', 'https://www.lightcityfellowship.com', 'https://lightcityteachingfellowship.github.io', /^http:\/\/localhost(:\d+)?$/] };
 export const registerChurchMember = onCall({ ...options, secrets: [registrationCode] }, handlers.registerChurchMember);
 export const getChurchLibrary = onCall(options, handlers.getChurchLibrary);
+const sharedVideos=createSharedVideoAccess({db:getFirestore(),auth:getAuth(),fail:HttpsError});
+export const getMySharedVideos=onCall(options,sharedVideos.list);
+export const redeemSharedVideo=onCall(options,sharedVideos.redeem);
 export const linkChurchDevice = onCall(options, handlers.linkChurchDevice);
 export const unlinkChurchDevice = onCall(options, handlers.unlinkChurchDevice);
 

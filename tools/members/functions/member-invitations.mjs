@@ -23,7 +23,7 @@ export function createMemberInvitations(deps){
     const published=current.data()?.videos,studio=snapshot.data()||{};
     if(!Array.isArray(published))throw new fail('unavailable','The library could not be checked. Refresh Studio and try again.');
     const source=mergeStudioVideos(desired.data()?.videos||published,studio,{pending:true});
-    const candidate=source.find(v=>v.id===id&&['public','members'].includes(v.visibility));
+    const candidate=source.find(v=>v.id===id&&['public','members','shared'].includes(v.visibility));
     if(publication.data()?.state==='removed'||published.some(v=>v.id===id)||!candidate)
      throw new fail('failed-precondition','This video is not waiting for publication. Refresh Studio.');
     const at=now(),retryRequests={...studio.retryRequests,[id]:at};

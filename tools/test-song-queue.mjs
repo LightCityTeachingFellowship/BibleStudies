@@ -13,6 +13,7 @@ assert.equal(shuffle.next(rows, "c", { direction: -1 }).id, "a");
 assert.equal(shuffle.next(rows, "a").id, "c");
 assert.equal(shuffle.next(rows, "c", { repeat: "all" }).id, "a");
 assert.equal(shuffle.next(rows, "a").id, "b");
-assert.equal(shuffle.next(rows, "b").id, "c");
+assert.equal(shuffle.next(rows, "b"), null);
+assert.equal(shuffle.next(rows, "b",{repeat:"all"}).id,"a");
 assert.equal(nextSong(rows,"missing"),null);
 console.log("PASS: song sequence, shuffle and repeat boundaries");

@@ -398,7 +398,13 @@ export function mount({
   audio.preload = "metadata";
   audio.crossOrigin = "anonymous";
   panel.append(kind, heading, audio, message);
-  const releaseControls = mountAudioControls(audio, { videoId, title });
+  const publicAudio = () => {const api=globalThis.LightCityMembers;return api?.publicLibrary?.some(row=>row.id===videoId) || (!!api?.user?.uid && api.library?.some(row=>row.id===videoId));};
+  const savedDownload = () => import("/v2/src/offline-library.mjs?v=6").then(module=>module.getDownload("audio:"+videoId)).catch(()=>null);
+  const releaseControls = mountAudioControls(audio, { videoId, title, ...(publicAudio() ? {
+    offlineSaved:false, checkOfflineSaved:savedDownload,
+    downloadOffline:async()=>{const module=await import("/v2/src/offline-library.mjs?v=6");if(!await module.getDownload("audio:"+videoId))await module.downloadPublicAudio({id:videoId,title},globalThis.LightCityMembers);},
+  } : {}) });
+  if(publicAudio())void savedDownload().then(saved=>{if(saved)window.dispatchEvent(new Event("lightcity-downloads-changed"));});
   let speed;
   if (!existingAudio) {
     speed = element("select");
@@ -477,13 +483,33 @@ export function mount({
     }
     return player;
   }
+  let localAudioUrl = null, localSwitch = null;
+  async function useLocalAudio() {
+    if (disposed || localAudioUrl || item.mode !== "audio") return;
+    if (localSwitch) return localSwitch;
+    localSwitch = (async()=>{
+      const saved=await savedDownload();
+      if (!saved?.blob || disposed || item.mode !== "audio") return;
+      const seconds=audio.currentTime||0, rate=audio.playbackRate, playing=!audio.paused, volume=audio.volume, muted=audio.muted;
+      if (typeof audio.hasOwnProperty === "function" && Object.prototype.hasOwnProperty.call(audio,"currentTime")) {
+        const engine=await nativeAudio(audio);if(engine){await engine.stop();await engine.detach();}
+      } else audio.pause();
+      if(disposed)return;
+      localAudioUrl=URL.createObjectURL(saved.blob);expiresAt=0;
+      audio.addEventListener("loadedmetadata",()=>{if(disposed)return;audio.currentTime=Math.min(seconds,audio.duration||Infinity);audio.playbackRate=rate;audio.volume=volume;audio.muted=muted;if(playing)void audio.play().catch(()=>{});},{once:true});
+      audio.src=localAudioUrl;audio.load();
+    })().finally(()=>{localSwitch=null;});
+    return localSwitch;
+  }
+  on(window,"lightcity-downloads-changed",()=>void useLocalAudio().catch(()=>{}));
+  on(window,"offline",()=>void useLocalAudio().catch(()=>{}));
   let preparedAudio = null,
     preparation = null,
     preparedOwner = null,
     nativeCleanup = Promise.resolve();
   const playbackOwner = () => globalThis.LightCityMembers?.user?.uid || "";
   async function prepareBackgroundAudio() {
-    if (disposed) return null;
+    if (disposed || localAudioUrl) return null;
     if (
       preparedOwner === playbackOwner() &&
       preparedAudio?.expiresAt > Date.now() + 30000
@@ -627,6 +653,7 @@ export function mount({
     loadAudio: async (signal) => {
       await nativeCleanup;
       if (signal.aborted || disposed) return;
+      if(localAudioUrl){await waitForMetadata(audio,signal);return;}
       if (
         !audio.getAttribute("src") ||
         expiresAt <= Date.now() + 30000 ||
@@ -701,6 +728,7 @@ export function mount({
     dispose: () => {
       disposed = true;
       health.dispose();
+      if(localAudioUrl)URL.revokeObjectURL(localAudioUrl);
       releaseControls();
       clearTimeout(retryTimer);
       listeners.forEach((remove) => remove());
@@ -765,6 +793,7 @@ export function mount({
       changing ||
       recovering ||
       !wantsPlayback ||
+      localAudioUrl ||
       item.mode !== "audio" ||
       retries >= 3
     )

@@ -40,6 +40,7 @@ export function createSongShuffle(random = Math.random) {
     let remaining = [...tracks.values()].filter(track => !played.has(track.id));
     if (!remaining.length && repeat === "all") {
       played.clear();
+      played.add(id);
       remaining = [...tracks.values()].filter(track => track.id !== id || tracks.size === 1);
     }
     const track = remaining[Math.floor(random() * remaining.length)];

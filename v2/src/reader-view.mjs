@@ -29,6 +29,17 @@ export function createReaderView({
     revoked = false,
     unsubscribeAccess = null,
     originalReader = null;
+  let downloaded = null;
+  async function showDownloaded() {
+    if (!downloaded || disposed || revoked) return false;
+    const {renderDownloadedReading} = await import("./offline-media.mjs?v=4");
+    if(disposed||revoked)return false;
+    originalReader?.dispose(); originalReader=null;
+    title.hidden=true;full.hidden=true;status.textContent="";loading.hidden=true;
+    services.setSearchScope?.(downloaded.kind);
+    services.markBottomNavigation?.(downloaded.kind === "Summary" ? "/v2/summaries" : "/v2/articles", "/v2/read");
+    renderDownloadedReading(document,content,downloaded); return true;
+  }
   async function load() {
     try {
       const requested = url.searchParams.get("url");
@@ -39,13 +50,10 @@ export function createReaderView({
         !/^https?:$/.test(target.protocol)
       )
         throw Error("Invalid reading link");
-      const saved = await import("./offline-library.mjs?v=2").then(module => module.getDownload("reading:"+target.pathname)).catch(()=>null);
-      if (saved && !disposed) {
-        const notice = document.createElement("p");
-        notice.className = "lc-offline-indicator";
-        notice.textContent = "✓ Downloaded · Available offline";
-        title.insertAdjacentElement("afterend", notice);
-      }
+      const saved = await import("./offline-library.mjs?v=6").then(module => module.getDownload("reading:"+target.pathname)).catch(()=>null);
+      downloaded=saved;
+      if(saved && await showDownloaded())return;
+      if(saved && !disposed){const notice=document.createElement("p");notice.className="lc-offline-indicator";notice.textContent="✓ Downloaded · Available offline";title.insertAdjacentElement("afterend",notice);}
       await waitForReadingSession(services.session, controller.signal);
       if (disposed) return;
       let catalogue;
@@ -161,7 +169,8 @@ export function createReaderView({
               ? ""
               : "Bible tools could not load. Refresh to try again.";
         },
-        onError: (error) => {
+        onError: async (error) => {
+          if(downloaded && !document.defaultView.navigator.onLine && await showDownloaded())return;
           if (!disposed && !revoked) {
             loading.hidden = true;
             title.hidden = false;
@@ -173,6 +182,7 @@ export function createReaderView({
         },
       });
     } catch (error) {
+      if(downloaded && !document.defaultView.navigator.onLine && await showDownloaded())return;
       if (!disposed && !revoked) {
         loading.hidden = true;
         status.textContent =

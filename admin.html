@@ -23,7 +23,7 @@ studio_app: true
     <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=songs-1">
     <script
       type="module"
-      src="{{ '/script/admin.mjs' | relative_url }}?v=library-songs-1"
+      src="{{ '/script/admin.mjs' | relative_url }}?v=shared-video-1"
     ></script>
     <script
       type="module"
@@ -391,6 +391,7 @@ studio_app: true
                 ><select id="admin-audience">
                   <option value="members">Church members</option>
                   <option value="public">Everyone (public)</option>
+                  <option value="shared">Anyone with the link</option>
                   <option value="test">Only my devices (private test)</option></select
                 ><button id="admin-publish" class="primary">Publish and prepare link</button>
               </form>

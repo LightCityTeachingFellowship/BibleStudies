@@ -28,7 +28,7 @@ export async function syncStudioBackup({id,db,github}){
  for(let attempt=0;attempt<3;attempt++){
   const job=(await ref.get()).data();if(!job?.direct||!['ready','removed'].includes(job.state)||(job.backedUp&&!repair))return;
   const version=job.operationId||job.requestedAt;
-  if(job.state==='removed')await github.remove(job.removedIds||[id]);else await github.add(id,job.visibility,job.replaceVideoId,job.placement);
+  if(job.state==='removed')await github.remove(job.removedIds||[id]);else if(job.visibility!=='shared')await github.add(id,job.visibility,job.replaceVideoId,job.placement);
   const confirmed=await db.runTransaction(async tx=>{const latest=(await tx.get(ref)).data();if((latest?.operationId||latest?.requestedAt)!==version||latest?.state!==job.state)return false;tx.set(ref,{backedUp:true},{merge:true});return true;});
   if(confirmed)return;repair=true;
  }

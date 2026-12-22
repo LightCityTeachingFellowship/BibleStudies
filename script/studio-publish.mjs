@@ -234,7 +234,7 @@ export function setupStudioPublisher({
       if (
         saved?.uid === api().user.uid &&
         streamId(saved.videoId) &&
-        ["public", "members", "test"].includes(saved.visibility)
+        ["public", "members", "shared", "test"].includes(saved.visibility)
       ) {
         job = saved;
         busy = true;
@@ -326,14 +326,13 @@ export function setupStudioPublisher({
       if (submitting === attempt) submitting = null;
     }
   }
+  get("admin-audience").addEventListener("change",()=>{const checkbox=get("admin-notify-viewers");if(checkbox){checkbox.disabled=get("admin-audience").value==="shared";if(checkbox.disabled)checkbox.checked=false;}});
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     await publish({
       videoId: streamId(get("admin-quick").value),
       visibility: get("admin-audience").value,
-      notifyViewers:
-        get("admin-audience").value === "test" ||
-        get("admin-notify-viewers")?.checked !== false,
+      notifyViewers: get("admin-audience").value !== "shared" && (get("admin-audience").value === "test" || get("admin-notify-viewers")?.checked !== false),
     });
   });
   if (replaceDialog && replaceForm) {

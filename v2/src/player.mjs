@@ -41,10 +41,10 @@ export function createPlayerService({ mount, authorize, createController }) {
         : null;
     const token = ++request;
     // Authorization is checked even if a card was rendered from cached data.
-    const allowed = await authorize(id, kind);
+    const allowed = await authorize(id, kind, mode);
     if (token !== request) return false;
     if (!allowed) throw Error("This recording is unavailable");
-    if (current?.id === id && current.kind === kind) {
+    if (current?.id === id && current.kind === kind && !(current.mode !== mode && current.controller.localAudio)) {
       if (current.mode !== mode) {
         await current.controller.switchTo(mode, { preservePlaying });
         if (token !== request) return false;
@@ -69,6 +69,12 @@ export function createPlayerService({ mount, authorize, createController }) {
       startSeconds: position,
       mount,
       onPlaybackChange: publish,
+      onTrackChange: (nextId, nextTitle) => {
+        if (current?.controller !== controller) return;
+        current.id = nextId;
+        current.title = nextTitle;
+        publish();
+      },
     });
     if (token !== request) {
       controller.dispose();

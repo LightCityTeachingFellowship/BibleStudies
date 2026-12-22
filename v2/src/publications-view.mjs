@@ -150,7 +150,7 @@ export function createPublicationView({ document, services, kind }) {
     a.onclick = event => {
       if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      void import("./offline-library.mjs?v=1").then(async offline => {
+      void import("./offline-library.mjs?v=6").then(async offline => {
         if (!await offline.openDownloaded("reading:" + new URL(row.url, document.location.origin).pathname)) location.assign(a.href);
       }).catch(() => location.assign(a.href));
     };
@@ -239,21 +239,21 @@ export function createPublicationView({ document, services, kind }) {
             menu.open = false;
             try {
               await fn();
-            } catch {
-              status.textContent = "Unable to complete this action.";
+            } catch (error) {
+              status.textContent = error?.message || "Unable to complete this action.";
             }
           }),
         );
-      if (row.visibility !== "members") { action("Download for offline reading", "offline", async () => {
+      if (row.visibility !== "members" || services.session.state.status === "member") { action("Download for offline reading", "offline", async () => {
         status.textContent = "Downloading reading…";
-        const {downloadReading} = await import("./offline-library.mjs?v=1");
-        const offline=await import("./offline-library.mjs?v=1");
-        if(!await offline.getDownload(downloadKey))await downloadReading(row);
-        await offline.showDownloadState(downloadKey,offlineAction,headingRow,"Download for offline reading");
+        const {downloadReading} = await import("./offline-library.mjs?v=6");
+        const offline=await import("./offline-library.mjs?v=6");
+        if(!await offline.getDownload(downloadKey))await downloadReading(row,services.api);
+        await offline.showDownloadState(downloadKey,offlineAction,heading,"Download for offline reading");
         status.textContent = "Reading downloaded. Open My library → Downloads.";
       });
       const offlineAction=panel.lastElementChild,downloadKey="reading:"+new URL(row.url,location.origin).pathname;
-      void import("./offline-library.mjs?v=1").then(module=>module.showDownloadState(downloadKey,offlineAction,headingRow,"Download for offline reading")).catch(()=>{});
+      void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState(downloadKey,offlineAction,heading,"Download for offline reading")).catch(()=>{});
       }
       action("Save " + kind.toLowerCase() + " for later", "save", async () => {
         const study = await services.getStudy(),

@@ -11,8 +11,15 @@ export function installStartupGate({
     spinner = document.getElementById("app-startup-spinner"),
     retry = document.getElementById("app-startup-retry");
   if (!overlay) return () => {};
+  const openOffline = () => {
+    const url = new URL(window.location.href), path = url.pathname.toLowerCase();
+    let key;
+    if(path === "/v2/watch/") {const id=url.searchParams.get("v");if(id)key=(url.searchParams.get("kind")==="archive"?"song:":"audio:")+id;}
+    if(path === "/v2/read/" && url.searchParams.get("url")){try{const reading=new URL(url.searchParams.get("url"),url.origin);if(reading.origin===url.origin)key="reading:"+reading.pathname;}catch{}}
+    window.location.replace("/v2/downloads/"+(key?"?open="+encodeURIComponent(key):""));
+  };
   if (!window.navigator.onLine) {
-    window.location.replace("/v2/downloads/");
+    openOffline();
     return () => {};
   }
   const downloads = document.createElement("a");
@@ -22,7 +29,7 @@ export function installStartupGate({
   overlay.append(downloads);
   downloads.hidden = true;
   const goOffline = () => {
-    if (!done) window.location.replace("/v2/downloads/");
+    if (!done) openOffline();
   };
   let done = false,
     revision = 0,
@@ -38,7 +45,7 @@ export function installStartupGate({
       retry.hidden = true;
       return;
     }
-    if (state.status === "authenticated" || api.error) {
+    if (api.error) {
       message.textContent =
         "We could not confirm your account access. Check your connection and try again.";
       spinner.hidden = true;
@@ -46,7 +53,7 @@ export function installStartupGate({
       downloads.hidden = false;
       return;
     }
-    if (state.status !== "member" && state.status !== "public") return;
+    if (!["member","public","authenticated"].includes(state.status)) return;
     message.textContent = "Preparing your library…";
     spinner.hidden = false;
     retry.hidden = true;

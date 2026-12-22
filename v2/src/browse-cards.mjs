@@ -47,7 +47,7 @@ export function createBrowseCards({
     try {
       if (mode === "audio") {
         try {
-          const offline = await import("./offline-library.mjs?v=1");
+          const offline = await import("./offline-library.mjs?v=6");
           if (await offline.openDownloaded("audio:" + item.id)) return;
         } catch {}
       }
@@ -246,23 +246,23 @@ export function createBrowseCards({
       });
       options.append(b);
     };
-    if (services.api?.publicLibrary?.some(row => row.id === item.id)) {
-      action("Download audio for offline listening", "offline", async () => {
+    const publicAudio=services.api?.publicLibrary?.some(row=>row.id===item.id);
+    if (publicAudio || (services.session.state.status === "member" && services.session.state.library?.some(row=>row.id===item.id))) {
+      const offlineLabel=defaultMode==="video"?"Download audio for offline listening":"Download for offline listening";
+      action(offlineLabel, "offline", async () => {
         status.textContent = "Downloading audio…";
-        const {downloadPublicAudio} = await import("./offline-library.mjs?v=1");
-        const offline=await import("./offline-library.mjs?v=1");
+        const {downloadPublicAudio} = await import("./offline-library.mjs?v=6");
+        const offline=await import("./offline-library.mjs?v=6");
         if(!await offline.getDownload("audio:"+item.id))await downloadPublicAudio(item, services.api);
-        await offline.showDownloadState("audio:"+item.id,offlineAction,heading,"Download audio for offline listening");
+        await offline.showDownloadState("audio:"+item.id,offlineAction,heading,offlineLabel);
         status.textContent = "Audio downloaded. Open My library → Downloads.";
       });
       const offlineAction=options.lastElementChild;
-      action("Download to device","download",async()=>{
-        const offline=await import("./offline-library.mjs?v=1"),saved=await offline.getDownload("audio:"+item.id);
-        if(saved?.blob){offline.saveFile(saved.blob,item.title,".m4a");return;}
-        const result=await services.api.getAudio(item.id,false,true);
-        const link=document.createElement("a");link.href=result.url;link.download=item.title+".m4a";document.body.append(link);link.click();link.remove();
+      action(defaultMode==="video"?"Download audio to device":"Download to device","download",async()=>{
+        const offline=await import("./offline-library.mjs?v=6");
+        await offline.downloadAudioToDevice(item,services.api);
       });
-      void import("./offline-library.mjs?v=1").then(module=>module.showDownloadState("audio:"+item.id,offlineAction,heading,"Download audio for offline listening")).catch(()=>{});
+      void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState("audio:"+item.id,offlineAction,heading,offlineLabel)).catch(()=>{});
     }
     action("Save " + defaultMode + " for later", "save", async () => {
       const { toggleSavedVideo } = await import("./save-video.mjs?v=app-v2-1");

@@ -1,4 +1,5 @@
-import { createBrowseCards } from "./browse-cards.mjs?v=offline-downloads-1";
+import {accountVideos} from "./shared-video-library.mjs";
+import { createBrowseCards } from "./browse-cards.mjs?v=reading-download-1";
 import {
   audioLibrary,
   filterAudio,
@@ -108,7 +109,7 @@ export function createAudioView({
   function update(state) {
     tabs.hidden = state.status !== "member";
     if (tabs.hidden) category.value = "all";
-    const member = state.status === "member" ? state.library : null;
+    const member = state.user ? accountVideos(api,state) : null;
     rows = audioLibrary({
       publicVideos: api.publicLibrary || [],
       memberVideos: member,

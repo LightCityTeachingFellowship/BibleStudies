@@ -1,3 +1,4 @@
+import {accountVideos} from "./shared-video-library.mjs";
 import { menuButton } from "./content-menu.mjs";
 export function createHomeView({ document, api, services }) {
   const imageLink = document.createElement("a"),
@@ -276,11 +277,7 @@ export function createHomeView({ document, api, services }) {
   function update(state) {
     if (disposed) return;
     const rows =
-      state.status === "member" && Array.isArray(state.library)
-        ? state.library
-        : Array.isArray(api.publicLibrary)
-          ? api.publicLibrary
-          : [];
+      accountVideos(api,state);
     selected =
       rows.find((item) => /^[A-Za-z0-9_-]{11}$/.test(item.id || "")) || null;
     title.textContent = selected?.title || "Latest video unavailable";

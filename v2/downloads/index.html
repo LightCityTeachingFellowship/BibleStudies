@@ -1,29 +1,42 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LightCity Downloads</title><link rel="stylesheet" href="/v2/app.css?v=offline-layout-2"><link rel="stylesheet" href="/style/audio-controls.css?v=offline-downloads-2"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LightCity Downloads</title><link rel="stylesheet" href="/v2/app.css?v=publication-arrow-1"><link rel="stylesheet" href="/style/audio-controls.css?v=offline-downloads-2"></head>
 <body class="lc-offline-downloads">
-<header class="lc-downloads-header"><a href="/v2/" aria-label="LightCity home"><img src="/images/LightCityLOGO.jpg" alt="LightCity Teaching Fellowship"></a><a class="lc-download-back" id="download-back" href="/v2/library/">← My library</a></header>
+<header class="lc-downloads-header"><a href="/v2/" class="brand" aria-label="LightCity home"><img src="/images/LightCityLOGO.jpg" alt="LightCity Teaching Fellowship"></a><a class="lc-download-back" id="download-back" href="/v2/library/">← My library</a></header>
 <main class="lc-downloads-shell">
 <section class="lc-browse-header lc-downloads-intro"><h1>Downloads</h1><p id="download-status" role="status">Loading downloads…</p><nav class="lc-download-filters" aria-label="Download categories"></nav></section>
 <section id="download-player" hidden></section>
 <section id="download-list"></section>
 </main>
 <script type="module">
-import {downloads,renderOfflineLibrary} from "/v2/src/offline-library.mjs?v=2";
-import {createArchivePlayer} from "/v2/src/archive-player.mjs?v=offline-playback-3";
+import {installConnectionStatus} from "/v2/src/connection-status.mjs?v=1";
+import {downloads,renderOfflineLibrary} from "/v2/src/offline-library.mjs?v=6";
+import {createArchivePlayer} from "/v2/src/archive-player.mjs?v=reading-download-1";
 import {menuButton} from "/v2/src/content-menu.mjs";
 import {mountAudioControls} from "/script/audio-controls.mjs?v=song-transport-1";
+import {createDownloadedAudio,renderDownloadedReading} from "/v2/src/offline-media.mjs?v=4";
 const status=document.getElementById("download-status"),list=document.getElementById("download-list"),player=document.getElementById("download-player");
 document.documentElement.dataset.theme=["light","lightMODE"].includes(localStorage.getItem("theme"))?"light":"dark";
 list.className="lc-v2-library";
+installConnectionStatus(document,window);
 const key=new URL(location.href).searchParams.get("open");
-const rows=await downloads(),item=rows.find(row=>row.key===key);
+const rows=await downloads();let item=rows.find(row=>row.key===key);
 const back=document.getElementById("download-back");
+function openOnlineSong() {
+  if(item?.kind!=="Song" || !navigator.onLine)return;
+  const url=new URL("/v2/watch/",location.origin);
+  url.searchParams.set("kind","archive");url.searchParams.set("mode","audio");url.searchParams.set("v",item.key.slice(5));
+  const time=document.querySelector("#player audio")?.currentTime;
+  if(Number.isFinite(time)&&time>0)url.searchParams.set("t",String(time));
+  location.replace(url.href);
+}
+if(item?.kind==="Song"&&navigator.onLine)openOnlineSong();
 if(!navigator.onLine){back.href="/v2/";back.textContent="Try again";}
 if(item){back.href="/v2/downloads/";back.textContent="← Downloads";}
 window.addEventListener("online",()=>{if(!item){back.href="/v2/library/";back.textContent="← My library";}});
 window.addEventListener("offline",()=>{if(!item){back.href="/v2/";back.textContent="Try again";}});
 if(!item){
  document.querySelector(".lc-download-filters").remove();
+ document.querySelector(".lc-downloads-shell").id="view";
  await renderOfflineLibrary({document,container:list,status});
  document.addEventListener("click",event=>{for(const menu of document.querySelectorAll("details.lc-hub-card-menu[open]"))if(!menu.contains(event.target))menu.open=false;});
 }else {
@@ -39,27 +52,27 @@ if(!item){
   menu.className="watch-menu lc-library-menu";toggle.setAttribute("aria-label","More song actions");
   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
   options.className="watch-menu-panel";
-  options.append(menuButton(document,"Downloaded for offline","offline",()=>{menu.open=false}),menuButton(document,"Download to device","download",async()=>{menu.open=false;const {saveFile}=await import("/v2/src/offline-library.mjs?v=2");saveFile(item.blob,item.title,".mp3")}));
+  options.append(menuButton(document,"Downloaded for offline","offline",()=>{menu.open=false}),menuButton(document,"Download to device","download",async()=>{menu.open=false;const {saveFile}=await import("/v2/src/offline-library.mjs?v=6");saveFile(item.blob,item.title,".mp3")}));
   menu.append(toggle,options);titleRow.append(menu);player.append(titleRow);
   document.addEventListener("pointerdown",event=>{if(menu.open&&!menu.contains(event.target))menu.open=false;});
   const tracks=rows.filter(row=>row.kind==="Song").map(row=>({id:row.key.slice(5),title:row.title}));
-  const id=item.key.slice(5),positionKey="lc-offline-position:"+item.key;
+  const id=item.key.slice(5);
   await createArchivePlayer({id,title:item.title,document,mount,offlineRecording:item,
     request:async()=>{throw Error("Offline")},mountControls:mountAudioControls,isAndroid:()=>false,
-    songs:async()=>tracks,openSong:async id=>location.assign("/v2/downloads/?open="+encodeURIComponent("song:"+id)),
-    songHistory:()=>({seconds:Number(localStorage.getItem(positionKey))||0}),
-    saveSongProgress:(seconds)=>localStorage.setItem(positionKey,String(seconds))});
+    songs:async()=>tracks,onTrackChange:nextId=>{
+      item=rows.find(row=>row.key==="song:"+nextId);
+      document.title=item.title+" · LightCity";
+      history.replaceState(null,"","/v2/downloads/?open="+encodeURIComponent(item.key));
+    },
+    songHistory:songId=>({seconds:Number(localStorage.getItem("lc-offline-position:song:"+songId))||0}),
+    saveSongProgress:(seconds,duration,songId)=>localStorage.setItem("lc-offline-position:song:"+songId,String(seconds))});
  }else if(item.blob){
   document.body.classList.add("lc-v2-watch-active","lc-offline-playing");
   player.className="lc-v2-watch";
   const mount=document.createElement("div");mount.id="player";mount.className="lc-player-slot lc-offline-player";player.append(mount);
-  const panel=document.createElement("div");panel.className="lc-inline-audio lc-archive-player";
-  const heading=document.createElement("p");heading.textContent=item.title;
-  const audio=document.createElement("audio");audio.src=URL.createObjectURL(item.blob);panel.append(heading,audio);mount.append(panel);
-  mountAudioControls(audio,{title:item.title,downloadAudio:async()=>({url:audio.src,title:item.title})});
+  await createDownloadedAudio({document,mount,item});
  }else{
-  const article=document.createElement("article");article.className="lc-offline-reading reading-column";const h=document.createElement("h1");h.textContent=item.title;article.append(h);
-  for(const block of item.blocks){const node=document.createElement(/^(h[1-6]|p|li|blockquote)$/.test(block.tag)?block.tag:"p");node.textContent=block.text;article.append(node)}player.append(article);
+  renderDownloadedReading(document,player,item);
  }
 }
 </script></body></html>

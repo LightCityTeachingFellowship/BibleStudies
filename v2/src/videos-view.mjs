@@ -1,4 +1,5 @@
-import { createBrowseCards } from "./browse-cards.mjs?v=offline-downloads-1";
+import {accountVideos} from "./shared-video-library.mjs";
+import { createBrowseCards } from "./browse-cards.mjs?v=reading-download-1";
 // The view shares the verified library and one player owned by the app.
 export function createVideoView({ document, api, services }) {
   const root = document.createElement("section"),
@@ -16,6 +17,7 @@ export function createVideoView({ document, api, services }) {
   category.setAttribute("aria-label", "Video category");
   for (const [value, label] of [
     ["all", "All videos"],
+    ["shared", "Shared with me"],
     ["Sunday", "Sunday Fellowship"],
     ["Meeting", "Prayer Meeting"],
     ["Study", "Bible Study"],
@@ -98,7 +100,7 @@ export function createVideoView({ document, api, services }) {
     const filtered = rows.filter(
       (item) =>
         (item.title || "").toLocaleLowerCase().includes(query) &&
-        (selected === "all" || item.category === selected),
+        (selected === "all" || (selected === "shared" ? item.visibility === "shared" : item.category === selected)),
     );
     for (const item of filtered.slice(0, limit)) {
       if (!/^[A-Za-z0-9_-]{11}$/.test(item.id || "")) continue;
@@ -129,7 +131,7 @@ export function createVideoView({ document, api, services }) {
     render();
   };
   function update() {
-    const member = services.session.state.status === "member";
+    const member = services.session.state.status === "member" || (services.session.state.user && api.sharedVideos?.length>0);
     tabs.hidden = !member;
     if (!member) category.value = "all";
     if (api.loading) {
@@ -150,11 +152,8 @@ export function createVideoView({ document, api, services }) {
     }
     owner = scope;
     rows =
-      state.status === "member" && Array.isArray(state.library)
-        ? state.library
-        : Array.isArray(api.publicLibrary)
-          ? api.publicLibrary
-          : [];
+      accountVideos(api,state);
+    const sharedTab=tabs.querySelector('[data-value="shared"]');if(sharedTab)sharedTab.hidden=!rows.some(row=>row.visibility==="shared");
     render();
     if (restoredScroll > 0) {
       const outlet = root.closest("main");

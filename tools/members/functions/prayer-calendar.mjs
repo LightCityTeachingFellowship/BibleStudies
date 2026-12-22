@@ -1,3 +1,4 @@
+import {visibleVideos} from "./shared-video-access.mjs";
 import {configuredNotification} from './notification-templates.mjs';
 import {communionServiceOn} from './communion-schedule.mjs';
 import {createCalendarEvents,matchesCalendarQuestion} from './calendar-events.mjs';
@@ -67,7 +68,7 @@ export function createPrayerCalendar(deps){
  return {
   async searchEvents(request){
    const found=await calendarEvents.search(request),person=await member(request),query=String(request.data?.query||'').trim(),issues=[];
-   try{const snapshot=await db.doc('churchVideoLibrary/current').get(),videos=snapshot.data()?.videos||[],restricted=new Set(videos.filter(v=>v.visibility!=='public').map(v=>v.id));const candidates=[...new Map(videos.map(v=>[v.id,v])).values()].filter(v=>(person||!restricted.has(v.id))&&matchesCalendarQuestion(v,query));const dates=await videoDates(candidates);for(const video of candidates){const date=dates.get(video.id);if(date)found.events.push({id:'video-'+video.id,kind:'Video',title:video.title,date});}}
+   try{const snapshot=await db.doc('churchVideoLibrary/current').get(),videos=snapshot.data()?.videos||[],restricted=new Set(videos.filter(v=>v.visibility!=='public').map(v=>v.id));const candidates=(await visibleVideos(db,[...new Map(videos.map(v=>[v.id,v])).values()],request.auth?.uid,!!person)).filter(v=>matchesCalendarQuestion(v,query));const dates=await videoDates(candidates);for(const video of candidates){const date=dates.get(video.id);if(date)found.events.push({id:'video-'+video.id,kind:'Video',title:video.title,date});}}
    catch{issues.push('Some recording dates could not be searched.');}
    try{for(const row of [...await readings(),...(person?privateCatalog:[])])if(['Article','Summary'].includes(row.kind)&&validDate(row.date)&&matchesCalendarQuestion(row,query))found.events.push({id:row.kind+'-'+String(row.url),kind:row.kind,title:row.title,date:row.date});}
    catch{issues.push('Some publications could not be searched.');}
@@ -78,7 +79,7 @@ export function createPrayerCalendar(deps){
   async calendar(request){
    const {start,end}=monthBounds(request.data?.month),plannedStart=addDays(start,-1),earliest=addDays(dateKey(now()),-1),serviceStart=plannedStart>earliest?plannedStart:earliest,issues=[];
    const [person,config,events,library,readingResult,audioResult]=await Promise.all([member(request),settings(),end<serviceStart?Promise.resolve([]):services(serviceStart,end),db.doc('churchVideoLibrary/current').get(),readings().catch(()=>{issues.push('Publications could not refresh. Try again.');return[];}),recordings().catch(()=>[])]),audio=new Map(audioResult.map(r=>[r.videoId,r]));
-   const videos=library.data()?.videos||[],restricted=new Set(videos.filter(v=>v.visibility!=='public').map(v=>v.id)),visible=[...new Map(videos.map(v=>[v.id,v])).values()].filter(v=>person||!restricted.has(v.id));
+   const videos=library.data()?.videos||[],restricted=new Set(videos.filter(v=>v.visibility!=='public').map(v=>v.id)),visible=await visibleVideos(db,[...new Map(videos.map(v=>[v.id,v])).values()],request.auth?.uid,!!person);
    const [dates,additional,personInfo,leaders]=await Promise.all([videoDates(visible).catch(()=>{issues.push('Some recording dates could not refresh. Try again.');return new Map(visible.map(v=>[v.id,contentDate(v.title)||contentDate(v.publishedAt)]));}),calendarEvents.range(!!person,start,end).catch(()=>{issues.push('Calendar events could not refresh.');return[];}),person?self(person,config):Promise.resolve(null),person?leaderNames(config):Promise.resolve(null)]);
    for(const video of visible){const date=dates.get(video.id);if(!date||date<start||date>end)continue;const duration=Number(video.durationSeconds||audio.get(video.id)?.durationSeconds);events.push({id:'video-'+video.id,kind:'Video',title:video.title,date,url:'/Watch/?v='+video.id,...(audio.has(video.id)?{audioUrl:'/Watch/?v='+video.id+'&mode=audio'}:{}),...(Number.isFinite(duration)&&duration>0?{durationSeconds:duration}:{})});}
    for(const row of [...readingResult,...(person?privateCatalog:[])]){if(!['Article','Summary'].includes(row.kind)||!validDate(row.date)||row.date<start||row.date>end)continue;try{const url=new URL(row.url,'https://lightcityfellowship.com');if(url.origin!=='https://lightcityfellowship.com')continue;events.push({id:row.kind+'-'+url.pathname,kind:row.kind,title:row.title,date:row.date,url:url.pathname});}catch{}}

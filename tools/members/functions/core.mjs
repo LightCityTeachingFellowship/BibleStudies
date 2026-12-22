@@ -1,3 +1,4 @@
+import {hasSharedVideo,visibleVideos} from "./shared-video-access.mjs";
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 export function createMemberHandlers({ auth, db, secret, fail, stamp = () => Date.now(), now = () => Date.now(), audio = null, live = null }) {
@@ -61,15 +62,15 @@ export function createMemberHandlers({ auth, db, secret, fail, stamp = () => Dat
         const access = new Map();
         for (const video of declarations) {
           if (!/^[\w-]{11}$/.test(video.id || '')) continue;
-          const visibility = video.visibility === 'public' ? 'public' : 'members';
+          const visibility = video.visibility;
           if (access.get(video.id) !== 'members') access.set(video.id, visibility);
         }
         catalog = registered.filter(item => access.has(item.videoId)).map(item => ({ ...item, visibility: access.get(item.videoId) }));
       } catch { throw new fail('unavailable', 'Live listening is temporarily unavailable.'); }
-      if (videoId === undefined) return { recordings: catalog.filter(item => item.visibility === 'public' || request.data?.includeMembers === true).map(({ videoId, title, session, offsetSeconds, expiresAt, replay, durationSeconds }) => ({ durationSeconds: replay === true && Number.isFinite(durationSeconds) && durationSeconds > 0 && durationSeconds <= 57600 ? durationSeconds : undefined, kind: 'live', replay: replay === true, videoId, title, session, offsetSeconds, expiresAt })) };
+      if (videoId === undefined) return { recordings: (await visibleVideos(db,catalog.map(item=>({...item,id:item.videoId})),request.auth?.uid,request.data?.includeMembers===true)).map(({ videoId, title, session, offsetSeconds, expiresAt, replay, durationSeconds }) => ({ durationSeconds: replay === true && Number.isFinite(durationSeconds) && durationSeconds > 0 && durationSeconds <= 57600 ? durationSeconds : undefined, kind: 'live', replay: replay === true, videoId, title, session, offsetSeconds, expiresAt })) };
       const item = catalog.find(item => item.videoId === videoId);
       if (!item) throw new fail('not-found', 'This broadcast is not available for live listening.');
-      if (item.visibility !== 'public') await member(request);
+      if(item.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,{id:item.videoId,visibility:'shared'}))throw new fail('permission-denied','Unlock this video with its link.');}else if (item.visibility !== 'public') await member(request);
       try { return await live.sign(item); } catch { throw new fail('unavailable', 'Live playback could not be prepared.'); }
     },
     async registerGoogleChurchMember(request) {
@@ -104,12 +105,13 @@ export function createMemberHandlers({ auth, db, secret, fail, stamp = () => Dat
       catch { throw new fail('unavailable', 'Audio listening is temporarily unavailable.'); }
       if (videoId === undefined) {
         const includeMembers = request.data?.includeMembers === true;
-        return { recordings: catalog.filter(item => item.visibility === 'public' || (includeMembers && item.visibility === 'members')).map(({ videoId, title, durationSeconds }) => ({ videoId, title, durationSeconds })) };
+        const allowed=await visibleVideos(db,catalog.map(item=>({...item,id:item.videoId})),request.auth?.uid,includeMembers);
+        return { recordings: allowed.map(({ videoId, title, durationSeconds }) => ({ videoId, title, durationSeconds })) };
       }
       if (typeof videoId !== 'string' || !/^[\w-]{11}$/.test(videoId)) throw new fail('invalid-argument', 'Choose a recording from the pilot library.');
       const recording = catalog.find(item => item.videoId === videoId);
       if (!recording) throw new fail('not-found', 'This recording is not available in the audio pilot.');
-      if (recording.visibility !== 'public') await member(request);
+      if(recording.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,{id:recording.videoId,visibility:'shared'}))throw new fail('permission-denied','Unlock this video with its link.');}else if (recording.visibility !== 'public') await member(request);
       try {
         const signed = await audio.sign(recording.objectKey,{title:recording.title,download:request.data?.download===true});
         if (request.data?.diagnose === true) {
@@ -126,7 +128,7 @@ export function createMemberHandlers({ auth, db, secret, fail, stamp = () => Dat
       // The response is never returned unless membership verification succeeds.
       const [, library] = await Promise.all([member(request), db.doc('churchVideoLibrary/current').get()]);
       if (!library.exists || !Array.isArray(library.data().videos)) throw new fail('unavailable', 'The video library is being prepared. Please try again shortly.');
-      return { videos: library.data().videos };
+      return { videos: await visibleVideos(db,library.data().videos,request.auth.uid,true) };
     },
     async linkChurchDevice(request) {
       const memberUid = await member(request), deviceUid = await device(request);

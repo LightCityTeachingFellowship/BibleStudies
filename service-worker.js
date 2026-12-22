@@ -5,7 +5,7 @@ const BASE = new URL('./', self.location.href);
 const CACHE = 'lightcity-pwa-v2-' + BASE.pathname;
 const offline = new URL('offline.html', BASE).href;
 const DOWNLOADS_CACHE = 'lightcity-download-shell-v1';
-const downloadPaths = ['/v2/downloads/','/v2/app.css?v=offline-layout-2','/v2/src/offline-library.mjs?v=1','/v2/src/offline-library.mjs?v=2','/v2/src/content-menu.mjs','/v2/src/archive-player.mjs?v=offline-playback-3','/v2/src/song-queue.mjs?v=2','/script/audio-controls.mjs?v=song-transport-1','/style/audio-controls.css?v=offline-downloads-2','/images/LightCityLOGO.jpg','/images/share/article.png','/images/share/summary.png'];
+const downloadPaths = ['/v2/src/offline-media.mjs?v=4','/v2/src/connection-status.mjs?v=1','/v2/downloads/','/v2/app.css?v=publication-arrow-1','/v2/src/offline-library.mjs?v=6','/v2/src/content-menu.mjs','/v2/src/archive-player.mjs?v=reading-download-1','/v2/src/song-queue.mjs?v=3','/script/audio-controls.mjs?v=song-transport-1','/style/audio-controls.css?v=offline-downloads-2','/images/LightCityLOGO.jpg','/images/share/article.png','/images/share/summary.png'];
 self.addEventListener('message', event => {
  if(event.data?.type !== 'lightcity-prepare-downloads') return;
  event.waitUntil(caches.open(DOWNLOADS_CACHE).then(cache=>cache.addAll(downloadPaths)).then(()=>event.ports[0]?.postMessage({ok:true}),()=>event.ports[0]?.postMessage({ok:false})));
@@ -39,6 +39,13 @@ self.addEventListener('fetch', event => {
   return;
  }
  if (request.mode === 'navigate') {
+  const fallback = () => {
+   let key;
+   if (/^\/(?:v2\/watch|Watch)\/$/i.test(url.pathname)) {const id=url.searchParams.get('v');if(id)key=(url.searchParams.get('kind')==='archive'?'song:':'audio:')+id;}
+   if(url.pathname==='/v2/read/' && url.searchParams.get('url')){try{const reading=new URL(url.searchParams.get('url'),BASE);if(reading.origin===BASE.origin)key='reading:'+reading.pathname;}catch{}}
+   const destination=new URL('/v2/downloads/',BASE);if(key)destination.searchParams.set('open',key);
+   return Response.redirect(destination.href);
+  };
   // Account and administration pages must always use a fresh response.
   const privateRoute = /^\/(?:Admin|members|api|__)(?:\/|$)/i.test(url.pathname.slice(BASE.pathname.length - 1));
   const network = fetch(request).then(async response => {
@@ -48,10 +55,10 @@ self.addEventListener('fetch', event => {
   event.waitUntil(network.then(() => undefined, () => undefined));
   event.respondWith((async () => {
    const cached = privateRoute ? null : await caches.match(request);
-   if (!cached) { try { return await network; } catch { return (await caches.match("/v2/downloads/")) ? Response.redirect(new URL("/v2/downloads/", BASE).href) : (await caches.match(offline)) || Response.error(); } }
+   if (!cached) { try { return await network; } catch { return (await caches.match("/v2/downloads/")) ? fallback() : (await caches.match(offline)) || Response.error(); } }
    let timer;
    try { return await Promise.race([network, new Promise(resolve => { timer = setTimeout(() => resolve(cached), 1000); })]); }
-   catch { if (await caches.match('/v2/downloads/')) return Response.redirect(new URL('/v2/downloads/', BASE).href); return cached; }
+   catch { if (await caches.match('/v2/downloads/')) return fallback(); return cached; }
    finally { clearTimeout(timer); }
   })());
  }

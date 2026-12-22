@@ -1,3 +1,4 @@
+import {accountVideos} from "./shared-video-library.mjs";
 import { menuButton } from "./content-menu.mjs";
 export function searchScope(pathname) {
   const path = String(pathname || "")
@@ -100,7 +101,7 @@ export function createSearchController({ document, services, api }) {
       const state = services.session.state;
       return core.audioLibrary({
         publicVideos: api.publicLibrary || [],
-        memberVideos: state.status === "member" ? state.library : null,
+        memberVideos: state.user ? accountVideos(api,state) : null,
         recordings: recordings?.recordings || [],
         live: live?.recordings || [],
       });
@@ -124,21 +125,24 @@ export function createSearchController({ document, services, api }) {
     try {
       const needsReading = ["all", "Article", "Summary"].includes(scope),
         needsAudio = ["all", "audio", "songs"].includes(scope);
-      const [data, index, audios, archive, quizData] = await Promise.all([
-        needsReading
+      const offline = await import("./offline-library.mjs?v=6");
+      const saved = await offline.downloads().catch(()=>[]);
+      const archiveApi = needsAudio && navigator.onLine ? import("/script/audio-archive-api.mjs?v=songs-1") : null;
+      const [data, index, audios, archive, songs, quizData] = await Promise.all([
+        needsReading && navigator.onLine
           ? catalogue
             ? Promise.resolve(catalogue)
-            : services.resources.get("publications")
+            : services.resources.get("publications").catch(()=>null)
           : null,
-        needsReading ? getIndex() : [],
-        needsAudio && scope !== "songs" ? timed(getAudio(), scope === "audio" ? 8000 : 1500) : [],
-        needsAudio
-          ? timed(
-              services.resources.get("archive").catch(() => []),
-              scope === "all" ? 6000 : 8000,
-            )
+        needsReading && navigator.onLine ? getIndex() : [],
+        needsAudio && navigator.onLine && scope !== "songs" ? timed(getAudio(), scope === "audio" ? 8000 : 1500) : [],
+        archiveApi && scope !== "songs"
+          ? timed(archiveApi.then(module=>module.archiveRecordings()).catch(()=>[]),scope === "all" ? 6000 : 8000)
           : [],
-        scope === "all" && typeof api.learning === "function"
+        archiveApi && (scope === "all" || scope === "songs")
+          ? archiveApi.then(module=>module.songRecordings()).catch(()=>[])
+          : [],
+        scope === "all" && navigator.onLine && typeof api.learning === "function"
           ? timed(
               api.learning({}).catch(() => null),
               1500,
@@ -149,18 +153,18 @@ export function createSearchController({ document, services, api }) {
       if (data) catalogue = data;
       const state = services.session.state,
         videos =
-          state.status === "member" && Array.isArray(state.library)
-            ? state.library
-            : Array.isArray(api.publicLibrary)
-              ? api.publicLibrary
-              : [],
+          accountVideos(api,state),
         terms = query.split(/\s+/).filter(Boolean),
         matches = (text) =>
           terms.every((word) => normalize(text).includes(word));
+      const merge = (remote, local, key) => [...new Map([...remote,...local].map(item=>[key(item),item])).values()];
+      const savedReadings=saved.filter(item=>item.kind==="Article"||item.kind==="Summary");
+      const savedAudio=saved.filter(item=>item.kind==="Audio").map(item=>({...item,id:item.key.slice(6),videoId:item.key.slice(6),durationSeconds:item.duration}));
+      const savedSongs=saved.filter(item=>item.kind==="Song").map(item=>({...item,id:item.key.slice(5),collection:"songs",durationSeconds:item.duration}));
       const metadata = new Map(
           index.map((item) => [canonical(item.url), item]),
         ),
-        readings = (data?.publications || [])
+        readings = merge(data?.publications || [],savedReadings,item=>canonical(item.url))
           .filter(
             (item) =>
               ["Article", "Summary"].includes(item.kind) &&
@@ -176,6 +180,7 @@ export function createSearchController({ document, services, api }) {
                 extra?.text,
                 extra?.categories,
                 extra?.tags,
+                item.blocks?.map(block=>block.text).join(" "),
               ].join(" "),
             );
           })
@@ -189,13 +194,13 @@ export function createSearchController({ document, services, api }) {
             )
             .slice(0, 30)
         : [];
-      const audio = needsAudio
-        ? audios
+      const audio = needsAudio && scope !== "songs"
+        ? merge(audios,savedAudio,item=>item.videoId||item.id)
             .filter((item) => matches([item.title, item.category].join(" ")))
             .slice(0, 30)
         : [];
       const older = needsAudio
-        ? (Array.isArray(archive) ? archive : [])
+        ? merge([...(Array.isArray(archive) ? archive : []),...songs],savedSongs,item=>item.id)
             .filter(
               (item) =>
                 /^[a-f0-9]{32}$/.test(item.id || "") &&
@@ -226,6 +231,7 @@ export function createSearchController({ document, services, api }) {
         mode,
         readingUrl,
         duration,
+        downloadKey,
       }) {
         const row = document.createElement("article"),
           body = document.createElement("div"),
@@ -246,9 +252,13 @@ export function createSearchController({ document, services, api }) {
           link.onclick = onOpen;
         } else {
           link.href = url;
-          link.onclick = () => dialog.close();
+          link.onclick = event => {
+            dialog.close();
+            if(downloadKey && !navigator.onLine){event.preventDefault();void offline.openDownloaded(downloadKey);}
+          };
         }
         body.append(label, link);
+        if(downloadKey)void offline.showDownloadState(downloadKey,null,body).catch(()=>{});
         if (videoId || duration) {
           const length = document.createElement("span");
           length.className = "lc-search-duration";
@@ -379,6 +389,7 @@ export function createSearchController({ document, services, api }) {
           url,
           videoId: kind === "archive" ? null : id,
           duration: item.durationSeconds || item.duration,
+          downloadKey: kind === "archive" && item.collection === "songs" ? "song:"+id : kind !== "archive" && mode === "audio" ? "audio:"+id : null,
           mode,
           onOpen: () =>
             void Promise.resolve()
@@ -413,6 +424,7 @@ export function createSearchController({ document, services, api }) {
           title: item.title,
           url: "/v2/read/?url=" + encodeURIComponent(target),
           readingUrl: target,
+          downloadKey: "reading:"+new URL(target,location.origin).pathname,
           excerpt: extra?.text,
         });
       }
@@ -452,6 +464,8 @@ export function createSearchController({ document, services, api }) {
     }
   };
   window.addEventListener("lightcity-publications-updated", updated);
+  window.addEventListener("online",updated);
+  window.addEventListener("offline",updated);
   window.addEventListener("lightcity-search-scope-changed", scopeChanged);
   input.oninput = () => {
     clearTimeout(timer);
@@ -477,6 +491,8 @@ export function createSearchController({ document, services, api }) {
       clearTimeout(timer);
       unsubscribe();
       window.removeEventListener("lightcity-publications-updated", updated);
+      window.removeEventListener("online",updated);
+      window.removeEventListener("offline",updated);
       window.removeEventListener(
         "lightcity-search-scope-changed",
         scopeChanged,

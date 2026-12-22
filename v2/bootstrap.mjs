@@ -1,12 +1,13 @@
+import { installConnectionStatus } from "./src/connection-status.mjs?v=1";
 import { configureSongSync, songStore } from "./src/song-saved.mjs?v=sync-2";
 import { createDurationService } from "./src/durations.mjs";
 import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
-import { createApplication } from "./src/application.mjs?v=active-nav-2";
+import { createApplication } from "./src/application.mjs?v=offline-routing-1";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
-import { createHomeView } from "./src/home-view.mjs?v=songs-page-2";
+import { createHomeView } from "./src/home-view.mjs?v=shared-video-1";
 import { createLazyView } from "./src/lazy-view.mjs?v=app-v2-1";
-import { createLinkRouter } from "./src/link-router.mjs?v=shared-loading-1";
-import { installStartupGate } from "./src/startup-gate.mjs?v=offline-navigation-2";
+import { createLinkRouter } from "./src/link-router.mjs?v=shared-video-1";
+import { installStartupGate } from "./src/startup-gate.mjs?v=shared-video-1";
 // Keep Android's phone bars in step with the selected website theme.
 if (globalThis.androidBridge && globalThis.Capacitor?.nativePromise) {
   void import("/script/native/capacitor-core.mjs")
@@ -73,7 +74,7 @@ try {
     .map(([id, title]) => ({ id, title, visibility: "public" }));
 } catch {}
 let memberBootError = null;
-const memberModule = import("/script/members-v2.js?v=song-access-1")
+const memberModule = import("/script/members-v2.js?v=shared-video-1")
   .then(() => window.LightCityMembers)
   .catch((error) => {
     memberBootError = error;
@@ -102,6 +103,7 @@ const api = new Proxy(
           "getAudio",
           "getLiveAudio",
           "getSharedVideo",
+          "redeemSharedVideo",
         ].includes(key)
       )
         return (...args) => memberModule.then((member) => member[key](...args));
@@ -131,8 +133,8 @@ function ensurePlayerStyles() {
 const getPlayerAdapter = () => {
   ensurePlayerStyles();
   return (playerAdapterPromise ??= Promise.all([
-    import("/script/media-switch.js?v=screen-awake-1"),
-    import("/script/watch-access.mjs?v=shared-link-1"),
+    import("/script/media-switch.js?v=reading-download-1"),
+    import("/script/watch-access.mjs?v=shared-video-1"),
     import("./src/lightcity-player-adapter.mjs?v=background-play-1"),
     import("./src/background-switch.mjs?v=background-play-1"),
     import("/script/video-personal.js?v=search-1"),
@@ -190,23 +192,39 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=offline-playback-3"),
-    import("/script/audio-archive-api.mjs?v=song-access-1"),
+    import("./src/archive-player.mjs?v=reading-download-1"),
+    import("/script/audio-archive-api.mjs?v=songs-1"),
     import("/script/audio-controls.mjs?v=song-transport-1"),
-    import("/script/native-app.mjs?v=offline-playback-3"),
+    import("/script/native-app.mjs?v=navigation-shell-1"),
   ]).catch((error) => {
     archiveDeps = null;
     throw error;
   }));
 const playerAdapter = {
-  authorize: async (id, kind) => {
-    if (kind !== "archive") return (await getPlayerAdapter()).authorize(id);
+  authorize: async (id, kind, mode) => {
+    if (kind !== "archive") {
+      if (mode === "audio" && (await import("./src/offline-library.mjs?v=6").then(module=>module.getDownload("audio:"+id)).catch(()=>null))?.blob) return true;
+      if (!navigator.onLine) return false;
+      return (await getPlayerAdapter()).authorize(id);
+    }
+    const { getDownload } = await import("./src/offline-library.mjs?v=6");
+    if ((await getDownload("song:" + id).catch(()=>null))?.blob) return true;
+    if (!navigator.onLine) return false;
     const [, archive] = await getArchiveDeps();
     return (await archive.allArchiveRecordings()).some((row) => row.id === id);
   },
   createController: async (args) => {
-    if (args.kind !== "archive")
+    if (args.kind !== "archive") {
+      if (args.mode === "audio") {
+        const saved = await import("./src/offline-library.mjs?v=6").then(module=>module.getDownload("audio:"+args.id)).catch(()=>null);
+        if (saved?.blob) {
+          ensurePlayerStyles();
+          const {createDownloadedAudio} = await import("./src/offline-media.mjs?v=4");
+          return createDownloadedAudio({...args,document,item:saved});
+        }
+      }
       return (await getPlayerAdapter()).createController(args);
+    }
     ensurePlayerStyles();
     const [{ createArchivePlayer }, archive, controls, native] =
       await getArchiveDeps();
@@ -220,13 +238,12 @@ const playerAdapter = {
       nativeAudio: native.nativeAudio,
       isAndroid: native.isAndroidApp,
       songs: archive.songRecordings,
-      songHistory: () => songActivity.history().find(row => row.id === args.id),
-      saveSongProgress: (seconds, duration) => {
+      songHistory: (songId) => songActivity.history().find(row => row.id === songId),
+      saveSongProgress: (seconds, duration, songId, songTitle) => {
         if (account === app.services.session.state.user?.uid)
-          songActivity.record(args.id, args.title, seconds, duration);
+          songActivity.record(songId, songTitle, seconds, duration);
       },
       onSongPlay: (songId, songTitle) => songStore(app.services.session).play(songId,songTitle),
-      openSong: (songId) => app.services.openWatch({id:songId, kind:"archive", mode:"audio"}),
     });
   },
 };
@@ -323,7 +340,7 @@ const routes = [
         title: "My study library",
         load: async () =>
           (
-            await import("./src/library-view.mjs?v=offline-downloads-2")
+            await import("./src/library-view.mjs?v=shared-video-1")
           ).createLibraryView({ document, api, services }),
       });
     },
@@ -336,7 +353,7 @@ const routes = [
         title: "Reading",
         loadingScreen: true,
         load: async () =>
-          (await import("./src/reader-view.mjs?v=offline-reading-2")).createReaderView({
+          (await import("./src/reader-view.mjs?v=offline-routing-1")).createReaderView({
             document,
             url,
             services,
@@ -354,7 +371,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=offline-downloads-2")
+            await import("./src/watch-view.mjs?v=shared-video-1")
           ).createWatchView({ document, services, url }),
       });
     },
@@ -376,7 +393,7 @@ const routes = [
         title: "LightCity Audio",
         load: async () =>
           (
-            await import("./src/audio-view.mjs?v=offline-downloads-1")
+            await import("./src/audio-view.mjs?v=shared-video-1")
           ).createAudioView({ document, api, services, rememberRecordings }),
       });
     },
@@ -389,7 +406,7 @@ const routes = [
         title: "Teaching Articles",
         load: async () =>
           (
-            await import("./src/publications-view.mjs?v=offline-downloads-1-summary-intro-1")
+            await import("./src/publications-view.mjs?v=reading-badge-1")
           ).createPublicationView({ document, services, kind: "Article" }),
       });
     },
@@ -402,7 +419,7 @@ const routes = [
         title: "Teaching Summaries",
         load: async () =>
           (
-            await import("./src/publications-view.mjs?v=offline-downloads-1-summary-intro-1")
+            await import("./src/publications-view.mjs?v=reading-badge-1")
           ).createPublicationView({ document, services, kind: "Summary" }),
       });
     },
@@ -421,7 +438,7 @@ const routes = [
         title: "LightCity Videos",
         load: async () =>
           (
-            await import("./src/videos-view.mjs?v=offline-downloads-1")
+            await import("./src/videos-view.mjs?v=shared-video-1")
           ).createVideoView({ document, api, services }),
       });
     },
@@ -438,7 +455,7 @@ const app = createApplication({
   loadResource: async (key) => {
     if (key === "archive") {
       const archive = await import(
-        "/script/audio-archive-api.mjs?v=song-access-1"
+        "/script/audio-archive-api.mjs?v=songs-1"
       );
       return archive.allArchiveRecordings();
     }
@@ -526,7 +543,7 @@ app.services.session.subscribe((state) => {
 let searchControllerPromise;
 document.querySelector("#search-open").onclick = () => {
   searchControllerPromise ??= import(
-    "./src/search-controller.mjs?v=song-search-3"
+    "./src/search-controller.mjs?v=shared-video-1"
   )
     .then(({ createSearchController }) =>
       createSearchController({ document, services: app.services, api }),
@@ -1203,6 +1220,7 @@ else
     api,
     applicationReady: startupReady,
   });
+installConnectionStatus(document, window);
 const started = app.start({ skipInitialRoute: !!launchTarget });
 started.then(
   (ok) =>

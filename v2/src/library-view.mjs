@@ -1,3 +1,4 @@
+import {accountVideos} from "./shared-video-library.mjs";
 import { songStore } from "./song-saved.mjs?v=sync-2";
 import { menuButton } from "./content-menu.mjs";
 // Study library using the existing account-scoped stores and collection service.
@@ -127,10 +128,10 @@ export function createLibraryView({ document, api, services }) {
     tabs.replaceChildren();
     for (const [key, label] of [
       ["overview", "Overview"],
+      ["downloads", "Downloads"],
       ["saved", "Saved"],
       ["history", "History"],
       ["playlists", "Playlists"],
-      ["downloads", "Downloads"],
     ]) {
       if (key === "playlists" && !signed()) continue;
       const tab = button(label, () => choose(key));
@@ -201,7 +202,7 @@ export function createLibraryView({ document, api, services }) {
       const duration = Number(entry.item.durationSeconds || entry.row.duration);
       if (duration > 0) cover.dataset.lcDurationSeconds = String(duration);
       cover.href = title.href = "/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id);
-      cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void import("./offline-library.mjs?v=1").then(async offline=>{if(!await offline.openDownloaded("song:"+entry.row.id))await services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"})}).catch(() => status.textContent = "Could not open this song."); };
+      cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void import("./offline-library.mjs?v=6").then(async offline=>{if(!await offline.openDownloaded("song:"+entry.row.id))await services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"})}).catch(() => status.textContent = "Could not open this song."); };
     } else if (entry.type === "media") {
       cover.dataset.lcDurationId = entry.row.videoId;
       if (entry.row.duration)
@@ -224,7 +225,7 @@ export function createLibraryView({ document, api, services }) {
         )
           return;
         event.preventDefault();
-        void import("./offline-library.mjs?v=1").then(async offline=>{
+        void import("./offline-library.mjs?v=6").then(async offline=>{
           if(entry.row.mode==="audio" && await offline.openDownloaded("audio:"+entry.row.videoId))return;
           await services.openWatch({
             id: entry.row.videoId,
@@ -249,7 +250,7 @@ export function createLibraryView({ document, api, services }) {
       cover.onclick=title.onclick=event=>{
         if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
-        void import("./offline-library.mjs?v=1").then(async offline=>{
+        void import("./offline-library.mjs?v=6").then(async offline=>{
           if(!await offline.openDownloaded("reading:"+new URL(entry.item.url,document.location.origin).pathname))location.assign(title.href);
         }).catch(()=>location.assign(title.href));
       };
@@ -275,20 +276,23 @@ export function createLibraryView({ document, api, services }) {
       entry.type === "reading" ? "reading:"+new URL(entry.item.url,document.location.origin).pathname :
       entry.type === "media" ? "audio:"+entry.row.videoId : null;
     let offlineAction;
-    if ((entry.type === "song" && entry.item?.visibility !== "members") || (entry.type === "reading" && entry.item.visibility !== "members")) {
-      add("Download for offline use", "offline", async () => {
+    if ((entry.type === "song" && entry.item?.visibility !== "members") || (entry.type === "reading" && (entry.item.visibility !== "members" || services.session.state.status === "member")) || (entry.type === "media" && (services.api?.publicLibrary?.some(row=>row.id===entry.row.videoId) || (services.session.state.status === "member" && services.session.state.library?.some(row=>row.id===entry.row.videoId))))) {
+      const offlineLabel=entry.type==="media"?(entry.row.mode==="audio"?"Download for offline listening":"Download audio for offline listening"):"Download for offline use";
+      add(offlineLabel, "offline", async () => {
         status.textContent = "Downloading…";
-        const offline = await import("./offline-library.mjs?v=1");
+        const offline = await import("./offline-library.mjs?v=6");
         if (await offline.getDownload(downloadKey)) {status.textContent="Already downloaded.";return;}
         if (entry.type === "song") await offline.downloadSong({...entry.item,id:entry.row.id});
-        else await offline.downloadReading(entry.item);
+        else if(entry.type === "media")await offline.downloadPublicAudio({id:entry.row.videoId,title:entry.row.title||entry.item?.title},services.api);
+        else await offline.downloadReading(entry.item,services.api);
         status.textContent = "Download saved. Open Downloads to use it offline.";
-        await offline.showDownloadState(downloadKey,offlineAction,body);
+        await offline.showDownloadState(downloadKey,offlineAction,body,offlineLabel);
       });
       offlineAction=panel.lastElementChild;
-      if(entry.type==="song")add("Download to device","download",async()=>{const offline=await import("./offline-library.mjs?v=1");await offline.downloadSongToDevice({...entry.item,id:entry.row.id})});
+      if(entry.type==="media")add(entry.row.mode==="audio"?"Download to device":"Download audio to device","download",async()=>{const offline=await import("./offline-library.mjs?v=6");await offline.downloadAudioToDevice({id:entry.row.videoId,title:entry.row.title||entry.item?.title},services.api)});
+      if(entry.type==="song")add("Download to device","download",async()=>{const offline=await import("./offline-library.mjs?v=6");await offline.downloadSongToDevice({...entry.item,id:entry.row.id})});
     }
-    if(downloadKey)void import("./offline-library.mjs?v=1").then(module=>module.showDownloadState(downloadKey,offlineAction,body)).catch(()=>{});
+    if(downloadKey)void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState(downloadKey,offlineAction,body,entry.type==="media"?(entry.row.mode==="audio"?"Download for offline listening":"Download audio for offline listening"):"Download for offline use")).catch(()=>{});
     add(
       kind === "history" ? "Remove from history" : "Remove saved item",
       "remove",
@@ -380,13 +384,43 @@ export function createLibraryView({ document, api, services }) {
       s = String(seconds % 60).padStart(2, "0");
     return h ? h + ":" + String(m).padStart(2, "0") + ":" + s : m + ":" + s;
   }
+  let shelfCleanups = [];
+  function clearShelves() {
+    for (const cleanup of shelfCleanups.splice(0)) cleanup();
+  }
+  function shelfControls(head, grid, title) {
+    const controls = el("div", "", "lc-hub-shelf-controls");
+    const viewAll = head.lastElementChild;
+    controls.append(viewAll);
+    const arrow = (direction) => {
+      const action = button("", () => grid.scrollBy({
+        left: direction * grid.clientWidth,
+        behavior: document.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      }), "lc-hub-button lc-hub-scroll-arrow");
+      action.setAttribute("aria-label", "Scroll " + title + (direction < 0 ? " left" : " right"));
+      action.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (direction < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"/></svg>';
+      return action;
+    };
+    const previous = arrow(-1), next = arrow(1);
+    controls.append(previous,next);
+    head.append(controls);
+    const update = () => {
+      previous.disabled = grid.scrollLeft <= 3;
+      next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 3;
+    };
+    grid.addEventListener("scroll", update, {passive:true});
+    const observer = new ResizeObserver(update);
+    observer.observe(grid);
+    update();
+    shelfCleanups.push(() => {observer.disconnect();grid.removeEventListener("scroll",update);});
+  }
   function shelf(title, entries, key, study, personal) {
     const section = el("section", "", "lc-hub-shelf"),
       head = el("div", "", "lc-hub-section-head"),
       grid = el("div", "", "lc-hub-rail");
     head.append(
       el("h2", title),
-      button("View all →", () => choose(key), "lc-hub-button"),
+      button("View all", () => choose(key), "lc-hub-button"),
     );
     section.append(head);
     if (!entries.length)
@@ -410,6 +444,7 @@ export function createLibraryView({ document, api, services }) {
           ),
       );
       section.append(grid);
+      shelfControls(head,grid,title);
     }
     return section;
   }
@@ -419,7 +454,7 @@ export function createLibraryView({ document, api, services }) {
   async function loadSongCatalogue() {
     if (songCatalogueLoaded) return;
     try {
-      const songs = await import("/script/audio-archive-api.mjs?v=song-access-1").then(module => module.songRecordings());
+      const songs = await import("/script/audio-archive-api.mjs?v=songs-1").then(module => module.songRecordings());
       songCatalogue = new Map(songs.map(song => [song.id, song]));
       songCatalogueLoaded = true;
     } catch {}
@@ -444,12 +479,13 @@ export function createLibraryView({ document, api, services }) {
   }
   async function refresh() {
     const ticket = ++revision;
+    clearShelves();
     status.textContent = "Loading your library…";
     if (view === "downloads") {
       drawProfile();
       drawTabs();
       content.replaceChildren();
-      const {renderOfflineLibrary} = await import("./offline-library.mjs?v=2");
+      const {renderOfflineLibrary} = await import("./offline-library.mjs?v=6");
       if (!disposed && ticket === revision) await renderOfflineLibrary({document, container:content, status, services});
       return;
     }
@@ -465,9 +501,7 @@ export function createLibraryView({ document, api, services }) {
       if (disposed || ticket !== revision) return;
       const state = services.session.state,
         videos =
-          state.status === "member" && Array.isArray(state.library)
-            ? state.library
-            : api.publicLibrary || [],
+          accountVideos(api,state),
         allowed = new Map(videos.map((v) => [v.id, v]));
       const readings = [
           ...study.store.rows("saved"),
@@ -518,10 +552,20 @@ export function createLibraryView({ document, api, services }) {
           ...(quizModule?.quizHistory() || []),
         ].sort((a, b) => activityTime(b.row) - activityTime(a.row));
       if (view === "overview") {
-        content.append(
-          shelf("History", history, "history", study, personal),
-          shelf("Saved for later", saved, "saved", study, personal),
-        );
+        const downloadSection = el("section", "", "lc-hub-shelf");
+        const downloadHead = el("div", "", "lc-hub-section-head");
+        downloadHead.append(el("h2","Downloads"),button("View all",()=>choose("downloads"),"lc-hub-button"));
+        downloadSection.append(downloadHead);
+        content.append(shelf("History",history,"history",study,personal),downloadSection,
+          shelf("Saved for later",saved,"saved",study,personal));
+        const downloadStatus = el("p");
+        const offline = await import("./offline-library.mjs?v=6");
+        if (disposed || ticket !== revision) return;
+        const cleanup = await offline.renderOfflineLibrary({document,container:downloadSection,status:downloadStatus,services,preview:true});
+        if (disposed || ticket !== revision) {cleanup();return;}
+        shelfCleanups.push(cleanup);
+        const downloadRail = downloadSection.querySelector(".lc-hub-rail");
+        if(downloadRail?.children.length)shelfControls(downloadHead,downloadRail,"Downloads");
         if (signed()) content.append(playlistsSection());
       } else if (view === "playlists") content.append(playlistsSection());
       else {
@@ -673,6 +717,7 @@ export function createLibraryView({ document, api, services }) {
     },
     dispose() {
       disposed = true;
+      clearShelves();
       ++revision;
       unsubscribe?.();
       for (const e of [

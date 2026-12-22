@@ -1,7 +1,7 @@
 import { archiveRequest } from "./audio-archive-api.mjs";
 import { setupAdminUsers } from "./admin-users.mjs?v=1";
 import { setupStudioTests } from "./studio-tests.mjs?v=stream-reply-1";
-import { setupStudioPublisher } from "./studio-publish.mjs?v=copy-feedback-1";
+import { setupStudioPublisher } from "./studio-publish.mjs?v=shared-video-1";
 import {
   streamId,
   watchLink,
@@ -209,7 +209,7 @@ export function setupAdmin({
       info.appendChild(
         node(
           "span",
-          item.visibility === "members" ? "Members" : "Public",
+          item.visibility === "shared" ? "Link only" : item.visibility === "members" ? "Members" : "Public",
           "studio-badge",
         ),
       );
@@ -271,7 +271,10 @@ export function setupAdmin({
           ? previewLink(item.id, true)
           : item.shareUrl || item.url;
       if (!item.resourceId || item.published)
-        actions.appendChild(action("Copy link", () => void copy(url, row)));
+        actions.appendChild(action("Copy link", async () => {
+          if(item.visibility === "shared" && item.id){const ready=await api().getStudioPublication({videoId:item.id,visibility:"shared"});if(ready.state!=="ready")return status("This link is still being prepared.");await copy(ready.url,row);}
+          else await copy(url,row);
+        }));
       if (item.id && item.published)
         actions.appendChild(
           action("Change access", () =>

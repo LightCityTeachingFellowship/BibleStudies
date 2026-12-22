@@ -69,13 +69,14 @@ if (panel && desktop?.getSongUpload && desktop?.listSongs) {
       otherUpload.disabled = upload.disabled;
     }
     refreshButton.hidden=data.state==="unconfigured";
-    if(data.state!=="unconfigured" && !["running","checking"].includes(data.state) && (!listLoaded || lastState==="running")) await drawList();
+    const needsList=data.state!=="unconfigured" && !["running","checking"].includes(data.state) && (!listLoaded || lastState==="running");
     lastState=data.state;
+    if(needsList)await drawList();
   }
   configure.addEventListener("click",()=>void perform(async()=>{await desktop.configureSongUpload();listLoaded=false;await update();},"Could not select the folders."));
-  upload.addEventListener("click",()=>void perform(async()=>{listLoaded=false;await desktop.uploadSongs();await update();},"Could not start the song upload."));
+  upload.addEventListener("click",()=>void perform(async()=>{listLoaded=false;status.textContent='Starting song upload…';const result=await desktop.uploadSongs();if(result?.cancelled)actionError='Upload cancelled.';await update();},"Could not start the song upload."));
   otherUpload?.addEventListener("click", () => void perform(async () => {
-    listLoaded=false;await desktop.uploadSongsFromFolder();
+    listLoaded=false;status.textContent='Choose the folder to upload…';const result=await desktop.uploadSongsFromFolder();if(result?.cancelled)actionError='Upload cancelled.';
     await update();
   }, "Could not upload from the selected folder."));
   refreshButton.addEventListener("click",()=>void perform(async()=>{await drawList();},"Could not load the songs."));

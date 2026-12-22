@@ -1,3 +1,4 @@
+import {visibleVideos} from "./shared-video-access.mjs";
 const validId = id => typeof id === 'string' && /^[\w-]{11}$/.test(id);
 export function createVideoActivity({ auth, db, fail, now = Date.now }) {
   async function identity(request) {
@@ -12,12 +13,13 @@ export function createVideoActivity({ auth, db, fail, now = Date.now }) {
     const [snapshot, approval] = await Promise.all([db.doc('churchVideoLibrary/current').get(), db.doc('churchMembers/' + uid).get()]);
     if (!snapshot.exists || !Array.isArray(snapshot.data()?.videos)) throw new fail('unavailable', 'Your video library could not be checked.');
     const member = approval.exists && approval.data()?.active === true;
+    const entitled = new Set((await visibleVideos(db,snapshot.data().videos,uid,member)).map(v=>v.id));
     const access = new Map();
     for (const v of snapshot.data().videos) if (validId(v.id)) {
       const old = access.get(v.id);
       access.set(v.id, { title: String(v.title || v.id).slice(0, 300), private: old?.private || v.visibility !== 'public', replaces:[...new Set([...(old?.replaces||[]),...(Array.isArray(v.replaces)?v.replaces.filter(validId):[])])] });
     }
-    const visible=new Map([...access].filter(([,v])=>!v.private||member));visible.cleanup=new Map();for(const [id,v]of access)for(const old of v.replaces)if(!access.has(old))visible.cleanup.set(old,id);visible.replacements=new Map();for(const [id,v]of visible)for(const old of v.replaces)if(!access.has(old))visible.replacements.set(old,id);return visible;
+    const visible=new Map([...access].filter(([id])=>entitled.has(id)));visible.cleanup=new Map();for(const [id,v]of access)for(const old of v.replaces)if(!access.has(old))visible.cleanup.set(old,id);visible.replacements=new Map();for(const [id,v]of visible)for(const old of v.replaces)if(!access.has(old))visible.replacements.set(old,id);return visible;
   }
   const collection = (uid, view) => db.collection(`churchVideoActivity/${uid}/${view}`);
   const canonical=(access,id)=>access.has(id)?id:access.replacements.get(id)||id;

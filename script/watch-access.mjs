@@ -13,6 +13,7 @@ export async function watchAccess(id, { publicIds = [], api } = {}) {
     api.library.some((v) => v.id === id)
   )
     return true;
+  if(api?.user?.uid && api.sharedVideos?.some(v=>v.id===id))return true;
   try {
     const result = await api?.getSharedVideo?.(id);
     if (result?.video?.id === id) {
