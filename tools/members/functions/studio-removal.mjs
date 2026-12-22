@@ -1,19 +1,20 @@
 import {randomUUID} from 'node:crypto';
 const valid=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 export function listVersion(studio,id){return String(studio.entries?.find(e=>e.video.id===id)?.operationId||studio.entries?.find(e=>e.video.id===id)?.createdAt||'legacy');}
-export async function removeStudioVideo({db,fail,videoId:id,expectedVersion,actor,now=Date.now}){
+export async function removeStudioVideo({db,fail,videoId:id,expectedVersion,actor,pendingOnly=false,now=Date.now}){
  if(!valid(id))throw new fail('invalid-argument','Choose a valid video to remove.');
  return db.runTransaction(async tx=>{
   const refs=['current','desired','studio'].map(name=>db.doc('churchVideoLibrary/'+name));
   const [current,desired,snapshot]=await Promise.all(refs.map(ref=>tx.get(ref)));
   const studio=snapshot.data()||{entries:[]};
   if(expectedVersion!==undefined&&expectedVersion!==listVersion(studio,id))throw new fail('aborted','This video changed online. Refresh the lists before removing it.');
+  if(pendingOnly&&(current.data()?.videos||[]).some(v=>v.id===id))throw new fail('failed-precondition','This publication is already ready. Refresh Studio.');
   const all=[...(current.data()?.videos||[]),...(desired.data()?.videos||[]),...(studio.entries||[]).map(e=>e.video)];
   const row=all.find(v=>v.id===id),existing=(studio.removed||[]).find(r=>r.id===id);
   if(!row&&!existing)throw new fail('not-found','This video is no longer listed.');
   if(existing&&!row)return {removed:true,videoId:id};
   const aliases=(row?.replaces||[]).filter(alias=>!all.some(v=>v.id===alias)),ids=new Set([id,...aliases]),operationId=randomUUID();
-  const removed=[...(studio.removed||[]).filter(r=>!ids.has(r.id)),...[...ids].map(key=>({id:key,visibility:row?.visibility==='public'?'public':'members',removedAt:now(),operationId}))];
+  const removed=[...(studio.removed||[]).filter(r=>!ids.has(r.id)),...[...ids].map(key=>({id:key,visibility:row?.visibility||'members',removedAt:now(),operationId}))];
   const prune=videos=>(videos||[]).filter(v=>!ids.has(v.id)).map(v=>({...v,...(v.replaces?{replaces:v.replaces.filter(from=>!ids.has(from)),replacementVisibility:Object.fromEntries(Object.entries(v.replacementVisibility||{}).filter(([from])=>!ids.has(from)))}:{})}));
   if(!Array.isArray(current.data()?.videos))throw new fail('unavailable','The published library could not be checked.');
   tx.set(refs[0],{...current.data(),videos:prune(current.data().videos),updatedAt:new Date(now())});

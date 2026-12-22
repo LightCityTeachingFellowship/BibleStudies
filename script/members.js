@@ -361,10 +361,11 @@ async function bootstrap() {
     renderPage();
   }
 }
-api.removeStudioVideo = async (videoId) => {
+api.removeStudioVideo = async (videoId, { pendingOnly = false } = {}) => {
   await api.ready;
   return call("removeChurchStudioVideo", {
     videoId,
+    pendingOnly,
     accountUid: api.user?.uid,
   });
 };

@@ -8,7 +8,7 @@ const digest=s=>createHash('sha256').update(s).digest('hex');
 const retiredAliases=videos=>{const active=new Set(videos.map(v=>v.id));return new Set(videos.flatMap(v=>Array.isArray(v.replaces)?v.replaces:[]).filter(id=>valid(id)&&!active.has(id)));};
 export function parseLocalIds(text){const ids=text.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);if(ids.some(id=>!valid(id))||new Set(ids).size!==ids.length)throw Error('An ID list is invalid or contains duplicates; local sync left it unchanged.');return ids;}
 export async function syncLocalVideoLists(root,remote,{remove,replace,now=Date.now,removalDelayMs=60000,work=join(root,'tools/audio-library/work/studio-sync')}={}){
- if(!Array.isArray(remote.videos)||!remote.videos.length||remote.videos.some(v=>!valid(v.id)||!['public','members'].includes(v.visibility)))throw Error('The online ID list could not be verified.');
+ if(!Array.isArray(remote.videos)||!remote.videos.length||remote.videos.some(v=>!valid(v.id)||!['public','members','shared'].includes(v.visibility)))throw Error('The online ID list could not be verified.');
  await mkdir(work,{recursive:true});const lockPath=join(work,'sync.lock');let lock;
  try{lock=await open(lockPath,'wx');}catch(error){if(error.code!=='EEXIST')throw error;const age=Date.now()-(await stat(lockPath)).mtimeMs;if(age>1200000){await unlink(lockPath);return {busy:true};}return {busy:true};}
  try{

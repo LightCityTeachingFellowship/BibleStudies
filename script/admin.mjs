@@ -1,7 +1,7 @@
 import { archiveRequest } from "./audio-archive-api.mjs";
 import { setupAdminUsers } from "./admin-users.mjs?v=1";
 import { setupStudioTests } from "./studio-tests.mjs?v=stream-reply-1";
-import { setupStudioPublisher } from "./studio-publish.mjs?v=shared-video-1";
+import { setupStudioPublisher } from "./studio-publish.mjs?v=publish-cancel-1";
 import {
   streamId,
   watchLink,
@@ -116,6 +116,20 @@ export function setupAdmin({
     button.disabled = retrying.has(key);
     return button;
   }
+  function cancelButton(id) {
+    return action("Cancel publication", async () => {
+      if (owner !== api()?.user?.uid) return;
+      if (!window.confirm("Cancel this pending publication?")) return;
+      try {
+        await api().removeStudioVideo(id, { pendingOnly: true });
+        window.dispatchEvent(new window.CustomEvent("lightcity-studio-cancelled", { detail: { videoId: id } }));
+        status("Publication cancelled.");
+      } catch (error) {
+        status(error.message || "Could not cancel the publication. Please retry.");
+      }
+      await load({ quiet: true });
+    });
+  }
   function renderPendingAudio() {
     const panel = byId("admin-audio-pending");
     if (!panel) return;
@@ -155,7 +169,9 @@ export function setupAdmin({
         ),
       );
       row.appendChild(info);
-      row.appendChild(retryButton(item.id, feedback));
+      const actions = node("div", null, "studio-row-actions");
+      actions.append(retryButton(item.id, feedback), cancelButton(item.id));
+      row.appendChild(actions);
       panel.appendChild(row);
     }
     if (pending.length > 10)
@@ -317,8 +333,8 @@ export function setupAdmin({
           }),
         );
       const retryId = item.pendingReplacementId || (!item.published && item.id);
-      if (retryId) actions.appendChild(retryButton(retryId, info));
-      if (item.id)
+      if (retryId) actions.append(retryButton(retryId, info), cancelButton(retryId));
+      if (item.id && item.published)
         actions.appendChild(
           action("Remove", async () => {
             const uid = owner;
@@ -591,6 +607,7 @@ export function setupAdmin({
       void load({ quiet: true });
   };
   window.addEventListener("lightcity-studio-published", refreshShared);
+  window.addEventListener("lightcity-studio-cancelled", refreshShared);
   const sharedTimer = setInterval(refreshShared, 30000);
   sharedTimer.unref?.();
   window.addEventListener("focus", refreshShared);

@@ -23,7 +23,7 @@ studio_app: true
     <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=songs-1">
     <script
       type="module"
-      src="{{ '/script/admin.mjs' | relative_url }}?v=shared-video-1"
+      src="{{ '/script/admin.mjs' | relative_url }}?v=publish-cancel-1"
     ></script>
     <script
       type="module"
@@ -394,6 +394,7 @@ studio_app: true
                   <option value="shared">Anyone with the link</option>
                   <option value="test">Only my devices (private test)</option></select
                 ><button id="admin-publish" class="primary">Publish and prepare link</button>
+                <button id="admin-publish-cancel" type="button" hidden>Cancel publication</button>
               </form>
               <label class="studio-publish-notification"
                 ><input id="admin-notify-viewers" form="admin-quick-form" type="checkbox" checked>

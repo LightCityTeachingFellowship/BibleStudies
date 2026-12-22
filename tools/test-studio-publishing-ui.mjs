@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {setupStudioPublisher} from '../script/studio-publish.mjs';
 class Element{constructor(){this.handlers={};this.hidden=true;this.value='';this.disabled=false;this.textContent='';this.open=false;}addEventListener(k,fn){this.handlers[k]=fn;}focus(){this.focused=true;}select(){this.selected=true;}showModal(){this.open=true;}close(){this.open=false;this.handlers.close?.();}}
-const ids=['notify-viewers','quick-form','audience','quick','publish','quick-result','quick-link','quick-copy','ready-dialog','ready-title','ready-url','ready-copy','ready-copy-status','ready-close','replace-dialog','replace-form','replace-input','replace-status','replace-submit','replace-title','replace-audience','replace-cancel'];
+const ids=['notify-viewers','quick-form','publish-cancel','audience','quick','publish','quick-result','quick-link','quick-copy','ready-dialog','ready-title','ready-url','ready-copy','ready-copy-status','ready-close','replace-dialog','replace-form','replace-input','replace-status','replace-submit','replace-title','replace-audience','replace-cancel'];
 const nodes=Object.fromEntries(ids.map(id=>['admin-'+id,new Element()]));
 nodes['admin-notify-viewers'].checked=true;
 const doc={getElementById:id=>nodes[id],addEventListener(){}};const store=new Map(),events={};
-const window={CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},dispatchEvent(event){events[event.type]?.(event);},localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},addEventListener:(k,fn)=>events[k]=fn};
+const window={confirm:()=>true,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},dispatchEvent(event){events[event.type]?.(event);},localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},addEventListener:(k,fn)=>events[k]=fn};
 let calls=[],checks=0,message='',copied='',release;
 const clipboard={writeText:async value=>copied=value};
 const api={user:{uid:'owner'},ready:Promise.resolve(),publishStudioVideo:async data=>{calls.push(data);},getStudioPublication:async()=>{checks++;return new Promise(resolve=>release=resolve);}};
@@ -75,3 +75,17 @@ release({state:'ready',title:'Teaching',url:'https://lightcityfellowship.com/Sha
 assert.match(message,/without notifying viewers/);assert.equal(nodes['admin-notify-viewers'].checked,true,'the next publication defaults back to notifying');
 assert.equal(nodes['admin-ready-dialog'].open,true,'admin still receives the link ready alert');
 console.log('PASS: opt-in silent addition, preserved ready alert and next-publication reset.');
+
+nodes['admin-ready-dialog'].close();
+nodes['admin-quick'].value='abcdefghijk';
+nodes['admin-audience'].value='shared';
+api.removeStudioVideo=async(id,opts)=>{assert.equal(id,'abcdefghijk');assert.equal(opts.pendingOnly,true);};
+await nodes['admin-quick-form'].handlers.submit({preventDefault(){}});await settle();
+assert.equal(nodes['admin-publish-cancel'].hidden,false);
+await nodes['admin-publish-cancel'].handlers.click();await settle();
+assert.equal(nodes['admin-publish'].disabled,false);
+assert.equal(nodes['admin-publish-cancel'].hidden,true);
+assert.equal(store.has('lc-studio-publish'),false);
+release({state:'ready',title:'Late result',url:'https://example.com'});await settle();
+assert.equal(nodes['admin-ready-dialog'].open,false);
+console.log('PASS: cancel clears pending state and ignores late readiness.');

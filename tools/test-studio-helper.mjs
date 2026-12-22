@@ -14,8 +14,8 @@ try{
  const {processingLibrary}=await import('./studio-library.mjs');
  const local=async()=>[{id:'abcdefghijk',title:'Local title',visibility:'public'}];
  await assert.rejects(processingLibrary(root,local,async()=>new Response('',{status:403})),/temporarily unavailable/);
- let calls=0;const send=async(url,options)=>{calls++;assert.ok(url.endsWith('/getStudioHelperLibrary'));assert.equal(options.method,'POST');assert.ok(options.headers.Authorization.startsWith('Bearer '));return Response.json({videos:[{id:'abcdefghijk',visibility:'members'},{id:'ABCDEFGHIJK',visibility:'public',studioSelected:true}]});};
- const result=await processingLibrary(root,local,send);assert.equal(result[0].visibility,'members','remote audience replaces stale local audience');assert.equal(result[0].title,'Local title');assert.equal(result[1].id,'ABCDEFGHIJK','new Studio IDs reach local helpers without a pull');assert.equal(result[1].studioSelected,true,'Studio selection reaches live discovery');
+ let calls=0;const send=async(url,options)=>{calls++;assert.ok(url.endsWith('/getStudioHelperLibrary'));assert.equal(options.method,'POST');assert.ok(options.headers.Authorization.startsWith('Bearer '));return Response.json({videos:[{id:'abcdefghijk',visibility:'members'},{id:'ABCDEFGHIJK',visibility:'shared',studioSelected:true}]});};
+ const result=await processingLibrary(root,local,send);assert.equal(result[0].visibility,'members','remote audience replaces stale local audience');assert.equal(result[0].title,'Local title');assert.equal(result[1].visibility,'shared');assert.equal(result[1].id,'ABCDEFGHIJK','new Studio IDs reach local helpers without a pull');assert.equal(result[1].studioSelected,true,'Studio selection reaches live discovery');
  await processingLibrary(root,local,send);assert.equal(calls,1,'polling is cached');
 }finally{const {sep}=await import('node:path');if(!resolve(root).startsWith(resolve(tmpdir())+sep))throw Error('Unexpected temporary path');await rm(root,{recursive:true,force:true});}
 console.log('PASS: protected helper fetch, fail-closed errors, remote audience authority, remote new-ID discovery and bounded caching.');

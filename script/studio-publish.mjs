@@ -39,6 +39,36 @@ export function setupStudioPublisher({
     timer = null;
   }
   const owned = () => job && api()?.user?.uid === job.uid;
+  const cancel = get("admin-publish-cancel");
+  function setBusy(value) {
+    busy = value;
+    get("admin-publish").disabled = value;
+    if (cancel) cancel.hidden = !job || job.visibility === "test";
+  }
+  function clearCancelled(id) {
+    if (!owned() || job.videoId !== id) return;
+    sequence++;
+    stop();
+    job = null;
+    remember();
+    setBusy(false);
+    status("Publication cancelled.");
+  }
+  cancel?.addEventListener("click", async () => {
+    if (!owned() || cancel.disabled || !window.confirm("Cancel this pending publication?")) return;
+    const { videoId } = job;
+    cancel.disabled = true;
+    try {
+      await api().removeStudioVideo(videoId, { pendingOnly: true });
+      clearCancelled(videoId);
+      window.dispatchEvent(new window.CustomEvent("lightcity-studio-cancelled", { detail: { videoId } }));
+    } catch (error) {
+      status(error.message || "Could not cancel publication. Please retry.");
+    } finally {
+      cancel.disabled = false;
+    }
+  });
+  window.addEventListener("lightcity-studio-cancelled", event => clearCancelled(event.detail.videoId));
   let copyFeedbackTimer = null;
   async function copy(fromDialog = false) {
     const input = get(fromDialog ? "admin-ready-url" : "admin-quick-link");
@@ -148,8 +178,7 @@ export function setupStudioPublisher({
         status(result.message || "This video was removed from LightCity.");
         job = null;
         remember();
-        busy = false;
-        get("admin-publish").disabled = false;
+        setBusy(false);
         return;
       }
       if (result.state === "ready") {
@@ -177,11 +206,10 @@ export function setupStudioPublisher({
                 result.title
               : "Ready to share: " + result.title,
         );
-        busy = false;
-        get("admin-publish").disabled = false;
         const completed = job;
         job = null;
         remember();
+        setBusy(false);
         await alertReady(result, completed, current);
         return;
       }
@@ -200,8 +228,7 @@ export function setupStudioPublisher({
     if (submitting && submitting.uid !== api()?.user?.uid) {
       sequence++;
       submitting = null;
-      busy = false;
-      get("admin-publish").disabled = false;
+      setBusy(false);
     }
     if (replacing && replacing.uid !== api()?.user?.uid) {
       replaceDialog?.close();
@@ -213,8 +240,7 @@ export function setupStudioPublisher({
       sequence++;
       stop();
       job = null;
-      busy = false;
-      get("admin-publish").disabled = false;
+      setBusy(false);
       get("admin-ready-dialog")?.close?.();
       return;
     }
@@ -222,8 +248,7 @@ export function setupStudioPublisher({
       sequence++;
       stop();
       job = null;
-      busy = false;
-      get("admin-publish").disabled = false;
+      setBusy(false);
       get("admin-ready-dialog")?.close?.();
     }
     if (job || !api()?.user?.uid) return;
@@ -237,8 +262,7 @@ export function setupStudioPublisher({
         ["public", "members", "shared", "test"].includes(saved.visibility)
       ) {
         job = saved;
-        busy = true;
-        get("admin-publish").disabled = true;
+        setBusy(true);
         void check();
       }
     } catch {}
@@ -276,8 +300,7 @@ export function setupStudioPublisher({
     const current = ++sequence,
       attempt = { uid };
     submitting = attempt;
-    busy = true;
-    get("admin-publish").disabled = true;
+    setBusy(true);
     get("admin-quick-result").hidden = true;
     status(
       replaceVideoId
@@ -303,6 +326,7 @@ export function setupStudioPublisher({
         ...(replaceVideoId ? { replaceVideoId } : {}),
       };
       remember();
+      setBusy(true);
       status(
         replaceVideoId
           ? "Replacement saved. Checking that video and audio are ready…"
@@ -319,8 +343,7 @@ export function setupStudioPublisher({
       status(message);
       if (replaceVideoId && replaceDialog?.open)
         replaceStatus.textContent = message;
-      busy = false;
-      get("admin-publish").disabled = false;
+      setBusy(false);
       return false;
     } finally {
       if (submitting === attempt) submitting = null;

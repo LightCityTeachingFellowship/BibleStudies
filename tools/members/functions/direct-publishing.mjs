@@ -46,7 +46,7 @@ export function createDirectPublishing(deps) {
  }
  return {
   promote,
-  async remove(request){const uid=await requireStudioAdmin(request,deps);return removeStudioVideo({db,fail,videoId:request.data?.videoId,actor:uid,now});},
+  async remove(request){const uid=await requireStudioAdmin(request,deps);return removeStudioVideo({db,fail,videoId:request.data?.videoId,actor:uid,pendingOnly:request.data?.pendingOnly===true,now});},
   async removeFromHelper(id,expectedVersion){if(typeof expectedVersion!=='string'||expectedVersion.length>100)throw new fail('invalid-argument','A current list version is required.');return removeStudioVideo({db,fail,videoId:id,expectedVersion,actor:'local-list-helper',now});},
   async listState(){const studio=(await db.doc('churchVideoLibrary/studio').get()).data()||{};const videos=await this.source();return {videos,retryRequests:studio.retryRequests||{},versions:Object.fromEntries(videos.map(v=>[v.id,listVersion(studio,v.id)])),removed:(studio.removed||[]).map(r=>r.id)};},
   async source(){
