@@ -1,6 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 export const linkToken = () => randomBytes(32).toString("hex");
-export const sharedLink = (id, token) => `https://lightcityfellowship.com/v2/watch/?v=${id}&access=${token}`;
+export const sharedLink = (id, token) => `https://auth.lightcityfellowship.com/Share/Shared/${id}/?access=${token}`;
+export function validShareToken(token, expected) {
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token) ||
+      typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) return false;
+  return timingSafeEqual(createHash("sha256").update(token).digest(), createHash("sha256").update(expected).digest());
+}
 export const grantRef = (db, uid, id) => db.doc(`churchVideoActivity/${uid}/sharedVideos/${id}`);
 export async function hasSharedVideo(db, uid, video) {
   if (!uid || video?.visibility !== "shared") return false;
@@ -36,8 +41,7 @@ export function createSharedVideoAccess({db,auth,fail}) {
       const video=library.data()?.videos?.find(row=>row.visibility==="shared"&&(row.id===videoId||row.replaces?.includes(videoId)));
       if(!video)throw new fail("not-found","This video is unavailable.");
       const job=(await db.doc("churchStudioPublications/"+video.id).get()).data();
-      const supplied=createHash("sha256").update(token).digest();
-      if(!job?.shareToken || !timingSafeEqual(supplied,createHash("sha256").update(job.shareToken).digest()))throw new fail("permission-denied","This private video link is invalid.");
+      if(!validShareToken(token,job?.shareToken))throw new fail("permission-denied","This private video link is invalid.");
       await grantRef(db,uid,video.id).set({grantedAt:Date.now()});
       return {video};
     }
