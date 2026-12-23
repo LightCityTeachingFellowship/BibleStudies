@@ -104,7 +104,7 @@ export const getVideoCaptions=onCall(options,captionSearch.read);
 const captionCredentials=defineSecret('YOUTUBE_CAPTIONS_CONNECTION');
 const secondCaptionCredentials=defineSecret('YOUTUBE_CAPTIONS_CONNECTION_2');
 const captionIndexer=createCaptionIndexer({db:getFirestore(),save:captionSearch.save,credentials:()=>JSON.stringify([JSON.parse(captionCredentials.value()),JSON.parse(secondCaptionCredentials.value())])});
-export const indexVideoCaptions=onSchedule({schedule:'every 24 hours',region:'us-central1',maxInstances:1,timeoutSeconds:900,secrets:[captionCredentials,secondCaptionCredentials]},async()=>{await captionIndexer.run();});
+export const indexVideoCaptions=onSchedule({schedule:'every 24 hours',region:'us-central1',serviceAccount:'caption-indexer@perceptive-zoo-424115-j6.iam.gserviceaccount.com',maxInstances:1,timeoutSeconds:900,secrets:[captionCredentials,secondCaptionCredentials]},async()=>{await captionIndexer.run();});
 // Replacement uploads receive an early, limited caption check instead of waiting for the daily batch.
 export const indexReplacementCaptions=onDocumentWritten({document:'churchVideoLibrary/current',region:'us-central1',serviceAccount:'caption-indexer@perceptive-zoo-424115-j6.iam.gserviceaccount.com',maxInstances:1,timeoutSeconds:180,secrets:[captionCredentials,secondCaptionCredentials]},async event=>{const ids=newCaptionReplacementIds(event.data?.before?.data()?.videos,event.data?.after?.data()?.videos);if(ids.length)await captionIndexer.run({onlyIds:ids,maxItems:2});});
 // Captions may be generated after publication. Retry just the replacement queue at a limited rate.

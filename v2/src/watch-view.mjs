@@ -1,6 +1,6 @@
 import {accountVideos} from "./shared-video-library.mjs";
 import { songStore } from "./song-saved.mjs?v=sync-2";
-import { createTimestampSearch } from "./timestamp-search-view.mjs?v=time-search-5";
+import { createTimestampSearch } from "./timestamp-search-view.mjs?v=availability-1";
 import { menuButton } from "./content-menu.mjs";
 import { createViewLoading } from "./view-loading.mjs";
 export function createWatchView({ document, services, url }) {
@@ -41,7 +41,7 @@ export function createWatchView({ document, services, url }) {
   settings.dataset.hubWatchSettings = "";
   playlist.dataset.hubPlaylist = "";
   actions.className = "lc-v2-watch-actions";
-  actions.hidden = url.searchParams.get("kind") === "archive";
+  actions.hidden = true;
   watch.type =
     listen.type =
     save.type =
@@ -580,11 +580,11 @@ export function createWatchView({ document, services, url }) {
     feedbackView?.setVideo(isSong(state) ? null : state);
     title.textContent = state?.title || "Now playing";
     songAuthor.hidden = !isSong(state); songAuthor.textContent = isSong(state) ? (songDetails.get(state.id)?.author || "LightCity") : "";
-    actions.hidden = state ? state.kind === "archive" : url.searchParams.get("kind") === "archive";
-    watch.hidden = state?.kind === "archive";
-    listen.hidden = state?.kind === "archive";
+    const hasAudio = state?.kind === "video" && (state.mode === "audio" || services.durations?.hasAudio(state.id));
+    actions.hidden = !hasAudio;
+    watch.hidden = listen.hidden = !hasAudio;
     if(state?.mode!=="audio")titleRow.querySelector(".lc-offline-indicator")?.remove();
-    const teachingAudio = state?.kind === "video" && (services.api?.publicLibrary?.some(row=>row.id===state.id) || (services.session.state.status === "member" && services.session.state.library?.some(row=>row.id===state.id)));
+    const teachingAudio = state?.kind === "video" && services.durations?.hasRecordedAudio(state.id);
     offlineDownload.hidden = deviceDownload.hidden = !(teachingAudio || (isSong(state) && songDetails.get(state.id)?.visibility !== "members"));
     const videoMode = state?.mode === "video";
     const downloadLabel = videoMode ? "Download audio for offline listening" : "Download for offline listening";
@@ -750,6 +750,7 @@ export function createWatchView({ document, services, url }) {
       document.body.classList.remove("lc-v2-watch-pending");
       unsubscribe = services.player.subscribe(update);
       window.addEventListener("lightcity-live-status", refreshTitle);
+      window.addEventListener("lightcity-audio-availability", refreshTitle);
       window.addEventListener("lightcity-members-changed", refreshTitle);
       void import("/script/live-status.mjs")
         .then((module) => module.getLiveRecordings())
@@ -783,6 +784,7 @@ export function createWatchView({ document, services, url }) {
       feedbackView?.dispose();
       observer?.disconnect();
       window.removeEventListener("lightcity-live-status", refreshTitle);
+      window.removeEventListener("lightcity-audio-availability", refreshTitle);
       window.removeEventListener("lightcity-members-changed", refreshTitle);
       window.removeEventListener("resize", positionPlayer);
       element.closest("main")?.removeEventListener("scroll", positionPlayer);

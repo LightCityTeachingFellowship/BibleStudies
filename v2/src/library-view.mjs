@@ -276,7 +276,7 @@ export function createLibraryView({ document, api, services }) {
       entry.type === "reading" ? "reading:"+new URL(entry.item.url,document.location.origin).pathname :
       entry.type === "media" ? "audio:"+entry.row.videoId : null;
     let offlineAction;
-    if ((entry.type === "song" && entry.item?.visibility !== "members") || (entry.type === "reading" && (entry.item.visibility !== "members" || services.session.state.status === "member")) || (entry.type === "media" && (services.api?.publicLibrary?.some(row=>row.id===entry.row.videoId) || (services.session.state.status === "member" && services.session.state.library?.some(row=>row.id===entry.row.videoId))))) {
+    if ((entry.type === "song" && entry.item?.visibility !== "members") || (entry.type === "reading" && (entry.item.visibility !== "members" || services.session.state.status === "member")) || (entry.type === "media" && services.durations?.hasRecordedAudio(entry.row.videoId))) {
       const offlineLabel=entry.type==="media"?(entry.row.mode==="audio"?"Download for offline listening":"Download audio for offline listening"):"Download for offline use";
       add(offlineLabel, "offline", async () => {
         status.textContent = "Downloading…";
@@ -686,6 +686,7 @@ export function createLibraryView({ document, api, services }) {
         "lightcity-video-activity",
         "lightcity-song-saved",
         "lightcity-downloads-changed",
+        "lightcity-audio-availability",
         "lightcity-study-changed",
         "lightcity-playlists-changed",
         "lightcity-quizzes-changed",
@@ -725,6 +726,7 @@ export function createLibraryView({ document, api, services }) {
         "lightcity-video-activity",
         "lightcity-song-saved",
         "lightcity-downloads-changed",
+        "lightcity-audio-availability",
         "lightcity-study-changed",
         "lightcity-playlists-changed",
         "lightcity-quizzes-changed",

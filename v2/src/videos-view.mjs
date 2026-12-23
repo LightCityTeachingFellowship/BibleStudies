@@ -1,5 +1,5 @@
 import {accountVideos} from "./shared-video-library.mjs";
-import { createBrowseCards } from "./browse-cards.mjs?v=reading-download-1";
+import { createBrowseCards } from "./browse-cards.mjs?v=availability-1";
 // The view shares the verified library and one player owned by the app.
 export function createVideoView({ document, api, services }) {
   const root = document.createElement("section"),

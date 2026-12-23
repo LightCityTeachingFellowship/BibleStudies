@@ -105,7 +105,7 @@ export function createTimestampSearch({ document, services }) {
     const ticket = ++sequence;
     list.replaceChildren();
     input.value = "";
-    root.hidden = !id;
+    root.hidden = true;
     input.disabled = true;
     if (!id) return;
     status.textContent = "Checking for captions…";
@@ -123,7 +123,8 @@ export function createTimestampSearch({ document, services }) {
       if (!result) result = await services.api.getVideoCaptions(id);
       if (disposed || ticket !== sequence) return;
       cues =
-        result?.available && Array.isArray(result.cues) ? result.cues : null;
+        result?.available && Array.isArray(result.cues) && result.cues.length ? result.cues : null;
+      root.hidden = !cues;
       input.disabled = !cues;
       status.textContent = cues
         ? "Search the available captions."

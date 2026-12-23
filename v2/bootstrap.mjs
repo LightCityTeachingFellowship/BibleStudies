@@ -1,6 +1,6 @@
 import { installConnectionStatus } from "./src/connection-status.mjs?v=1";
 import { configureSongSync, songStore } from "./src/song-saved.mjs?v=sync-2";
-import { createDurationService } from "./src/durations.mjs";
+import { createDurationService } from "./src/durations.mjs?v=availability-1";
 import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
 import { createApplication } from "./src/application.mjs?v=offline-routing-1";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
@@ -340,7 +340,7 @@ const routes = [
         title: "My study library",
         load: async () =>
           (
-            await import("./src/library-view.mjs?v=shared-video-1")
+            await import("./src/library-view.mjs?v=availability-1")
           ).createLibraryView({ document, api, services }),
       });
     },
@@ -371,7 +371,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=shared-replace-1")
+            await import("./src/watch-view.mjs?v=availability-1")
           ).createWatchView({ document, services, url }),
       });
     },
@@ -393,7 +393,7 @@ const routes = [
         title: "LightCity Audio",
         load: async () =>
           (
-            await import("./src/audio-view.mjs?v=shared-video-1")
+            await import("./src/audio-view.mjs?v=availability-1")
           ).createAudioView({ document, api, services, rememberRecordings }),
       });
     },
@@ -438,7 +438,7 @@ const routes = [
         title: "LightCity Videos",
         load: async () =>
           (
-            await import("./src/videos-view.mjs?v=shared-video-1")
+            await import("./src/videos-view.mjs?v=availability-1")
           ).createVideoView({ document, api, services }),
       });
     },

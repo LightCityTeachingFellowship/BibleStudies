@@ -14,6 +14,7 @@ export function createDurationService({ document, window, api, session }) {
   let scope = null,
     generation = 0,
     values = new Map(),
+    recorded = new Set(),
     queued = false,
     disposed = false,
     lastRefresh = 0;
@@ -94,6 +95,7 @@ export function createDurationService({ document, window, api, session }) {
         )
           next.set(row.videoId, n);
       }
+      recorded = new Set(next.keys());
       for (const row of window.LightCityLiveStatus?.getSnapshot?.() || []) {
         const n = Number(row.durationSeconds);
         if (
@@ -105,6 +107,7 @@ export function createDurationService({ document, window, api, session }) {
           next.set(row.videoId, n);
       }
       values = next;
+      window.dispatchEvent(new Event("lightcity-audio-availability"));
       schedule();
     } catch {
       if (ticket === generation) schedule();
@@ -117,12 +120,14 @@ export function createDurationService({ document, window, api, session }) {
       state.status === "member"
         ? "member:" + state.user.uid
         : state.status === "public" || state.status === "authenticated"
-          ? "public"
+          ? "public:" + (state.user?.uid || "anonymous")
           : null;
     if (next === scope) return;
     scope = next;
     ++generation;
     values.clear();
+    recorded.clear();
+    window.dispatchEvent(new Event("lightcity-audio-availability"));
     schedule();
     if (next) void load(generation);
   });
@@ -167,6 +172,8 @@ export function createDurationService({ document, window, api, session }) {
   schedule();
   return {
     addDocument,
+    hasRecordedAudio(id) { return recorded.has(id); },
+    hasAudio(id) { return recorded.has(id) || !!window.LightCityLiveStatus?.getSnapshot?.().some(row=>row.videoId===id && row.replay===true && row.expiresAt>Date.now()) || !!window.LightCityLiveStatus?.isLive(id); },
     dispose() {
       disposed = true;
       ++generation;

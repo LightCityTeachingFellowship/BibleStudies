@@ -84,6 +84,11 @@ export function createBrowseCards({
         duration = card.querySelector(".lc-browse-duration");
       if (badge) badge.hidden = !active;
       if (duration) duration.hidden = active;
+      const hasAudio = defaultMode === "audio" || services.durations?.hasAudio(card.dataset.id);
+      const recorded = services.durations?.hasRecordedAudio(card.dataset.id);
+      const listen = card.querySelector('[data-play-mode="audio"]');
+      if (listen) listen.hidden = !hasAudio;
+      for (const button of card.querySelectorAll("[data-recorded-audio]")) button.hidden = !recorded;
     }
   }
   function updateButtons() {
@@ -111,6 +116,7 @@ export function createBrowseCards({
     updateLive();
   }
   window.addEventListener("lightcity-live-status", updateLive);
+  window.addEventListener("lightcity-audio-availability", updateLive);
   let liveModule;
   const refreshLive = () => {
     if (liveModule) void liveModule.getLiveRecordings().catch(() => {});
@@ -246,8 +252,7 @@ export function createBrowseCards({
       });
       options.append(b);
     };
-    const publicAudio=services.api?.publicLibrary?.some(row=>row.id===item.id);
-    if (publicAudio || (services.session.state.status === "member" && services.session.state.library?.some(row=>row.id===item.id))) {
+    {
       const offlineLabel=defaultMode==="video"?"Download audio for offline listening":"Download for offline listening";
       action(offlineLabel, "offline", async () => {
         status.textContent = "Downloading audio…";
@@ -258,10 +263,14 @@ export function createBrowseCards({
         status.textContent = "Audio downloaded. Open My library → Downloads.";
       });
       const offlineAction=options.lastElementChild;
+      offlineAction.dataset.recordedAudio = "";
+      offlineAction.hidden = !services.durations?.hasRecordedAudio(item.id);
       action(defaultMode==="video"?"Download audio to device":"Download to device","download",async()=>{
         const offline=await import("./offline-library.mjs?v=6");
         await offline.downloadAudioToDevice(item,services.api);
       });
+      options.lastElementChild.dataset.recordedAudio = "";
+      options.lastElementChild.hidden = !services.durations?.hasRecordedAudio(item.id);
       void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState("audio:"+item.id,offlineAction,heading,offlineLabel)).catch(()=>{});
     }
     action("Save " + defaultMode + " for later", "save", async () => {
@@ -322,6 +331,7 @@ export function createBrowseCards({
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.playMode = mode;
+      b.hidden = mode === "audio" && defaultMode !== "audio" && !services.durations?.hasAudio(item.id);
       b.setAttribute("aria-pressed", String(mode === defaultMode));
       b.innerHTML = '<span aria-hidden="true">' + symbol + "</span> " + label;
       b.onclick = () => void play(item, mode, viewport);
@@ -341,6 +351,7 @@ export function createBrowseCards({
       unsubscribe();
       window.clearInterval(liveTimer);
       window.removeEventListener("lightcity-live-status", updateLive);
+      window.removeEventListener("lightcity-audio-availability", updateLive);
       window.removeEventListener("lightcity-video-activity", progressChanged);
       observer?.disconnect();
       window.removeEventListener("resize", scroll);

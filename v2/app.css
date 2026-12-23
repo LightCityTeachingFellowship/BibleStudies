@@ -6782,7 +6782,7 @@ body.lc-offline-playing #player .lc-archive-player { height:100%; }
 .lc-offline-downloads .lc-hub-resource h3 { font:600 18px/1.35 var(--lc-font-heading); margin:6px 0; }
 
 #player .lc-song-player-copy .lc-offline-indicator { color:var(--accent); font-size:10px; }
-#view .watch-menu-panel button[hidden], #player .watch-menu-panel button[hidden] { display:none!important; }
+#view .watch-menu-panel button[hidden], #player .watch-menu-panel button[hidden], #view .lc-browse-actions button[hidden], #view .lc-browse-menu-options button[hidden] { display:none!important; }
 
 #view .lc-v2-library .lc-hub-filters button[aria-pressed="false"],
 .lc-offline-downloads .lc-hub-filters button[aria-pressed="false"] {

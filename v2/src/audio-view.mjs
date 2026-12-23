@@ -1,5 +1,5 @@
 import {accountVideos} from "./shared-video-library.mjs";
-import { createBrowseCards } from "./browse-cards.mjs?v=reading-download-1";
+import { createBrowseCards } from "./browse-cards.mjs?v=availability-1";
 import {
   audioLibrary,
   filterAudio,
