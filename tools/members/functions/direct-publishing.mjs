@@ -27,6 +27,7 @@ export function createDirectPublishing(deps) {
    const state=studio.data()||{entries:[]},entry=state.entries?.find(e=>e.video.id===id);
    if(latest.data()?.state==='removed'||state.removed?.some(r=>r.id===id))return false;
    if(!entry)return false;
+   if(entry.state==='pending'&&latest.data()?.replaceVideoId&&!current.data()?.videos?.some(v=>v.id===latest.data().replaceVideoId))return false;
    if(latest.data()?.state==='ready'&&current.data()?.videos?.some(video=>video.id===id&&video.visibility===entry.video.visibility))return true;
    if(!Array.isArray(current.data()?.videos))throw Error('Published baseline unavailable');
    if(entry.sourceSeen&&!desired.data()?.videos?.some(video=>video.id===id&&video.visibility===entry.video.visibility))return false;
@@ -72,7 +73,6 @@ export function createDirectPublishing(deps) {
  };
  async function queuePublication(data,uid,expectedVersion){
    const {videoId:id,visibility,replaceVideoId:from}=data||{};
-   if(visibility==='shared'&&from)throw new fail('invalid-argument','Publish a new private link instead of replacing this video.');
    if(data?.notifyViewers!==undefined&&typeof data.notifyViewers!=='boolean')throw new fail('invalid-argument','Choose whether to notify viewers.');
    if(!valid(id)||!['public','members','shared'].includes(visibility)||(from!==undefined&&(!valid(from)||from===id)))throw new fail('invalid-argument','Enter a valid YouTube link and audience.');
    const availability={audio:Promise.resolve().then(recordings),feeds:Promise.resolve().then(()=>live.catalog())};
@@ -120,11 +120,14 @@ export function createDirectPublishing(deps) {
     if(entries.length>=2000)throw new fail('resource-exhausted','The publishing queue needs attention.');
     if(job.data()?.direct&&entries.some(e=>e.video.id===id))return;
     const aliases=old?[old.id,...(old.replaces||[])]:[];
+    if(aliases.includes(id))throw new fail('failed-precondition','Choose a video that has not already been replaced in this publication.');
+    const shareToken=visibility==='shared'?(old?oldJob?.data()?.shareToken:linkToken()):null;
+    if(visibility==='shared'&&!/^[a-f0-9]{64}$/.test(shareToken||''))throw new fail('failed-precondition','The existing private link could not be verified.');
     const video={id,title,visibility,category:/sunday fellowship/i.test(title)?'Sunday':/prayer meeting/i.test(title)?'Meeting':/bible study/i.test(title)?'Study':'Program',...(old?{replaces:aliases,replacementVisibility:{...(old.replacementVisibility||{}),[old.id]:old.visibility}}:{})};
     const operationId=randomUUID(),index=old?currentVideos.findIndex(v=>v.id===from):-1;
     const placement=old?{index,afterId:currentVideos[index-1]?.id||null,beforeId:currentVideos[index+1]?.id||null}:null;
     tx.set(studioRef,{...studio.data(),removed:removed.filter(r=>r.id!==id),entries:[{video,state:'pending',operationId,createdAt:now(),sourceSeen:false,...(placement?{placement}:{})},...entries.filter(e=>e.video.id!==id)]});
-    tx.set(jobRef,{direct:true,videoId:id,visibility,title,operationId,notifyViewers:visibility!=='shared'&&!from&&data.notifyViewers!==false,...(visibility==='shared'?{shareToken:linkToken()}: {}),requestedBy:uid,requestedAt:now(),state:'pending',...(from?{replaceVideoId:from,placement}:{})});
+    tx.set(jobRef,{direct:true,videoId:id,visibility,title,operationId,notifyViewers:visibility!=='shared'&&!from&&data.notifyViewers!==false,...(visibility==='shared'?{shareToken}: {}),requestedBy:uid,requestedAt:now(),state:'pending',...(from?{replaceVideoId:from,placement}:{})});
    });
    try{await promote(id,availability);}catch{/* The readiness poll/helper retries without losing the publication. */}
    return {state:'publishing',videoId:id,visibility};

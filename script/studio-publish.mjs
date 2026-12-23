@@ -371,13 +371,13 @@ export function setupStudioPublisher({
       if (
         !uid ||
         !streamId(item?.videoId) ||
-        !["public", "members"].includes(item.visibility)
+        !["public", "members", "shared"].includes(item.visibility)
       )
         return;
       replacing = { ...item, uid };
       get("admin-replace-title").textContent = item.title;
       get("admin-replace-audience").textContent =
-        item.visibility === "members" ? "Church members" : "Everyone (public)";
+        item.visibility === "shared" ? "Anyone with the link" : item.visibility === "members" ? "Church members" : "Everyone (public)";
       replaceInput.value = "";
       replaceStatus.textContent = "";
       replaceSubmit.disabled = false;

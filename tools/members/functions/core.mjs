@@ -65,12 +65,12 @@ export function createMemberHandlers({ auth, db, secret, fail, stamp = () => Dat
           const visibility = video.visibility;
           if (access.get(video.id) !== 'members') access.set(video.id, visibility);
         }
-        catalog = registered.filter(item => access.has(item.videoId)).map(item => ({ ...item, visibility: access.get(item.videoId) }));
+        catalog = registered.filter(item => access.has(item.videoId)).map(item => ({ ...item, visibility: access.get(item.videoId), replaces: declarations.find(video=>video.id===item.videoId)?.replaces||[] }));
       } catch { throw new fail('unavailable', 'Live listening is temporarily unavailable.'); }
       if (videoId === undefined) return { recordings: (await visibleVideos(db,catalog.map(item=>({...item,id:item.videoId})),request.auth?.uid,request.data?.includeMembers===true)).map(({ videoId, title, session, offsetSeconds, expiresAt, replay, durationSeconds }) => ({ durationSeconds: replay === true && Number.isFinite(durationSeconds) && durationSeconds > 0 && durationSeconds <= 57600 ? durationSeconds : undefined, kind: 'live', replay: replay === true, videoId, title, session, offsetSeconds, expiresAt })) };
       const item = catalog.find(item => item.videoId === videoId);
       if (!item) throw new fail('not-found', 'This broadcast is not available for live listening.');
-      if(item.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,{id:item.videoId,visibility:'shared'}))throw new fail('permission-denied','Unlock this video with its link.');}else if (item.visibility !== 'public') await member(request);
+      if(item.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,{id:item.videoId,visibility:'shared',replaces:item.replaces}))throw new fail('permission-denied','Unlock this video with its link.');}else if (item.visibility !== 'public') await member(request);
       try { return await live.sign(item); } catch { throw new fail('unavailable', 'Live playback could not be prepared.'); }
     },
     async registerGoogleChurchMember(request) {
@@ -111,7 +111,7 @@ export function createMemberHandlers({ auth, db, secret, fail, stamp = () => Dat
       if (typeof videoId !== 'string' || !/^[\w-]{11}$/.test(videoId)) throw new fail('invalid-argument', 'Choose a recording from the pilot library.');
       const recording = catalog.find(item => item.videoId === videoId);
       if (!recording) throw new fail('not-found', 'This recording is not available in the audio pilot.');
-      if(recording.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,{id:recording.videoId,visibility:'shared'}))throw new fail('permission-denied','Unlock this video with its link.');}else if (recording.visibility !== 'public') await member(request);
+      if(recording.visibility==='shared'){if(!await hasSharedVideo(db,request.auth?.uid,{id:recording.videoId,visibility:'shared',replaces:recording.replaces}))throw new fail('permission-denied','Unlock this video with its link.');}else if (recording.visibility !== 'public') await member(request);
       try {
         const signed = await audio.sign(recording.objectKey,{title:recording.title,download:request.data?.download===true});
         if (request.data?.diagnose === true) {

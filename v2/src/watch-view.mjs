@@ -206,7 +206,8 @@ export function createWatchView({ document, services, url }) {
           button.onclick=async()=>{button.disabled=true;try{await services.api.signInForVideos();await restoreFromURL();}catch(error){status.textContent=error.message||"Unable to unlock this video.";}};
           return;
         }
-        await services.api.redeemSharedVideo(id,token);
+        const redeemed = await services.api.redeemSharedVideo(id,token);
+        if (redeemed?.video?.id) target.searchParams.set("v", redeemed.video.id);
         target.searchParams.delete("access");
         window.history.replaceState(window.history.state,"",target.href);
       }
@@ -239,7 +240,7 @@ export function createWatchView({ document, services, url }) {
         if (done) stop();
       });
       if (disposed) return;
-      let row = accountVideos(services.api,services.session.state).find(item=>item.id===id) || services.api.sharedVideos?.find(item=>item.id===id);
+      let row = accountVideos(services.api,services.session.state).find(item=>item.id===id || item.replaces?.includes(id)) || services.api.sharedVideos?.find(item=>item.id===id || item.replaces?.includes(id));
       if (kind === "archive") {
         const items = await services.resources.get("archive");
         row = items.find((item) => item.id === id);

@@ -31,7 +31,7 @@ export function createRecordedCatalog(config, { staticCatalog, library, send = f
     try { dynamic = await remote(); } catch { /* Existing bundled recordings continue through gateway outages. */ }
     const merged = new Map(staticCatalog.map(r => [r.videoId, r]));
     for (const r of dynamic) if (!merged.has(r.videoId)) merged.set(r.videoId, r);
-    return [...merged.values()].filter(r => access.has(r.videoId)).map(r => ({ ...r, visibility: access.get(r.videoId) }));
+    return [...merged.values()].filter(r => access.has(r.videoId)).map(r => ({ ...r, visibility: access.get(r.videoId), replaces: declarations.find(v=>v.id===r.videoId)?.replaces||[] }));
   };
   catalog.registered = async () => [...new Map([...staticCatalog, ...await remote()].map(r=>[r.videoId,r])).values()];
   return catalog;

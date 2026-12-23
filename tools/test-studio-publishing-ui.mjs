@@ -89,3 +89,13 @@ assert.equal(store.has('lc-studio-publish'),false);
 release({state:'ready',title:'Late result',url:'https://example.com'});await settle();
 assert.equal(nodes['admin-ready-dialog'].open,false);
 console.log('PASS: cancel clears pending state and ignores late readiness.');
+
+events['lightcity-studio-replace']({detail:{videoId:'abcdefghijk',visibility:'shared',title:'Link-only video'}});
+assert.equal(nodes['admin-replace-dialog'].open,true);
+assert.equal(nodes['admin-replace-audience'].textContent,'Anyone with the link');
+nodes['admin-replace-input'].value='lmnopqrstuv';
+await nodes['admin-replace-form'].handlers.submit({preventDefault(){}});await settle();
+assert.equal(calls.at(-1).visibility,'shared');
+assert.equal(calls.at(-1).replaceVideoId,'abcdefghijk');
+release({state:'removed'});await settle();
+console.log('PASS: Studio opens link-only replacement and preserves audience.');
