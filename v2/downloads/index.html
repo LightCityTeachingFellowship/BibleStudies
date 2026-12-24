@@ -10,8 +10,9 @@
 <script type="module">
 import {installConnectionStatus} from "/v2/src/connection-status.mjs?v=1";
 import {downloads,renderOfflineLibrary} from "/v2/src/offline-library.mjs?v=6";
-import {createArchivePlayer} from "/v2/src/archive-player.mjs?v=reading-download-1";
+import {createArchivePlayer} from "/v2/src/archive-player.mjs?v=native-offline-queue-2";
 import {menuButton} from "/v2/src/content-menu.mjs";
+import {nativeAudio,isAndroidApp} from "/script/native-app.mjs";
 import {mountAudioControls} from "/script/audio-controls.mjs?v=song-transport-1";
 import {createDownloadedAudio,renderDownloadedReading} from "/v2/src/offline-media.mjs?v=4";
 const status=document.getElementById("download-status"),list=document.getElementById("download-list"),player=document.getElementById("download-player");
@@ -58,7 +59,7 @@ if(!item){
   const tracks=rows.filter(row=>row.kind==="Song").map(row=>({id:row.key.slice(5),title:row.title}));
   const id=item.key.slice(5);
   await createArchivePlayer({id,title:item.title,document,mount,offlineRecording:item,
-    request:async()=>{throw Error("Offline")},mountControls:mountAudioControls,isAndroid:()=>false,
+    request:async()=>{throw Error("Offline")},mountControls:mountAudioControls,isAndroid:isAndroidApp,nativeAudio,
     songs:async()=>tracks,onTrackChange:nextId=>{
       item=rows.find(row=>row.key==="song:"+nextId);
       document.title=item.title+" · LightCity";

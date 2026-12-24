@@ -192,7 +192,7 @@ const getPlayerAdapter = () => {
 let archiveDeps;
 const getArchiveDeps = () =>
   (archiveDeps ??= Promise.all([
-    import("./src/archive-player.mjs?v=reading-download-1"),
+    import("./src/archive-player.mjs?v=native-offline-queue-2"),
     import("/script/audio-archive-api.mjs?v=songs-1"),
     import("/script/audio-controls.mjs?v=song-transport-1"),
     import("/script/native-app.mjs?v=navigation-shell-1"),

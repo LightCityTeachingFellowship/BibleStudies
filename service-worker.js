@@ -5,7 +5,7 @@ const BASE = new URL('./', self.location.href);
 const CACHE = 'lightcity-pwa-v2-' + BASE.pathname;
 const offline = new URL('offline.html', BASE).href;
 const DOWNLOADS_CACHE = 'lightcity-download-shell-v1';
-const downloadPaths = ['/v2/src/offline-media.mjs?v=4','/v2/src/connection-status.mjs?v=1','/v2/downloads/','/v2/app.css?v=publication-arrow-1','/v2/src/offline-library.mjs?v=6','/v2/src/content-menu.mjs','/v2/src/archive-player.mjs?v=reading-download-1','/v2/src/song-queue.mjs?v=3','/script/audio-controls.mjs?v=song-transport-1','/style/audio-controls.css?v=offline-downloads-2','/images/LightCityLOGO.jpg','/images/share/article.png','/images/share/summary.png'];
+const downloadPaths = ['/v2/src/offline-media.mjs?v=4','/v2/src/connection-status.mjs?v=1','/v2/downloads/','/v2/app.css?v=publication-arrow-1','/v2/src/offline-library.mjs?v=6','/v2/src/content-menu.mjs','/v2/src/archive-player.mjs?v=native-offline-queue-2','/script/native-app.mjs','/v2/src/song-queue.mjs?v=3','/script/audio-controls.mjs?v=song-transport-1','/style/audio-controls.css?v=offline-downloads-2','/images/LightCityLOGO.jpg','/images/share/article.png','/images/share/summary.png'];
 self.addEventListener('message', event => {
  if(event.data?.type !== 'lightcity-prepare-downloads') return;
  event.waitUntil(caches.open(DOWNLOADS_CACHE).then(cache=>cache.addAll(downloadPaths)).then(()=>event.ports[0]?.postMessage({ok:true}),()=>event.ports[0]?.postMessage({ok:false})));
