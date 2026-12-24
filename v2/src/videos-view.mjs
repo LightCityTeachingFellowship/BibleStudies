@@ -17,13 +17,13 @@ export function createVideoView({ document, api, services }) {
   category.setAttribute("aria-label", "Video category");
   for (const [value, label] of [
     ["all", "All videos"],
-    ["shared", "Shared with me"],
     ["Sunday", "Sunday Fellowship"],
     ["Meeting", "Prayer Meeting"],
     ["Study", "Bible Study"],
     ["Program", "Programs"],
     ["Excerpts", "Excerpts"],
     ["Ceremonies", "Ceremonies"],
+    ["shared", "Shared with me"],
   ]) {
     const option = document.createElement("option");
     option.value = value;

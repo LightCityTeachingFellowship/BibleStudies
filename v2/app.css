@@ -125,7 +125,7 @@ header #account {
   border: 0;
   border-radius: 999px;
   padding: 10px 18px;
-  font-weight: 700;
+  font-weight: 500;
 }
 #view button:disabled {
   opacity: 0.55;
@@ -718,7 +718,7 @@ body.lc-v2-watch-active .lc-player-slot {
 /* Match the original browse pages: horizontal category pills and image cards. */
 #view .lc-v2-category-tabs {
   display: flex;
-  gap: 10px;
+  gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
   margin: 8px 0 16px;
@@ -734,6 +734,7 @@ body.lc-v2-watch-active .lc-player-slot {
   color: var(--text);
   border: 1px solid var(--border);
   font-weight: 600;
+  margin: 0!important;
 }
 #view .lc-v2-category-tabs button[aria-pressed="true"] {
   background: var(--accent);
@@ -1783,7 +1784,7 @@ body > header #desktop-account .lc-account-initial {
 #view .lc-v2-library .lc-hub-filters button[aria-pressed="true"] {
   background: var(--accent);
   color: #1a1a1a;
-  font-weight: 600;
+  font-weight: 500;
 }
 #view .lc-v2-library .lc-hub-shelf {
   margin: 34px 0 42px;
@@ -1944,7 +1945,7 @@ body > header #desktop-account .lc-account-initial {
 }
 .lc-v2-library .lc-hub-filters {
   display: flex;
-  gap: 8px;
+  gap: 2px;
   overflow: auto;
   padding: 4px 0 12px;
 }
@@ -5124,7 +5125,7 @@ body .lc-hub-quiz-title {
     min-width: 0;
     padding: 10px 8px;
     white-space: nowrap;
-    font-size: clamp(12px, 3.4vw, 14px);
+    font-size: clamp(10px, 2.4vw, 12px);
   }
 }
 #view .lc-v2-library > div.lc-hub-tabs {
@@ -6541,6 +6542,7 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
     font-size: 24px;
   }
 }
+
 
 /* Keep Library filters readable and scrollable on narrow screens. */
 #view .lc-v2-library div.lc-hub-filters {
