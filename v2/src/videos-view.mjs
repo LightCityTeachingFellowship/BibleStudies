@@ -1,3 +1,4 @@
+import { newestVideos } from "./video-order.mjs";
 import {accountVideos} from "./shared-video-library.mjs";
 import { createBrowseCards } from "./browse-cards.mjs?v=availability-1";
 // The view shares the verified library and one player owned by the app.
@@ -152,7 +153,7 @@ export function createVideoView({ document, api, services }) {
     }
     owner = scope;
     rows =
-      accountVideos(api,state);
+      newestVideos(accountVideos(api,state));
     const sharedTab=tabs.querySelector('[data-value="shared"]');if(sharedTab)sharedTab.hidden=!rows.some(row=>row.visibility==="shared");
     render();
     if (restoredScroll > 0) {

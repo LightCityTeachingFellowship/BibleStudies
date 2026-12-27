@@ -8,7 +8,7 @@ import {
   previewLink,
   dashboardRows,
   filterRows,
-} from "./admin-core.mjs?v=library-refresh-1";
+} from "./admin-core.mjs?v=video-date-order-1";
 export function setupAdmin({
   document,
   window,

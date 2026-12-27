@@ -1,4 +1,5 @@
 import { videoShareLink } from "./share-links.mjs?v=direct-publish-1";
+import { newestVideos } from "../v2/src/video-order.mjs";
 const origin = "https://lightcityfellowship.com";
 const validId = (id) => /^[\w-]{11}$/.test(id || "");
 export function streamId(value) {
@@ -45,7 +46,7 @@ export function siteLink(path) {
   }
 }
 export function dashboardRows(data) {
-  const rows = (data.videos || [])
+  const rows = newestVideos(data.videos || [])
     .filter((v) => validId(v.id))
     .map((v) => ({
       ...v,

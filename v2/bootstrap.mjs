@@ -438,7 +438,7 @@ const routes = [
         title: "LightCity Videos",
         load: async () =>
           (
-            await import("./src/videos-view.mjs?v=availability-1")
+            await import("./src/videos-view.mjs?v=video-date-order-1")
           ).createVideoView({ document, api, services }),
       });
     },
