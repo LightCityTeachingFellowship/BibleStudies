@@ -1,3 +1,4 @@
+import { newestVideos } from "./video-order.mjs";
 import {accountVideos} from "./shared-video-library.mjs";
 import { menuButton } from "./content-menu.mjs";
 export function createHomeView({ document, api, services }) {
@@ -277,7 +278,7 @@ export function createHomeView({ document, api, services }) {
   function update(state) {
     if (disposed) return;
     const rows =
-      accountVideos(api,state);
+      newestVideos(accountVideos(api,state));
     selected =
       rows.find((item) => /^[A-Za-z0-9_-]{11}$/.test(item.id || "")) || null;
     title.textContent = selected?.title || "Latest video unavailable";
