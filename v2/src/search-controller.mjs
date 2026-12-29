@@ -183,8 +183,7 @@ export function createSearchController({ document, services, api }) {
                 item.blocks?.map(block=>block.text).join(" "),
               ].join(" "),
             );
-          })
-          .slice(0, 30);
+          });
       const media = ["all", "video"].includes(scope)
         ? videos
             .filter(
@@ -192,12 +191,10 @@ export function createSearchController({ document, services, api }) {
                 typeof item.title === "string" &&
                 matches([item.title, item.category].join(" ")),
             )
-            .slice(0, 30)
         : [];
       const audio = needsAudio && scope !== "songs"
         ? merge(audios,savedAudio,item=>item.videoId||item.id)
             .filter((item) => matches([item.title, item.category].join(" ")))
-            .slice(0, 30)
         : [];
       const older = needsAudio
         ? merge([...(Array.isArray(archive) ? archive : []),...songs],savedSongs,item=>item.id)
@@ -209,7 +206,6 @@ export function createSearchController({ document, services, api }) {
                   [item.title, item.author, item.group, item.year, item.series].join(" "),
                 ),
             )
-            .slice(0, 30)
         : [];
       const quizzes = (
         Array.isArray(quizData?.resources) ? quizData.resources : []
@@ -219,8 +215,7 @@ export function createSearchController({ document, services, api }) {
             item.kind === "Quiz" &&
             /^[a-zA-Z0-9_-]{1,100}$/.test(item.id || "") &&
             matches([item.title, item.category, item.description].join(" ")),
-        )
-        .slice(0, 30);
+        );
       function createResult({
         kind,
         title,

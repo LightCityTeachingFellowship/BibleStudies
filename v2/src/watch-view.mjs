@@ -64,10 +64,12 @@ export function createWatchView({ document, services, url }) {
     menu.open=false;
     const state=services.player.current;
     if(!state)return;
+    status.textContent = "Preparing device download…";
     try {
       const offline = await import("./offline-library.mjs?v=6");
       if(isSong(state)) await offline.downloadSongToDevice(state);
       else await offline.downloadAudioToDevice(state,services.api);
+      status.textContent = "";
     } catch(error){status.textContent=error.message||"Download failed.";}
   };
   offlineDownload.onclick = async () => {
@@ -349,7 +351,7 @@ export function createWatchView({ document, services, url }) {
         ? "Suggested by date"
         : reason === "explicit"
           ? "Linked resource"
-          : "Suggested by title";
+          : reason === "random" ? (isVideo ? "Recommended video" : item.kind === "Summary" ? "Recommended summary" : "Recommended article") : "Suggested by title";
     more.className = "lc-library-menu lc-related-menu";
     toggle.setAttribute("aria-label", "More actions for " + item.title);
     toggle.textContent = "⋮";
@@ -431,8 +433,8 @@ export function createWatchView({ document, services, url }) {
     if (!state) return;
     try {
       const [catalogue, core] = await Promise.all([
-        services.resources.get("publications"),
-        import("/script/study-core.mjs?v=related-ranked-1"),
+        services.resources.get("publications").catch(() => ({ publications: [] })),
+        import("/script/study-core.mjs?v=related-topic-2"),
       ]);
       if (
         disposed ||
@@ -442,9 +444,7 @@ export function createWatchView({ document, services, url }) {
         return;
       const session = services.session.state,
         visible =
-          session.status === "member" && Array.isArray(session.library)
-            ? session.library
-            : services.api?.publicLibrary || [],
+          accountVideos(services.api, session),
         videos = new Map(
           visible.filter((v) => v.id && v.title).map((v) => [v.id, v.title]),
         );
@@ -464,12 +464,54 @@ export function createWatchView({ document, services, url }) {
           .map((row) => ({ item: row.entry, reason: row.reason, type: "reading", score: row.score })),
         ...(matched.media || [])
           .filter((item) => item.id !== state.id)
-          .map((item) => ({ item, reason: item.reason, type: "video", score: item.score })),
+          .map((item) => ({ item, reason: item.reason, type: "video", score: item.score, exactTopic: item.exactTopic })),
       ];
+      const recommendations = [];
+      const excludedVideos = new Set([state.id, ...candidates
+        .filter(candidate => candidate.type === "video")
+        .map(candidate => candidate.item.id)]);
+      const excludedReadings = new Set(candidates
+        .filter(candidate => candidate.type === "reading")
+        .map(candidate => candidate.item.url));
+      const recommendedVideos = [...new Map(visible.filter(video =>
+        /^[A-Za-z0-9_-]{11}$/.test(video.id) && video.title && !excludedVideos.has(video.id),
+      ).map(video => [video.id, video])).values()];
+      const readings = [...new Map((catalogue.publications || []).filter(reading =>
+        ["Article", "Summary"].includes(reading.kind) &&
+        reading.title && reading.url && !excludedReadings.has(reading.url),
+      ).map(reading => [reading.url, reading])).values()];
+      const pools = [
+        { type: "video", items: recommendedVideos },
+        { type: "reading", items: readings.filter(item => item.kind === "Article") },
+        { type: "reading", items: readings.filter(item => item.kind === "Summary") },
+      ];
+      for (const { items } of pools) {
+        for (let index = items.length - 1; index > 0; index--) {
+          const other = Math.floor(Math.random() * (index + 1));
+          [items[index], items[other]] = [items[other], items[index]];
+        }
+      }
+      while (pools.some(({ items }) => items.length)) {
+        for (const { type, items } of pools) {
+          if (!items.length) continue;
+          const item = items.pop();
+          recommendations.push({ item, reason: "random", type });
+        }
+      }
       function renderRelated() {
         const ranked = core.rankRelatedCandidates(candidates);
-        relatedList.replaceChildren(...ranked.map(relatedRow));
-        related.hidden = !candidates.length;
+        const fragment = document.createDocumentFragment();
+        // Keep the strongest matches first and add one recommendation after each three related items.
+        let recommendationIndex = 0;
+        for (const [index, candidate] of ranked.entries()) {
+          fragment.append(relatedRow(candidate));
+          if ((index + 1) % 3 === 0 && recommendationIndex < recommendations.length)
+            fragment.append(relatedRow(recommendations[recommendationIndex++]));
+        }
+        for (const candidate of recommendations.slice(recommendationIndex))
+          fragment.append(relatedRow(candidate));
+        relatedList.replaceChildren(fragment);
+        related.hidden = !ranked.length && !recommendations.length;
       }
       renderRelated();
       // Archive lookup is independent so a slow or unavailable archive never holds up the other suggestions.

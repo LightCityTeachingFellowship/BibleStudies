@@ -117,7 +117,7 @@ export function contentDates(...values) {
 }
 export function relatedResources(current, entries, videos) {
   const ignored = new Set(
-    "jan january feb february mar march apr april may jun june jul july aug august sep sept september oct october nov november dec december the and for with from lightcity teaching fellowship program study reading summary meeting prayer worship sun sunday mon monday tue tuesday wed wednesday thu thursday fri friday sat saturday".split(
+    "jan january feb february mar march apr april may jun june jul july aug august sep sept september oct october nov november dec december the and for with from lightcity teaching fellowship program study reading summary meeting sun sunday mon monday tue tuesday wed wednesday thu thursday fri friday sat saturday".split(
       " ",
     ),
   );
@@ -128,6 +128,14 @@ export function relatedResources(current, entries, videos) {
         .match(/[a-z0-9]{3,}/g)
         ?.filter((w) => !/^\d+$/.test(w) && !ignored.has(w)) || [],
     );
+  const topic = (title) => String(title || "")
+    .split(/\s+[-–—]\s+LightCity\b|\|\|/i, 1)[0]
+    .toLowerCase()
+    .replace(/&/g, " and ");
+  const topicWords = (title) => [...topic(title).matchAll(/[a-z]+/g)]
+    .map(([word]) => word === "prayers" ? "prayer" : word)
+    .filter((word) => word.length >= 3 && !ignored.has(word));
+  const ownTopic = topicWords(current.title);
   const own = words(current.title),
     explicit = new Set(current.videoIds || []),
     group = current.studyId,
@@ -142,7 +150,11 @@ export function relatedResources(current, entries, videos) {
     const byDate = sameDate(days);
     const candidateWords = words(item.title || item.entry?.title);
     const overlap = [...candidateWords].filter((word) => own.has(word)).length;
-    const matchScore = linked + (byDate ? 20 : 0) + overlap;
+    const candidateTopic = topicWords(item.title || item.entry?.title);
+    const exactTopic = ownTopic.length > 0 && ownTopic.join(" ") === candidateTopic.join(" ");
+    const topicOverlap = [...new Set(candidateTopic)].filter(word => ownTopic.includes(word)).length;
+    const matchScore = linked + (byDate ? 20 : 0) + overlap +
+      (exactTopic ? 30 : topicOverlap >= 2 ? 6 : 0);
     const similarity = overlap && own.size && candidateWords.size
       ? (2 * overlap) / (own.size + candidateWords.size)
       : 0;
@@ -150,6 +162,7 @@ export function relatedResources(current, entries, videos) {
       ...item,
       matchScore,
       score: matchScore + similarity * 10,
+      exactTopic,
       reason: linked > 0 ? "explicit" : byDate ? "date" : "title",
     };
   };
@@ -177,6 +190,10 @@ export function relatedResources(current, entries, videos) {
 // Rank all resource types together, with a preference for current resources.
 export function rankRelatedCandidates(candidates) {
   return [...candidates].sort((a, b) =>
+    Number(b.reason === "explicit") - Number(a.reason === "explicit") ||
+    Number(b.reason === "date") - Number(a.reason === "date") ||
+    Number(b.type === "video" && !!b.exactTopic) -
+    Number(a.type === "video" && !!a.exactTopic) ||
     (b.score * (b.type === "archive" ? 0.5 : 1)) -
     (a.score * (a.type === "archive" ? 0.5 : 1))
   );

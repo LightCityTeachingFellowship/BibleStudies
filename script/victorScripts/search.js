@@ -179,7 +179,7 @@
       sortMiddleware:function(){
         return 0
       },
-      limit:1000,
+      limit:Infinity,
       fuzzy:!1,
       debounceTime:null,
       exclude:[]

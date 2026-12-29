@@ -371,7 +371,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=availability-1")
+            await import("./src/watch-view.mjs?v=mixed-recommendations-1")
           ).createWatchView({ document, services, url }),
       });
     },
@@ -543,7 +543,7 @@ app.services.session.subscribe((state) => {
 let searchControllerPromise;
 document.querySelector("#search-open").onclick = () => {
   searchControllerPromise ??= import(
-    "./src/search-controller.mjs?v=shared-video-1"
+    "./src/search-controller.mjs?v=all-results-1"
   )
     .then(({ createSearchController }) =>
       createSearchController({ document, services: app.services, api }),

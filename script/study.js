@@ -6,7 +6,7 @@ import {
   resourceId,
   relatedResources,
   readingPosition,
-} from "./study-core.mjs?v=related-date-1";
+} from "./study-core.mjs?v=related-topic-2";
 import {
   personal,
   visibleVideos,
