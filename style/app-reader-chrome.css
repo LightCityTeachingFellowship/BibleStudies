@@ -149,10 +149,15 @@ body .lc-study-related-copy {
 }
 body .lc-study-related-copy strong {
   font:
-    700 24px/1.35 "Outfit",
+    400 24px/1.35 "Outfit",
     "Segoe UI",
     sans-serif !important;
   color: var(--reader-ink) !important;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 body .lc-study-related-copy small {
   font:

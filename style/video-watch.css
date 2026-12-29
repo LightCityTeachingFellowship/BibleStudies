@@ -204,9 +204,7 @@ a:focus-visible {
   }
   .lc-shell-watch #watch-title {
     font:
-      700 clamp(16px, 4.5vw, 18px) / 1.35 "Outfit",
-      "Segoe UI",
-      sans-serif;
+      700 clamp(16px, 4.5vw, 18px) / 1.35 var(--lc-font-heading);
     margin: 4px 0 !important;
     padding: 0 !important;
   }

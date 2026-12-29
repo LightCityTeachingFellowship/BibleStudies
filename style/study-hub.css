@@ -312,12 +312,6 @@
 .lc-hub-muted {
   color: var(--hub-muted) !important;
 }
-.lc-hub-small {
-  font-size: 13px !important;
-  line-height: 1.5 !important;
-  color: var(--hub-muted);
-  margin: 10px 0;
-}
 .lc-hub-actions {
   display: flex;
   flex-wrap: wrap;
@@ -534,16 +528,6 @@
   min-width: 0;
   color: inherit;
   text-decoration: none !important;
-}
-.lc-hub-resource h3 {
-  font-size: 16px !important;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 40px;
 }
 .lc-hub-resource progress {
   width: 100%;

@@ -1114,22 +1114,6 @@ body.app-home .home-bottom-nav {
 }
 
 /* Shared title menus in the video and audio libraries. */
-.lc-library-menu {
-  position: relative;
-  flex: 0 0 40px;
-  z-index: 20;
-  margin: 0;
-}
-.lc-library-menu > summary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  cursor: pointer;
-  list-style: none;
-}
 .lc-library-menu > summary::-webkit-details-marker {
   display: none;
 }
