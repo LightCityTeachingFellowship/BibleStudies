@@ -1,5 +1,4 @@
 import {createSharedVideoAccess} from "./shared-video-access.mjs";
-import {createClips} from './clips.mjs';
 import {createSongActivity} from './song-activity.mjs';
 import {createCaptionIndexer,newCaptionReplacementIds} from './caption-indexer.mjs';
 import {createCaptionSearch} from './caption-search.mjs';
@@ -99,9 +98,6 @@ export const updateMyNotificationInbox=onCall(options,personalHub.updateNotifica
 
 const adminEmails = defineString('CHURCH_ADMIN_EMAILS', { default: 'lightcityteachingfellowship@gmail.com' });
 const studioGitHubToken=defineSecret('STUDIO_GITHUB_TOKEN');
-const clips=createClips({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value()});
-export const manageChurchClips=onCall(options,clips.manage);
-export const getChurchClips=onCall(options,clips.read);
 const captionSearch=createCaptionSearch({auth:getAuth(),db:getFirestore(),fail:HttpsError,emails:()=>adminEmails.value()});
 export const manageVideoCaptions=onCall(options,captionSearch.manage);
 export const getVideoCaptions=onCall(options,captionSearch.read);
