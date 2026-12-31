@@ -20,7 +20,7 @@ studio_app: true
     </script>
     {% include pwa-head.html %}
     {% include browse-head.html %}
-    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=songs-1">
+    <link rel="stylesheet" href="{{ '/style/admin.css' | relative_url }}?v=calendar-form-1">
     <script
       type="module"
       src="{{ '/script/admin.mjs' | relative_url }}?v=video-date-order-1"
@@ -44,14 +44,14 @@ studio_app: true
     <script type="module" src="/script/admin-invitations.mjs?v=1"></script>
     <script type="module" src="/script/admin-notifications.mjs?v=service-images-1"></script>
     <script type="module" src="/script/admin-stream-device.mjs?v=1"></script>
-    <script type="module" src="/script/admin-calendar.mjs?v=1"></script>
+    <script type="module" src="/script/admin-calendar.mjs?v=5"></script>
     <script type="module" src="/script/studio-songs.mjs?v=song-access-1"></script>
     <script type="module" src="{{ '/script/studio-live-handoff.mjs' | relative_url }}?v=3"></script>
     <script
       type="module"
-      src="{{ "/script/admin-learning.mjs" | relative_url }}?v=timestamp-search-1"
+      src="{{ "/script/admin-learning.mjs" | relative_url }}?v=caption-clips-2"
     ></script>
-    <link rel="stylesheet" href="/style/admin-notifications.css?v=1">
+    <link rel="stylesheet" href="/style/admin-notifications.css?v=calendar-3">
   </head>
   <body class="studio-shell">
     <svg class="studio-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -700,36 +700,53 @@ studio_app: true
             </div>
             <section class="studio-panel">
               <h2 id="admin-calendar-form-title">Add an event</h2>
-              <form id="admin-calendar-form">
-                <input type="hidden" name="id"><input type="hidden" name="revision"
-                ><label
-                  >Event title
-                  <input
-                    name="title"
-                    maxlength="160"
-                    required
-                    placeholder="For example, Ada was born"></label
-                ><label
-                  >Date
-                  <input type="date" name="date" min="1900-01-01" max="2100-12-31" required></label
-                ><label>Description <textarea name="description" maxlength="1000"></textarea></label
-                ><label
-                  >Other search words
-                  <input
-                    name="keywords"
-                    maxlength="500"
-                    placeholder="Names or other ways to find this event"></label
-                ><label
-                  >Who can see it
+              <form id="admin-calendar-form" class="notice-panel studio-calendar-form">
+                <input type="hidden" name="id">
+                <input type="hidden" name="revision">
+                <label class="studio-calendar-wide">Event title
+                  <input name="title" maxlength="160" required placeholder="For example, Special prayer meeting">
+                </label>
+                <div class="studio-calendar-wide studio-calendar-timing">
+                  <label>Date
+                    <input type="date" name="date" min="1900-01-01" max="2100-12-31" required>
+                  </label>
+                  <label>Start time (Nigeria time)
+                    <input type="time" name="time">
+                  </label>
+                </div>
+                <label class="studio-calendar-wide">Description
+                  <textarea name="description" maxlength="1000" rows="3"></textarea>
+                </label>
+                <label>Upload a thumbnail (PNG, JPEG or WebP, up to 400 KB)
+                  <input type="file" name="thumbnail" accept="image/png,image/jpeg,image/webp">
+                </label>
+                <label>Thumbnail link (optional)
+                  <input type="url" name="thumbnailUrl" maxlength="2048" placeholder="https://…">
+                </label>
+                <label>Who can see it
                   <select name="visibility">
                     <option value="members">Members only</option>
                     <option value="public">Public</option>
-                  </select></label
-                >
-                <div class="studio-row-actions">
-                  <button id="admin-calendar-save" type="submit" class="primary">Save event</button
-                  ><button id="admin-calendar-cancel" type="button">Clear</button
-                  ><button id="admin-calendar-reload" type="button">Refresh events</button>
+                  </select>
+                </label>
+                <div class="studio-calendar-notifications">
+                  <label>Notifications
+                    <select name="reminders" aria-describedby="admin-calendar-reminder-details">
+                      <option value="none">Do not notify</option>
+                      <option value="now">Notify now</option>
+                      <option value="members">Schedule reminders</option>
+                      <option value="both">Notify now and schedule reminders</option>
+                    </select>
+                  </label>
+                  <small id="admin-calendar-reminder-details" hidden>Reminders go out at 9 a.m. on the day and 30 minutes before the event. If the 30-minute reminder comes first, only that reminder is sent.</small>
+                </div>
+                <label class="studio-calendar-wide">Other search words
+                  <input name="keywords" maxlength="500" placeholder="Names or other ways to find this event">
+                </label>
+                <div class="studio-row-actions studio-calendar-wide">
+                  <button id="admin-calendar-save" type="submit" class="primary">Save event</button>
+                  <button id="admin-calendar-cancel" type="button">Clear</button>
+                  <button id="admin-calendar-reload" type="button">Refresh events</button>
                 </div>
               </form>
               <p id="admin-calendar-status" role="status" aria-live="polite"></p>

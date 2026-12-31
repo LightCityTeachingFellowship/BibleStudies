@@ -1,3 +1,4 @@
+import { suggestCaptionClips, findCaptionClips } from "./clip-caption-suggestions.mjs?v=2";
 import { filterLearningResources } from "./learning-list.mjs?v=1";
 import {
   createCategoryPicker,
@@ -177,7 +178,7 @@ clipTrial.className = "learning-allowance";
 clipStatus.setAttribute("role", "status");
 const clipIntro = node(
   "p",
-  "Select a video above. Connect your YouTube channel for captions, then ask AI for clip suggestions. This uses your existing AI allowance. Suggestions stay on this screen until you leave; nothing is published.",
+  "Select a video above. Use its available captions to find suggested clips or search for a phrase. Review the context, edit the title and times, and save a draft. Caption suggestions do not use AI.",
 );
 const clipConnect = button("Connect YouTube captions", async () => {
   if (!window.LightCityDesktop?.connectCaptions) {
@@ -200,7 +201,7 @@ const clipConnect = button("Connect YouTube captions", async () => {
     clipConnect.disabled = false;
   }
 });
-const generateClips = button("Suggest clips", async () => {
+const generateClips = button("Suggest clips with AI", async () => {
   const videoId = select.value,
     uid = api()?.user?.uid;
   if (!uid || !/^[\w-]{11}$/.test(videoId)) {
@@ -228,7 +229,16 @@ const generateClips = button("Suggest clips", async () => {
     clipStatus.textContent = result.clips?.length
       ? "Review each suggestion and adjust its title or times before previewing. Nothing is published."
       : "No suitable clips were found in this transcript.";
-    for (const clip of result.clips || []) {
+    renderClipSuggestions(result.clips || [], videoId);
+  } catch (error) {
+    clipStatus.textContent = error.message || "Could not suggest clips.";
+  } finally {
+    generateClips.disabled = false;
+  }
+});
+function renderClipSuggestions(clips, videoId) {
+  clipResults.replaceChildren();
+  for (const clip of clips) {
       const card = node("article"),
         title = input(clip.title),
         start = input(String(clip.start), "number"),
@@ -246,6 +256,7 @@ const generateClips = button("Suggest clips", async () => {
         field("Start (seconds)", start),
         field("End (seconds)", finish),
         node("p", clip.reason),
+        ...(clip.text ? [node("p", clip.text)] : []),
       );
       const show = button("Preview clip", () => {
         const a = Number(start.value),
@@ -280,16 +291,61 @@ const generateClips = button("Suggest clips", async () => {
           });
         preview.replaceChildren(frame);
       });
-      detail.append(show, preview);
+      const saveDraft = button("Save clip draft", async () => {
+        saveDraft.disabled = true;
+        try {
+          await api().manageClips({ action: "create", draft: { videoId, title: title.value, start: Number(start.value), end: Number(finish.value), reason: clip.reason } });
+          clipStatus.textContent = "Clip draft saved. Open saved clips to review it.";
+        } catch (error) { clipStatus.textContent = error.message || "Could not save this clip."; }
+        finally { saveDraft.disabled = false; }
+      });
+      detail.append(show, saveDraft, preview);
       card.append(detail);
       clipResults.append(card);
     }
-  } catch (error) {
-    clipStatus.textContent = error.message || "Could not suggest clips.";
-  } finally {
-    generateClips.disabled = false;
+}
+let cachedClipCaptions = null;
+async function clipCaptions() {
+  const videoId = select.value, uid = api()?.user?.uid;
+  if (!uid || !/^[\w-]{11}$/.test(videoId)) throw Error("Sign in and choose a video first.");
+  if (cachedClipCaptions?.videoId === videoId && cachedClipCaptions.uid === uid) return cachedClipCaptions.cues;
+  clipStatus.textContent = "Loading captions…";
+  let source;
+  try { source = await api().getVideoCaptions(videoId); } catch { source = null; }
+  if ((!source?.available || !Array.isArray(source.cues) || !source.cues.length) && window.LightCityDesktop?.fetchCaptions) {
+    try { source = await window.LightCityDesktop.fetchCaptions(videoId); } catch { source = null; }
   }
+  if (api()?.user?.uid !== uid || select.value !== videoId) throw Error("The account or video changed. Please try again.");
+  if (!Array.isArray(source?.cues) || !source.cues.length) throw Error("Captions are not available for this recording yet.");
+  cachedClipCaptions = { videoId, uid, cues: source.cues };
+  return source.cues;
+}
+const captionSearch = input("", "search");
+captionSearch.placeholder = "Search words or a time, such as 47 or 35:40";
+captionSearch.setAttribute("aria-label", "Search captions");
+const captionFind = button("Search captions", async () => {
+  const query = captionSearch.value.trim(), videoId = select.value;
+  if (!query) { clipStatus.textContent = "Enter spoken words or a time to search."; return; }
+  captionFind.disabled = true;
+  try {
+    const cues = await clipCaptions(), matches = findCaptionClips(cues, query);
+    renderClipSuggestions(matches, videoId);
+    clipStatus.textContent = matches.length ? matches.length + " caption matches. Check each clip’s context and adjust its title and times." : "No matching captions found.";
+  } catch (error) { clipStatus.textContent = error.message || "Could not search captions."; }
+  finally { captionFind.disabled = false; }
 });
+captionSearch.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); captionFind.click(); } });
+const captionSuggest = button("Suggest clips from captions", async () => {
+  const videoId = select.value;
+  captionSuggest.disabled = true;
+  try {
+    const cues = await clipCaptions(), suggestions = suggestCaptionClips(cues);
+    renderClipSuggestions(suggestions, videoId);
+    clipStatus.textContent = suggestions.length ? suggestions.length + " possible clips found. Review the context and adjust before saving." : "No suitable caption segments were found. Try searching or creating a clip manually.";
+  } catch (error) { clipStatus.textContent = error.message || "Could not load captions."; }
+  finally { captionSuggest.disabled = false; }
+});
+select.addEventListener("change", () => { cachedClipCaptions = null; clipResults.replaceChildren(); });
 const prepareSearch = button(
   "Prepare captions for timestamp search",
   async () => {
@@ -327,14 +383,87 @@ const prepareSearch = button(
     }
   },
 );
+const manualClipTitle = input(), manualClipStart = input("0", "number"), manualClipEnd = input("60", "number");
+manualClipTitle.maxLength = 120;
+const manualClip = node("div");
+manualClip.append(node("h4", "Create a clip manually"), field("Clip title", manualClipTitle), field("Start (seconds)", manualClipStart), field("End (seconds)", manualClipEnd));
+manualClip.append(button("Save manual draft", async () => {
+  const videoId = select.value, uid = api()?.user?.uid;
+  if (!uid || !/^[\w-]{11}$/.test(videoId)) { clipStatus.textContent = "Sign in and choose a video first."; return; }
+  try {
+    await api().manageClips({ action: "create", draft: { videoId, title: manualClipTitle.value, start: Number(manualClipStart.value), end: Number(manualClipEnd.value) } });
+    if (api()?.user?.uid === uid) { manualClipTitle.value = ""; clipStatus.textContent = "Clip draft saved."; await loadClips(); }
+  } catch (error) { if (api()?.user?.uid === uid) clipStatus.textContent = error.message || "Could not save this clip."; }
+}));
+const savedClips = node("div");
+async function loadClips() {
+  const uid = api()?.user?.uid;
+  if (!uid) { clipStatus.textContent = "Sign in to review clips."; return; }
+  clipStatus.textContent = "Loading saved clips…";
+  try {
+    const result = await api().manageClips({ action: "list" });
+    if (api()?.user?.uid !== uid) return;
+    savedClips.replaceChildren();
+    for (const clip of result.clips || []) {
+      const card = node("article"), title = input(clip.title), start = input(String(clip.start), "number"), end = input(String(clip.end), "number"), message = node("p");
+      card.className = "learning-resource";
+      message.textContent = (clip.state === "published" ? "Published" : "Draft") + " · " + (clip.visibility || "Source unavailable");
+      const preview = node("div");
+      card.append(field("Clip title", title), field("Start (seconds)", start), field("End (seconds)", end), message);
+      card.append(button("Preview clip", () => {
+        const a = Number(start.value), b = Number(end.value);
+        if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < 0 || b <= a || b - a > 1200 || b > 172800) { message.textContent = "Choose valid clip times up to 20 minutes."; return; }
+        const frame = node("iframe"); frame.title = title.value.trim() || "Clip preview"; frame.width = "480"; frame.height = "270"; frame.style.maxWidth = "100%"; frame.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+        frame.src = "https://www.youtube-nocookie.com/embed/" + clip.videoId + "?" + new URLSearchParams({ start: String(a), end: String(b), playsinline: "1" });
+        preview.replaceChildren(frame);
+      }), preview);
+      const apply = async (action, draft) => {
+        try { await api().manageClips({ action, id: clip.id, version: clip.version, draft }); await loadClips(); }
+        catch (error) { message.textContent = error.message || "Could not update the clip."; }
+      };
+      if (clip.state === "published") card.append(button("Withdraw", () => void apply("withdraw")));
+      else {
+        card.append(button("Save changes", () => void apply("save", { title: title.value, start: Number(start.value), end: Number(end.value), reason: clip.reason })));
+        card.append(button("Publish clip", async () => {
+          try {
+            await api().manageClips({ action: "save", id: clip.id, version: clip.version, draft: { title: title.value, start: Number(start.value), end: Number(end.value), reason: clip.reason } });
+            if (api()?.user?.uid !== uid) throw Error("Your account changed. Reload saved clips.");
+            await api().manageClips({ action: "publish", id: clip.id, version: clip.version + 1 });
+            await loadClips();
+          } catch (error) { message.textContent = error.message || "Could not publish this clip. Reload saved clips to retry."; }
+        }));
+        card.append(button("Delete draft", () => { if (window.confirm("Delete this clip draft?")) void apply("delete"); }));
+      }
+      savedClips.append(card);
+    }
+    clipStatus.textContent = result.clips?.length ? "Review saved clips below." : "No saved clips yet.";
+  } catch (error) { clipStatus.textContent = error.message || "Could not load clips."; }
+}
+const previewTestClips = button("Preview AI test suggestions", () => {
+  const videoId = "-JRG610YE8E";
+  renderClipSuggestions([
+    { title: "Salvation as Past, Present, and Future", start: 22.48, end: 157.03 },
+    { title: "Christ’s Death and Life in Salvation", start: 930.8, end: 1039.43 },
+    { title: "Why Jesus Must Come from Heaven", start: 1212.39, end: 1301.03 },
+    { title: "Repentance Shown by Its Fruit", start: 591.44, end: 627.35 },
+  ], videoId);
+  clipStatus.textContent = "AI test suggestions for [7] What Does It Mean To Be Saved? Preview and adjust each clip. Nothing has been published.";
+});
 clipTrial.append(
-  node("h3", "Clip suggestions · trial"),
+  node("h3", "Create clips"),
   clipIntro,
+  captionSuggest,
+  captionSearch,
+  captionFind,
   clipConnect,
   generateClips,
+  previewTestClips,
+  manualClip,
   prepareSearch,
+  button("Review saved clips", () => void loadClips()),
   clipStatus,
   clipResults,
+  savedClips,
 );
 panel.append(clipTrial);
 async function loadAllowance() {

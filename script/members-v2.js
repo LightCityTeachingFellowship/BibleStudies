@@ -451,6 +451,14 @@ api.getVideoCaptions = async (videoId) => {
   await api.ready;
   return call("getVideoCaptions", { videoId });
 };
+api.manageClips = async (data) => {
+  await api.ready;
+  return call("manageChurchClips", { ...data, accountUid: api.user?.uid });
+};
+api.getClips = async () => {
+  await api.ready;
+  return call("getChurchClips", {});
+};
 api.manageVideoCaptions = async (data) => {
   await api.ready;
   return call("manageVideoCaptions", { ...data, accountUid: api.user?.uid });

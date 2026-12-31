@@ -136,7 +136,7 @@ export function createDurationService({ document, window, api, session }) {
     if (doc !== document) {
       const style = doc.createElement("style");
       style.textContent =
-        ".lc-reader-duration-cover{display:block;position:relative;min-width:0}.lc-reader-duration-cover img{display:block;width:100%}.lc-reader-duration-cover .lc-app-duration{position:absolute;right:5px;bottom:5px;padding:2px 5px;border-radius:4px;background:rgba(0, 0, 0, 0.5);color:#fff;font:700 12px/1.3 sans-serif}";
+        ".lc-reader-duration-cover{display:block;position:relative;min-width:0}.lc-reader-duration-cover img{display:block;width:100%}.lc-reader-duration-cover .lc-app-duration{position:absolute;right:5px;bottom:5px;padding:2px 5px;border-radius:4px;background:rgba(0, 0, 0, 0.5);color:#fff;font:400 12px/1.3 var(--lc-font-body);pointer-events:none}";
       doc.head.append(style);
     }
     const observer = new MutationObserver(schedule);

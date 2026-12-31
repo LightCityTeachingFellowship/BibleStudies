@@ -23,3 +23,22 @@ await svc.manage(admin({action:'save',event:{...ada,title:'Ada birth',date:'2020
 await assert.rejects(svc.manage(admin({action:'delete',id:ada.id,revision:ada.revision})),e=>e.code==='aborted');
 assert.ok(matchesCalendarQuestion({title:'Ada was born'},'When was Ada born?'));
 console.log('PASS: member-default privacy, public events, questions, event updates and admin authorization.');
+
+const eventDate = '2026-12-31';
+const thumbnailUrl = 'https://lightcityfellowship.com/images/pwa-192.png';
+await svc.manage(admin({action:'save',event:{title:'Special programme',date:eventDate,time:'18:00',thumbnailUrl,reminders:true,visibility:'public'}}));
+const [programme] = await svc.range(false,eventDate,eventDate);
+assert.equal(programme.startAt,Date.parse(eventDate+'T17:00:00Z'));
+assert.equal(programme.thumbnailUrl,thumbnailUrl);
+const [morning] = await svc.dueReminders(Date.parse(eventDate+'T08:00:00Z'));
+const [before] = await svc.dueReminders(Date.parse(eventDate+'T16:30:00Z'));
+assert.notEqual(morning.key,before.key);
+assert.equal(before.image,thumbnailUrl);
+assert.equal(await svc.reminderIsCurrent(before),true);
+assert.deepEqual(await svc.dueReminders(programme.startAt),[]);
+const {events} = await svc.manage(admin({action:'list'}));
+const current = events.find(event=>event.id===programme.id);
+await svc.manage(admin({action:'save',event:{...current,reminders:false}}));
+assert.equal(await svc.reminderIsCurrent(before),false);
+await assert.rejects(svc.manage(admin({action:'save',event:{title:'Invalid',date:eventDate,reminders:true}})),e=>e.code==='invalid-argument');
+console.log('PASS: timed events, thumbnails, both reminder windows and disabling a queued reminder.');

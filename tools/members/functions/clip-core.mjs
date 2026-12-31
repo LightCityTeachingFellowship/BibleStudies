@@ -10,8 +10,8 @@ export function clipAccess(clip, videos) {
 export function validateClipDraft(input, {id=randomUUID(), now=Date.now()}={}) {
  const videoId=String(input?.videoId||''), title=String(input?.title||'').trim();
  const start=Number(input?.start), end=Number(input?.end);
- if(!/^[\w-]{11}$/.test(videoId)||!title||title.length>120||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end>172800||end-start>180)
-  throw new Error('Choose a title and valid clip times (up to three minutes).');
+ if(!/^[\w-]{11}$/.test(videoId)||!title||title.length>120||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end>172800||end-start>1200)
+  throw new Error('Choose a title and valid clip times (up to 20 minutes).');
  return {id,videoId,title,start,end,reason:String(input.reason||'').trim().slice(0,400),state:'draft',createdAt:now,updatedAt:now};
 }
 

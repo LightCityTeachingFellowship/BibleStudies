@@ -80,7 +80,7 @@ export function createNotificationCenter(deps){
     const approved=data.audience==='members'?await memberDeviceIds(db,auth,subs.docs):new Set();
     const targets=recipients(subs.docs,data.audience,approved),key=digest('custom:'+data.id),payload={id:key,title:copy.title,body:copy.body,url:url.href,...(copy.image?{image:copy.image}:{})};
     for(let i=0;i<targets.length;i+=500){
-     const docs=targets.slice(i,i+500);const result=await messaging.sendEachForMulticast({tokens:docs.map(d=>d.data().token),notification:{title:copy.title,body:copy.body,...(copy.image?{imageUrl:copy.image}:{})},data:payload,webpush:{headers:{TTL:'86400',Urgency:'high'},notification:{icon:'https://lightcityfellowship.com/images/pwa-192.png',badge:'https://lightcityfellowship.com/images/notification-badge.png',tag:key,...(copy.image?{image:copy.image}:{})},fcmOptions:{link:url.href}}});
+     const docs=targets.slice(i,i+500);const result=await messaging.sendEachForMulticast({tokens:docs.map(d=>d.data().token),notification:{title:copy.title,body:copy.body,...(copy.image?{imageUrl:copy.image}:{})},data:payload,android:{priority:"high"},webpush:{headers:{TTL:'86400',Urgency:'high'},notification:{icon:'https://lightcityfellowship.com/images/pwa-192.png',badge:'https://lightcityfellowship.com/images/notification-badge.png',tag:key,...(copy.image?{image:copy.image}:{})},fcmOptions:{link:url.href}}});
      accepted+=result.successCount;failed+=result.failureCount;
      for(let j=0;j<result.responses.length;j++)if(['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(result.responses[j].error?.code))await docs[j].ref.delete();
     }

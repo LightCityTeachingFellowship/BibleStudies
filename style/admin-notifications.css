@@ -1,10 +1,12 @@
 [data-studio-view="notifications"] {
   max-width: 1450px;
 }
-[data-studio-view="notifications"] .notice-panel {
+:is([data-studio-view="notifications"] .notice-panel, .studio-calendar-form, .studio-calendar-timing) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 22px;
+}
+[data-studio-view="notifications"] .notice-panel {
   margin-bottom: 24px;
   padding: 32px;
 }
@@ -100,8 +102,10 @@
   display: none;
 }
 @media (max-width: 700px) {
-  [data-studio-view="notifications"] .notice-panel {
+  :is([data-studio-view="notifications"] .notice-panel, .studio-calendar-form, .studio-calendar-timing) {
     grid-template-columns: 1fr;
+  }
+  [data-studio-view="notifications"] .notice-panel {
     padding: 22px;
   }
   .notice-panel > label {
@@ -140,3 +144,19 @@
 }
 
 #notice-services .notice-group-heading img { width: 120px; height: auto; aspect-ratio: 16 / 9; }
+
+
+.studio-calendar-form {
+  margin-top: 20px;
+}
+.studio-calendar-form > .studio-calendar-wide {
+  grid-column: 1 / -1;
+}
+.studio-calendar-notifications > small:not([hidden]) {
+  display: block;
+  margin-top: 8px;
+  color: var(--studio-muted, #61746c);
+}
+.studio-calendar-form > .studio-row-actions {
+  margin-top: 12px;
+}

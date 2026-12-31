@@ -42,23 +42,23 @@ export function createPrayerCalendar(deps){
   const ref=db.doc('churchStudioPublications/prayer-groups/notices/'+jobId),job=(await ref.get()).data();if(!job||job.sentAt)return;
   const acquired=await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(snap.data()?.sentAt||snap.data()?.leaseUntil>now())return false;tx.set(ref,{leaseUntil:now()+120000},{merge:true});return true;});if(!acquired)return;
   try{
-   const cfg=await settings();if(job.expiresAt<=now()||job.kind!=='service'&&prayerPaused(job.date,cfg)){await ref.set({leaseUntil:0,skippedAt:now()},{merge:true});return;}
+   const cfg=await settings();if(job.expiresAt<=now()||job.calendarEventId&&!(await calendarEvents.reminderIsCurrent(job))||job.kind!=='service'&&prayerPaused(job.date,cfg)){await ref.set({leaseUntil:0,skippedAt:now()},{merge:true});return;}
    const candidates=job.group?(await db.collection('churchStudioPublications/prayer-groups/members').where('group','==',job.group).get()).docs:(await db.collection('churchMembers').where('active','==',true).get()).docs;
    const uids=[];for(const doc of candidates){try{const [user,approval]=await Promise.all([auth.getUser(doc.id),db.doc('churchMembers/'+doc.id).get()]);if(!user.disabled&&user.emailVerified&&user.providerData?.length&&approval.data()?.active===true)uids.push(doc.id);}catch{}}
    const eligible=new Set(uids);
    // A durable account inbox is independent of device push permissions.
-   for(const uid of uids)await db.doc('churchVideoActivity/'+uid+'/prayerInbox/'+jobId).set({title:job.title,body:job.body,url:job.url,kind:job.kind==='service'?'Service reminder':'Prayer reminder',sentAt:job.createdAt,startAt:job.startAt||null,group:job.group||null},{merge:true});
+   for(const uid of uids)await db.doc('churchVideoActivity/'+uid+'/prayerInbox/'+jobId).set({title:job.title,body:job.body,url:job.url,kind:job.kind==='service'?'Service reminder':'Prayer reminder',sentAt:job.createdAt,startAt:job.startAt||null,group:job.group||null,...(job.image?{image:job.image}:{})},{merge:true});
    const subscribers=await db.collection('webPushSubscribers').get(),targets=new Map();
    for(let i=0;i<subscribers.docs.length;i+=100){const docs=subscribers.docs.slice(i,i+100),bindings=docs.length?await db.getAll(...docs.map(d=>db.doc('churchDevices/'+d.id))):[];docs.forEach((d,j)=>{const token=d.data()?.token;if(eligible.has(bindings[j].data()?.memberUid)&&typeof token==='string'&&token)targets.set(token,d);});}
    for(const [token,subscriber]of targets){const receipt=ref.collection('delivery').doc(hash(token));if((await receipt.get()).exists)continue;
     // Recheck the binding and membership immediately before sending.
     const binding=(await db.doc('churchDevices/'+subscriber.id).get()).data(),uid=binding?.memberUid;if(!eligible.has(uid)||(await db.doc('churchMembers/'+uid).get()).data()?.active!==true)continue;
-    const result=await messaging.sendEachForMulticast({tokens:[token],notification:{title:job.title,body:job.body,...(job.image?{imageUrl:job.image}:{})},data:{id:jobId,title:job.title,body:job.body,url:job.url,...(job.image?{image:job.image,icon:job.image}:{})},webpush:{headers:{TTL:String(Math.max(1,Math.floor((job.expiresAt-now())/1000))),Urgency:'high'},notification:{...(job.image?{image:job.image}:{}),icon:job.image||'https://lightcityfellowship.com/images/pwa-192.png',badge:'https://lightcityfellowship.com/images/notification-badge.png',tag:jobId,silent:false},fcmOptions:{link:job.url}}});
+    const result=await messaging.sendEachForMulticast({tokens:[token],notification:{title:job.title,body:job.body,...(job.image?{imageUrl:job.image}:{})},data:{id:jobId,title:job.title,body:job.body,url:job.url,...(job.image?{image:job.image,icon:job.image}:{})},android:{priority:"high"},webpush:{headers:{TTL:String(Math.max(1,Math.floor((job.expiresAt-now())/1000))),Urgency:'high'},notification:{...(job.image?{image:job.image}:{}),icon:job.image||'https://lightcityfellowship.com/images/pwa-192.png',badge:'https://lightcityfellowship.com/images/notification-badge.png',tag:jobId,silent:false},fcmOptions:{link:job.url}}});
     const error=result.responses[0]?.error;if(error){if(['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(error.code)){await subscriber.ref.delete();continue;}throw Error('Reminder delivery will retry.');}await receipt.set({sentAt:now()});
    }await ref.set({sentAt:now(),leaseUntil:0},{merge:true});
   }catch(error){await ref.set({leaseUntil:0},{merge:true});throw error;}
  }
- async function queue(notice){const type=notice.key.startsWith('communion:')?'communion':notice.key.startsWith('morning:')?'prayerMorning':notice.key.startsWith('today:')?'prayerToday':notice.key.startsWith('week:')?'prayerWeek':notice.kind==='prayer'?'prayerStarting':notice.kind==='service'?'service':null;if(type)notice=await configuredNotification(db,type,notice,{group:notice.group||'',serviceTitle:notice.serviceTitle||notice.body.replace(/\. Open the calendar.*$/,'')});if(type?.startsWith('prayer')){const family=familyPrayerForDate(type==='prayerWeek'?addDays(notice.date,1):notice.date,(await settings()).familySchedule)?.family;if(family){const suffix=' Family to pray for this week: '+family+'.';notice={...notice,body:notice.body.slice(0,300-suffix.length).trimEnd()+suffix};}}const id=hash(notice.key),ref=db.doc('churchStudioPublications/prayer-groups/notices/'+id);await db.runTransaction(async tx=>{if((await tx.get(ref)).exists)return;tx.set(ref,{...notice,createdAt:now()});});await deliver(id);}
+ async function queue(notice){const type=notice.calendarEventId?null:notice.key.startsWith('communion:')?'communion':notice.key.startsWith('morning:')?'prayerMorning':notice.key.startsWith('today:')?'prayerToday':notice.key.startsWith('week:')?'prayerWeek':notice.kind==='prayer'?'prayerStarting':notice.kind==='service'?'service':null;if(type)notice=await configuredNotification(db,type,notice,{group:notice.group||'',serviceTitle:notice.serviceTitle||notice.body.replace(/\. Open the calendar.*$/,'')});if(type?.startsWith('prayer')){const family=familyPrayerForDate(type==='prayerWeek'?addDays(notice.date,1):notice.date,(await settings()).familySchedule)?.family;if(family){const suffix=' Family to pray for this week: '+family+'.';notice={...notice,body:notice.body.slice(0,300-suffix.length).trimEnd()+suffix};}}const id=hash(notice.key),ref=db.doc('churchStudioPublications/prayer-groups/notices/'+id);await db.runTransaction(async tx=>{if((await tx.get(ref)).exists)return;tx.set(ref,{...notice,createdAt:now()});});try{await deliver(id);}catch(error){if(notice.immediate)return 'queued';throw error;}return 'submitted';}
  const communionDefaults={title:'Communion service today',body:'We shall eat and drink of the body and blood of our LORD today. God God bless us greatly'};
  const communionSettingsRef=()=>db.doc('churchStudioPublications/prayer-groups/communion-settings/current');
  async function communionSettings(){const data=(await communionSettingsRef().get()).data();return {title:data?.title||communionDefaults.title,body:data?.body||communionDefaults.body};}
@@ -75,7 +75,12 @@ export function createPrayerCalendar(deps){
    if(person)found.events.push(...searchFamilyPrayers(query,dateKey(now()),(await settings()).familySchedule));
    found.events.sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title));return {events:found.events.slice(0,30),issues};
   },
-  manageEvents:calendarEvents.manage,
+  async manageEvents(request){
+   const {notice,...result}=await calendarEvents.manage(request);
+   if(!notice)return result;
+   try{return {...result,notification:await queue(notice)};}
+   catch{return {...result,notification:'failed'};}
+  },
   async calendar(request){
    const {start,end}=monthBounds(request.data?.month),plannedStart=addDays(start,-1),earliest=addDays(dateKey(now()),-1),serviceStart=plannedStart>earliest?plannedStart:earliest,issues=[];
    const [person,config,events,library,readingResult,audioResult]=await Promise.all([member(request),settings(),end<serviceStart?Promise.resolve([]):services(serviceStart,end),db.doc('churchVideoLibrary/current').get(),readings().catch(()=>{issues.push('Publications could not refresh. Try again.');return[];}),recordings().catch(()=>[])]),audio=new Map(audioResult.map(r=>[r.videoId,r]));
@@ -117,6 +122,7 @@ export function createPrayerCalendar(deps){
   },
   async reminders(){
    const communionToday=dateKey(now()),morning=instant(communionToday,'09:00');if(morning<=now()&&now()-morning<10*60000&&await communionReminder(communionToday))await queue(await communionNotice(communionToday));
+   for(const notice of await calendarEvents.dueReminders(now()))await queue(notice);
    // Prayer reminders activate only after Studio settings have been saved.
    if(!(await settingsRef().get()).exists){const pending=await db.collection('churchStudioPublications/prayer-groups/notices').where('createdAt','>=',now()-10*60000).get();for(const job of pending.docs)if(!job.data().sentAt&&!job.data().skippedAt)await deliver(job.id);return;}
    const config=await settings(),today=dateKey(now()),due=at=>at<=now()&&now()-at<10*60000;

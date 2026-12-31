@@ -16,13 +16,14 @@ export function createReaderView({
     status = document.createElement("p"),
     full = document.createElement("a"),
     content = document.createElement("div"),
+    downloadStatus = document.createElement("div"),
     controller = new AbortController();
   title.textContent = "Reading";
   status.setAttribute("role", "status");
   status.textContent = "Loading…";
   full.textContent = "Open full reader";
   full.hidden = true;
-  element.append(title, status, full, content);
+  element.append(title, downloadStatus, status, full, content);
   const loading = createViewLoading(document, "Opening reading page…");
   element.append(loading);
   let disposed = false,
@@ -35,7 +36,7 @@ export function createReaderView({
     const {renderDownloadedReading} = await import("./offline-media.mjs?v=4");
     if(disposed||revoked)return false;
     originalReader?.dispose(); originalReader=null;
-    title.hidden=true;full.hidden=true;status.textContent="";loading.hidden=true;
+    title.hidden=true;downloadStatus.hidden=true;full.hidden=true;status.textContent="";loading.hidden=true;
     services.setSearchScope?.(downloaded.kind);
     services.markBottomNavigation?.(downloaded.kind === "Summary" ? "/v2/summaries" : "/v2/articles", "/v2/read");
     renderDownloadedReading(document,content,downloaded); return true;
@@ -50,10 +51,9 @@ export function createReaderView({
         !/^https?:$/.test(target.protocol)
       )
         throw Error("Invalid reading link");
-      const saved = await import("./offline-library.mjs?v=6").then(module => module.getDownload("reading:"+target.pathname)).catch(()=>null);
+      const saved = await import("./offline-library.mjs?v=6").then(module => module.showDownloadState("reading:"+target.pathname, null, downloadStatus)).catch(()=>null);
       downloaded=saved;
       if(saved && await showDownloaded())return;
-      if(saved && !disposed){const notice=document.createElement("p");notice.className="lc-offline-indicator";notice.textContent="✓ Downloaded · Available offline";title.insertAdjacentElement("afterend",notice);}
       await waitForReadingSession(services.session, controller.signal);
       if (disposed) return;
       let catalogue;

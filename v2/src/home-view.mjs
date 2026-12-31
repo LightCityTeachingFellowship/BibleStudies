@@ -1,3 +1,4 @@
+import { currentCalendarMonth } from "./calendar-cache.mjs";
 import { newestVideos } from "./video-order.mjs";
 import {accountVideos} from "./shared-video-library.mjs";
 import { menuButton } from "./content-menu.mjs";
@@ -26,14 +27,15 @@ export function createHomeView({ document, api, services }) {
     copy = document.createElement("div"),
     label = document.createElement("p"),
     title = document.createElement("h2"),
-    description = document.createElement("p"),
     watch = document.createElement("button"),
     status = document.createElement("p");
   root.className = "lc-v2-home";
   root.id = "app-home-main";
   eyebrow.className = "lc-v2-eyebrow";
   eyebrow.textContent = "A CITY ON A HILL";
-  heading.textContent = "Grow in the Word.";
+  const emphasis = document.createElement("span");
+  emphasis.textContent = "the Word.";
+  heading.append("Grow in ", emphasis);
   intro.textContent = "Enjoy overflowing grace from the Throne of God.";
   featured.className = "lc-v2-featured";
   art.className = "lc-v2-featured-art";
@@ -46,9 +48,9 @@ export function createHomeView({ document, api, services }) {
   label.className = "lc-v2-eyebrow";
   label.textContent = "LATEST VIDEO";
   title.textContent = "Loading latest video…";
-  description.textContent = "Watch the latest video";
+
   watch.type = "button";
-  watch.textContent = "Watch now ↗";
+  watch.textContent = "Watch latest teaching ›";
   watch.disabled = true;
   status.setAttribute("role", "status");
   titleRow.className = "lc-v2-featured-title-row";
@@ -61,7 +63,7 @@ export function createHomeView({ document, api, services }) {
   titleLink.append(title);
   titleRow.append(titleLink, videoMenu);
   imageLink.append(image);
-  copy.append(label, titleRow, description, watch, status);
+  copy.append(label, titleRow, status);
   art.append(imageLink, badge);
   featured.append(art, copy);
   exploreTitle.className = "lc-home-section-heading";
@@ -72,7 +74,8 @@ export function createHomeView({ document, api, services }) {
     ["Audio", "/v2/audio/"],
     ["Songs", "/v2/songs/"],
     ["Articles", "/v2/articles/"],
-    ["Summaries", "/v2/summaries/"] /*['Calendar','/v2/calendar/']*/,
+    ["Summaries", "/v2/summaries/"],
+    ["Calendar", "/v2/calendar/"],
   ]) {
     const link = document.createElement("a");
     link.href = href;
@@ -164,8 +167,91 @@ export function createHomeView({ document, api, services }) {
   const introduction = document.createElement("section");
   introduction.className = "lc-v2-home-intro";
   introduction.append(eyebrow, heading, intro);
+  const nextEvent = document.createElement("section"),
+    eventLabel = document.createElement("h2"),
+    eventList = document.createElement("div"),
+    calendarLink = document.createElement("a");
+  nextEvent.className = "lc-home-next-event";
+  nextEvent.hidden = true;
+  nextEvent.setAttribute("aria-label", "Upcoming events");
+  eventLabel.textContent = "Upcoming events";
+  calendarLink.href = "/v2/calendar/";
+  calendarLink.textContent = "View calendar →";
+  eventLabel.className = "lc-home-section-heading";
+  eventList.className = "lc-v2-continue-grid";
+  nextEvent.append(eventLabel, eventList, calendarLink);
   continuingSlot.className = "lc-v2-continuing-slot";
-  root.append(introduction, featured, fresh, continuingSlot, explore, bible);
+  root.append(introduction, featured, fresh, nextEvent, continuingSlot, explore, bible);
+  let eventRevision = 0;
+  async function updateNextEvent() {
+    const ticket = ++eventRevision;
+    nextEvent.hidden = true;
+    const cache = services.calendarCache;
+    const scope = cache?.scope();
+    if (!scope) return;
+    const zone = "Africa/Lagos";
+    const month = currentCalendarMonth(Date.now(), zone);
+    const [year, monthNumber] = month.split("-").map(Number);
+    const following = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 7);
+    const upcoming = ({ result }) => (result?.events || [])
+      .filter(event => ["Service", "Event", "Prayer"].includes(event.kind) &&
+        !event.paused && event.title && Number.isFinite(event.startAt) &&
+        event.startAt >= Date.now())
+      .sort((a, b) => a.startAt - b.startAt);
+    try {
+      const events = upcoming(await cache.load(month));
+      if (events.length < 4) {
+        const nextMonth = await cache.load(following).catch(() => null);
+        const seen = new Set(events.map(event => event.id));
+        if (nextMonth) events.push(...upcoming(nextMonth).filter(event => !seen.has(event.id)));
+      }
+      if (disposed || ticket !== eventRevision || cache.scope() !== scope || !events.length) return;
+      const formatter = new Intl.DateTimeFormat("en", {
+        timeZone: zone, weekday: "short", month: "short", day: "numeric",
+        hour: "numeric", minute: "2-digit", timeZoneName: "short",
+      });
+      eventList.replaceChildren(...events.sort((a, b) => a.startAt - b.startAt).slice(0, 4).map(event => {
+        const row = document.createElement("article"),
+          kind = document.createElement("small"),
+          body = document.createElement("div"),
+          details = document.createElement("div"),
+          name = document.createElement("strong"),
+          time = document.createElement("time");
+        body.className = "lc-home-event-body";
+        details.className = "lc-home-event-details";
+        name.textContent = event.title;
+        time.dateTime = new Date(event.startAt).toISOString();
+        time.textContent = formatter.format(event.startAt);
+        kind.textContent = { Service: "CHURCH MEETING", Prayer: "GROUP PRAYER", Event: "EVENT" }[event.kind];
+        const group = String(event.group || "").toLowerCase();
+        const service = /sunday/i.test(event.title) ? "sunday-fellowship" :
+          /bible study/i.test(event.title) ? "bible-study" :
+          /prayer/i.test(event.title) ? "prayer-meeting" : "";
+        const artwork = event.thumbnailUrl || (["ox", "man", "lion", "eagle"].includes(group)
+          ? "/images/prayer-groups/" + group + ".png"
+          : event.kind === "Service" && service ? "/images/service-reminders/" + service + ".png" : "");
+        if (artwork) {
+          const image = document.createElement("img");
+          image.src = artwork;
+          image.alt = "";
+          image.loading = "lazy";
+          image.classList.toggle("lc-home-event-group", Boolean(group));
+          if (event.kind !== "Prayer") row.classList.add("lc-home-event-service");
+          body.append(image);
+        }
+        details.append(name, time);
+        if (group && event.owner) {
+          const owner = document.createElement("span");
+          owner.textContent = event.owner + " owns this week";
+          details.append(owner);
+        }
+        body.append(details);
+        row.append(kind, body);
+        return row;
+      }));
+      nextEvent.hidden = false;
+    } catch {}
+  }
   const welcome = document.createElement("section"),
     welcomeText = document.createElement("p"),
     welcomeActions = document.createElement("div"),
@@ -448,6 +534,7 @@ export function createHomeView({ document, api, services }) {
           publicationScope = scope;
           renderFresh(null);
           void loadFresh();
+          void updateNextEvent();
         }
       });
       window.addEventListener(
@@ -456,7 +543,7 @@ export function createHomeView({ document, api, services }) {
       );
       window.addEventListener("lightcity-live-status", onLive);
       const load = () =>
-        void import("./continue-view.mjs?v=home-heading-1")
+        void import("./continue-view.mjs?v=song-progress-3")
           .then(({ createContinueView }) => {
             if (disposed) return;
             continuing = createContinueView({ document, api, services });

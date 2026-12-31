@@ -18,8 +18,18 @@ export function setupCalendarAdmin({
     owner = "",
     ticket = 0,
     busy = false;
+  const reminders = field("reminders");
+  const reminderDetails = get("admin-calendar-reminder-details");
+  const schedulesReminders = () => ["members", "both"].includes(reminders.value);
+  function updateReminderFields() {
+    const enabled = schedulesReminders();
+    reminderDetails.hidden = !enabled;
+    field("time").required = enabled;
+  }
+  reminders.addEventListener("change", updateReminderFields);
   function reset() {
     form.reset();
+    updateReminderFields();
     field("id").value = "";
     field("revision").value = "";
     field("visibility").value = "members";
@@ -39,6 +49,7 @@ export function setupCalendarAdmin({
         node(
           "p",
           event.date +
+            (event.time ? " · " + event.time + " Nigeria time" : "") +
             " · " +
             (event.visibility === "public" ? "Public" : "Members only"),
         ),
@@ -52,11 +63,16 @@ export function setupCalendarAdmin({
           "revision",
           "title",
           "date",
+          "time",
+          "thumbnailUrl",
           "description",
           "keywords",
           "visibility",
         ])
           field(key).value = event[key] || "";
+        field("thumbnail").value = "";
+        reminders.value = event.reminders === true ? "members" : "none";
+        updateReminderFields();
         get("admin-calendar-form-title").textContent = "Edit event";
         field("title").focus();
       };
@@ -116,23 +132,49 @@ export function setupCalendarAdmin({
     button.disabled = true;
     status.textContent = "Saving event…";
     try {
+      const notifyNow = ["now", "both"].includes(reminders.value);
+      if (notifyNow && !window.confirm("Save this event and notify members now?")) {
+        status.textContent = "";
+        return;
+      }
       const event = {};
       for (const key of [
         "id",
         "revision",
         "title",
         "date",
+        "time",
+        "thumbnailUrl",
         "description",
         "keywords",
         "visibility",
       ])
         event[key] = field(key).value.trim();
-      await api().manageCalendarEvents({ action: "save", event });
+      event.reminders = schedulesReminders();
+      if (event.reminders && !event.time) throw Error("Choose a start time to send reminders.");
+      const thumbnail = field("thumbnail").files[0];
+      if (thumbnail) {
+        if (thumbnail.size > 400000 || !["image/png", "image/jpeg", "image/webp"].includes(thumbnail.type))
+          throw Error("Choose a PNG, JPEG or WebP image smaller than 400 KB.");
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(Error("Could not read the thumbnail."));
+          reader.onload = () => resolve(String(reader.result).split(",")[1]);
+          reader.readAsDataURL(thumbnail);
+        });
+        const uploaded = await api().manageNotifications({ action: "image", base64 });
+        field("thumbnailUrl").value = event.thumbnailUrl = uploaded.url;
+        field("thumbnail").value = "";
+      }
+      const result = await api().manageCalendarEvents({ action: "save", event, notifyNow });
       if (current !== ticket || uid !== api()?.user?.uid) return;
       reset();
       busy = false;
       await load();
-      status.textContent = "Event saved.";
+      status.textContent = result.notification === "preview" ? "Event saved. Notification available in the local reminder preview." :
+        result.notification === "queued" ? "Event saved. The notification is queued for retry." :
+        result.notification === "failed" ? "Event saved. The notification could not be queued." :
+        notifyNow ? "Event saved and notification submitted." : "Event saved.";
     } catch (error) {
       if (current === ticket)
         status.textContent = error?.message || "Could not save event.";
@@ -159,6 +201,7 @@ export function setupCalendarAdmin({
       status.textContent = "";
     }
   });
+  updateReminderFields();
   if (window.location.hash === "#calendar") void load();
   return { load };
 }

@@ -4,7 +4,7 @@ import { createDurationService } from "./src/durations.mjs?v=availability-1";
 import { createCalendarCache, currentCalendarMonth } from "./src/calendar-cache.mjs?v=calendar-fast-1";
 import { createApplication } from "./src/application.mjs?v=offline-routing-1";
 import { createLightCitySessionAdapter } from "./src/lightcity-session-adapter.mjs?v=app-v2-1";
-import { createHomeView } from "./src/home-view.mjs?v=video-date-order-1";
+import { createHomeView } from "./src/home-view.mjs?v=continue-width-2";
 import { createLazyView } from "./src/lazy-view.mjs?v=app-v2-1";
 import { createLinkRouter } from "./src/link-router.mjs?v=shared-video-1";
 import { installStartupGate } from "./src/startup-gate.mjs?v=shared-video-1";
@@ -393,7 +393,7 @@ const routes = [
         title: "LightCity Audio",
         load: async () =>
           (
-            await import("./src/audio-view.mjs?v=availability-1")
+            await import("./src/audio-view.mjs?v=audio-only-1")
           ).createAudioView({ document, api, services, rememberRecordings }),
       });
     },
@@ -871,6 +871,16 @@ systemTheme.addEventListener("change", (event) => {
   document.body.classList.toggle("darkmode", event.matches);
 });
 const theme = document.querySelector("#theme");
+const headerNotifications = document.querySelector("body > header #notifications");
+if (headerNotifications) {
+  const calendar = document.createElement("a");
+  calendar.className = "lc-header-calendar";
+  calendar.href = "/v2/calendar/";
+  calendar.setAttribute("aria-label", "Calendar");
+  calendar.title = "Calendar";
+  calendar.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h2m4 0h2"/></svg>';
+  headerNotifications.before(calendar);
+}
 theme.onclick = () => {
   const next =
     document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -1246,7 +1256,7 @@ if (launchTarget && !incoming.open(launchTarget, { notification: true })) {
   }
 }
 
-// Keep the shell header aligned with the scrolling page.
+// Move the shell header and bottom navigation together as the page scrolls.
 {
   const outlet = document.querySelector("#view"),
     header = document.querySelector("body > header");
@@ -1265,6 +1275,9 @@ if (launchTarget && !incoming.open(launchTarget, { notification: true })) {
     else hidden = Math.max(0, Math.min(height, hidden + scroll - lastScroll));
     lastScroll = scroll;
     document.body.style.setProperty("--lc-header-scroll", -hidden + "px");
+    const hiddenFraction = height ? hidden / height : 0;
+    document.body.style.setProperty("--lc-bottom-nav-scroll", hiddenFraction * 100 + "%");
+    document.body.style.setProperty("--lc-bottom-nav-hidden", hiddenFraction);
   };
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(syncHeader);

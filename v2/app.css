@@ -3,7 +3,7 @@
   --accent: #ffc107;
   --sky: #609bff;
   --sky: #548fef;
-  --lc-font-body: Outfit, system-ui, -apple-system, sans-serif; 
+  --lc-font-body: Outfit, system-ui, -apple-system, sans-serif;
   /* --lc-font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;  */
   --lc-font-heading: Outfit, system-ui, -apple-system, sans-serif;
   /*--lc-font-heading:Inter, system-ui, -apple-system, "Segoe UI", sans-serif;*/
@@ -159,6 +159,7 @@ header #account {
 }
 .lc-v2-featured-art {
   position: relative;
+  width: 100%;
   border-radius: var(--lc-card-border-radius) var(--lc-card-border-radius) 0 0;
   aspect-ratio: 16/7;
   overflow: hidden;
@@ -326,6 +327,11 @@ header .brand {
   min-width: 0;
 }
 
+.lc-v2-continuing-slot {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+}
 .lc-v2-continue {
   margin-top: 28px;
 }
@@ -380,8 +386,8 @@ header button,
   min-width: 40px;
 }
 #resize-player, #return-player, #close-player, #audio-toggle, #audio-stop {
-  border: 1px solid var(--border)!important;
-  font: 400 22px / 1 var(--lc-font-body);
+  /* border: 1px solid var(--border)!important; */
+  font: 400 16px / 1 var(--lc-font-body);
 }
 #resize-player, #audio-toggle {
   background: #fff!important;
@@ -602,6 +608,26 @@ body.lc-v2-watch-active .lc-player-slot {
   font-size: 1.8rem;
   line-height: 1;
 }
+.lc-home-next-event { grid-column: 1 / -1; }
+.lc-home-event-body { display: flex; align-items: flex-start; gap: 10px; }
+.lc-home-event-details { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.lc-home-event-body img {
+  flex: none;
+  width: clamp(36px, 10vw, 64px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--lc-card-border-radius);
+}
+.lc-home-event-body img.lc-home-event-group { border-radius: 50%; object-fit: cover; }
+.lc-home-event-service .lc-home-event-body { align-items: center; }
+.lc-home-event-service .lc-home-event-body img {
+  width: clamp(44px, 13vw, 72px);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.lc-home-next-event time { color: var(--muted); font-size: .82rem; }
+#view .lc-home-next-event > a { display: inline-block; margin-top: 12px; }
 .lc-v2-fresh {
   margin-top: 28px;
 }
@@ -931,7 +957,8 @@ body > header .brand img {
   object-position: left center;
 }
 body > header button,
-body > header .library-link {
+body > header .library-link,
+body > header .lc-header-calendar {
   display: grid;
   place-items: center;
   min-width: 40px;
@@ -944,6 +971,7 @@ body > header .library-link {
   background: transparent;
   color: var(--text);
 }
+body > header .lc-header-calendar { flex: none; }
 body > header #search-open {
   background: var(--panel);
 }
@@ -1032,7 +1060,7 @@ body:has(> #view) > nav #sign-in[aria-current="page"]::after {
   padding: 8px 16px;
   border-radius: 30px;
 }
-.lc-v2-home > section:first-of-type,#view .lc-v2-home>.lc-v2-returning-member {
+#view .lc-v2-home>.lc-v2-returning-member {
   margin-top: 65px;
 }
 .lc-v2-home > section {
@@ -1060,8 +1088,14 @@ body:has(> #view) > nav #sign-in[aria-current="page"]::after {
   }
 }
 @media (max-width: 500px) {
+  .lc-v2-home > section {
+  margin-top: 0;
+}
   body > header .brand img {
-    max-height: 45px;
+    max-height: 40px;
+  }
+  header .brand {
+    max-width: 40%;
   }
 }
 @media (min-width: 700px) {
@@ -1076,26 +1110,25 @@ body:has(> #view) > nav #sign-in[aria-current="page"]::after {
   .lc-v2-home > .lc-v2-home-intro {
     grid-column: 1/-1;
   }
-  .lc-v2-home-intro > .lc-v2-eyebrow,
-  .lc-v2-home-intro > h1 {
-    margin-bottom: -20px;
-  }
   .lc-v2-featured {
     grid-column: 1;
   }
   .lc-v2-home > .lc-v2-fresh {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: auto;
     margin-top: -10px;
   }
-  .lc-v2-home > .lc-v2-continuing-slot,
   .lc-v2-home > .lc-v2-home-explore,
   .lc-v2-home > .lc-v2-bible-links,
   .lc-v2-home > section:not(.lc-v2-fresh) {
     grid-column: 1/-1;
   }
+  .lc-v2-continuing-slot .lc-v2-continue-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .lc-v2-featured-art {
     aspect-ratio: 16/9;
+    max-height: 35svh;
   }
   .lc-v2-explore a {
     font-size: 20px;
@@ -1854,7 +1887,7 @@ body > header #desktop-account .lc-account-initial {
   font-size: 13px;
 }
 .lc-v2-library .lc-hub-resource-body {
-  padding: 15px;
+  padding: 10px;
 }
 .lc-v2-library .lc-hub-title-line {
   display: flex;
@@ -1889,6 +1922,7 @@ body > header #desktop-account .lc-account-initial {
 .lc-v2-library .lc-hub-card-menu {
   position: relative;
   flex: none;
+  margin-right: -8px;
 }
 .lc-v2-library .lc-hub-card-menu summary {
   display: grid;
@@ -2784,9 +2818,9 @@ body.lc-v2-watch-active .lc-shared-player-viewport {
     color: var(--accent);
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 500px) {
   body > header {
-    gap: 4px;
+    gap: 2px;
   }
 }
 /* Browse libraries share the original card layout and a persistent inline player. */
@@ -2815,7 +2849,7 @@ body.lc-v2-watch-active .lc-shared-player-viewport {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 0!important;
+  padding: 0 0 15px 0!important;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--lc-card-border-radius);
@@ -2962,7 +2996,7 @@ body.lc-v2-watch-active .lc-shared-player-viewport {
 .lc-browse-progress {
   display: inline-block;
   font-size: clamp(14px, 1.4vw, 16px);
-  margin: 10px 0;
+  margin: 10px 0 0 0;
   color: var(--sky) !important;
 }
 body.lc-v2-inline-active:not(.lc-v2-watch-active) #player:not([hidden]) {
@@ -3814,7 +3848,7 @@ body.lc-v2-inline-active #player .lc-inline-audio select {
   width: 22px;
   height: 22px;
   min-height: 22px;
-  }  
+  }
 }
 @media screen and (min-width: 768px) and (max-width: 1040px) {
   .lc-v2-watch-related .lc-related-body{
@@ -3832,8 +3866,8 @@ body.lc-v2-inline-active #player .lc-inline-audio select {
   height: 40px;
   min-height: 40px;
   font-size: clamp(20px, 18vw, 40px);
-} 
-  
+}
+
 }
 /* Stream feedback uses the same reporting service as LightCity Studio. */
 .lc-watch-feedback {
@@ -5253,18 +5287,7 @@ body .lc-hub-quiz-title {
     padding: 16px;
   }
 }
-@media (min-width: 960px) {
-  #view .lc-v2-home:has(> .lc-prayer-banner) > .lc-v2-fresh {
-    grid-row: 5;
-  }
-  #view
-    .lc-v2-home:has(> .lc-prayer-banner):has(
-      > .lc-v2-returning-member:not([hidden])
-    )
-    > .lc-v2-fresh {
-    grid-row: 6;
-  }
-}
+
 
 .lc-v2-legacy-page {
   height: 100%;
@@ -6041,7 +6064,6 @@ body.lc-v2-watch-pending #player:not([hidden]) {
 
 /* Explore resources: descriptive cards with a responsive two-column layout. */
 #view .lc-v2-home .lc-v2-explore {
-  grid-template-columns: 1fr;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
@@ -6121,7 +6143,14 @@ body.lc-v2-watch-pending #player:not([hidden]) {
   }
 }
 
-/* The page header travels with the content; navigation stays accessible. */
+/* Move the header and bottom navigation with the page scroll. */
+body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) > nav[aria-label="Main navigation"] {
+  translate: 0 var(--lc-bottom-nav-scroll, 0%);
+  transition: translate 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) > nav[aria-label="Main navigation"]:focus-within {
+  translate: 0 0;
+}
 body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) > header {
   position: fixed;
   z-index: 40;
@@ -6135,7 +6164,8 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   position: fixed;
   top: 0;
   right: 0;
-  bottom: calc(60px + env(safe-area-inset-bottom));
+  bottom: calc((60px + env(safe-area-inset-bottom)) * (1 - var(--lc-bottom-nav-hidden, 0)));
+  transition: bottom 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   left: 0;
   height: auto;
   padding-top: calc(var(--lc-header-height, 74px) + 24px);
@@ -6149,9 +6179,7 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active):has(#view .lc-v2-home)
     #view {
     left: 0;
-    bottom: calc(
-      60px + env(safe-area-inset-bottom)
-    ); /*padding-top:calc(var(--lc-header-height, 94px) + 32px); */
+    bottom: calc((60px + env(safe-area-inset-bottom)) * (1 - var(--lc-bottom-nav-hidden, 0))); /*padding-top:calc(var(--lc-header-height, 94px) + 32px); */
   }
 }
 /* Narrow, theme-aware scrollbars without arrow buttons. */
@@ -6174,21 +6202,9 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   display: none;
 }
 
-/* Full-width home background behind the introduction and featured resources. */
-#view:has(.lc-v2-home) {
-  overflow-x: hidden;
-}
-#view .lc-v2-home {
-  position: relative;
-  isolation: isolate;
-}
-/* #view .lc-v2-home::before {
-  content: ''; position: absolute; z-index: -1; top: 0; left: 50%;
-  width: 100vw; height: var(--lc-home-background-height, 240px);
-  transform: translateX(-50%); pointer-events: none;
-  filter: blur(3px);
-  background: linear-gradient(to bottom, rgb(8 8 8 / var(--lc-home-top-darkness)), transparent 45%), linear-gradient(to bottom, transparent, rgb(8 8 8 / .5), #080808), url('/v2/lightcity-homepage.svg') center / cover no-repeat;
-} */
+/* Full-width artwork behind the welcome and featured resources. */
+#view:has(.lc-v2-home) { overflow-x: hidden; }
+#view .lc-v2-home { position: relative; isolation: isolate; }
 #view .lc-v2-home::before {
   content: "";
   position: absolute;
@@ -6206,25 +6222,19 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
 }
 #view .lc-v2-home-intro {
   display: grid;
-  gap: 10px;
-  padding: 30px 0 0 20px;
-  color: #fff;
-}
-#view .lc-v2-home-intro > .lc-v2-eyebrow {
-  color: #fff;
+  gap: 8px;
+  /* margin-top: 0; */
+  padding: clamp(24px, 4svh, 42px) clamp(8px, 1.5vw, 24px) clamp(12px, 2.5svh, 24px);
+  text-align: left;
+  color: var(--text);
 }
 #view .lc-v2-home-intro > h1 {
-  color: var(--accent);
+  font-size: clamp(29px, 5.6vw, 76px);
+  color: inherit;
+  margin: 0;
 }
-#view .lc-v2-home-intro > p:not(.lc-v2-eyebrow) {
-  color: #fff;
-}
-@media (min-width: 960px) {
-  #view .lc-v2-home > .lc-v2-fresh > h2 {
-    color: #fff;
-  }
-}
-
+#view .lc-v2-home-intro > h1 span { color: var(--accent); }
+#view .lc-v2-home-intro > p { color: inherit; margin: 0; }
 /* Keep the home header compact and let the background scroll beneath it. */
 @media (min-width: 901px) {
   body:has(#view .lc-v2-home) > header {
@@ -6237,7 +6247,8 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active):has(#view .lc-v2-home)
     #view {
     top: 0;
-    padding-top: var(--lc-header-height, 72px);
+    padding-top: calc(var(--lc-header-height, 72px) + 8px);
+    scroll-padding-top: var(--lc-header-height, 72px);
   }
 }
 
@@ -6257,17 +6268,16 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active):has(#view .lc-v2-home)
     #view {
     top: 0;
-    padding-top: var(--lc-header-height, 74px);
+    padding-top: calc(var(--lc-header-height, 74px) + 8px);
+    scroll-padding-top: var(--lc-header-height, 74px);
   }
 }
 @media (max-width: 500px) {
-  .lc-v2-home > section {
+  .lc-v2-home > section:not(.lc-v2-home-intro) {
     margin-top: 30px;
   }
-  #view .lc-v2-home-intro {
-    text-align: center;
-    padding: 30px 0 20px 0;
-  }
+  .lc-v2-home .lc-v2-featured-art { max-height: 29svh; }
+  .lc-v2-home .lc-v2-featured-copy { padding: 12px 16px; }
 }
 /* Search within the current recording. */
 #view .lc-v2-watch-controls {
@@ -6586,6 +6596,7 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   flex-direction: row;
   align-items: center;
   gap: clamp(10px, 3vw, 16px);
+  padding: 10px!important;
 }
 .lc-song-row-art {
   position: relative;
@@ -6607,8 +6618,12 @@ body:not(.lc-v2-watch-active):not(.lc-v2-quiz-active) #view {
   margin-top: 0;
   overflow-wrap: anywhere;
 }
+.lc-song-row-content h2 { flex: 0 0 auto; max-width: 100%; }
 .lc-song-row-meta { color: var(--muted); margin: 0; font: 400 var(--song-author-size, 12px) / 1.4 var(--lc-font-heading); }
-.lc-song-row .lc-library-menu { align-self: center; }
+.lc-song-row .lc-library-menu {
+  align-self: center;
+  margin-right: -5px;
+}
 
 .lc-song-watch-author{color:var(--muted);margin:2px 0 12px}.lc-song-watch-author[hidden]{display:none!important}@media(max-width:900px){.lc-v2-watch .lc-song-watch-author{margin:0 16px 8px}}
 

@@ -1,9 +1,12 @@
+import { songStore } from "./song-saved.mjs?v=sync-2";
+
 // Build the compact Continue section from existing account-scoped progress.
 export async function collectContinue({
   study,
   personal,
   catalogue,
   videos,
+  songs = [],
   isCurrent = () => true,
 }) {
   const allowed = new Map(
@@ -22,6 +25,10 @@ export async function collectContinue({
       video: allowed.get(row.videoId),
       updatedAt: row.updatedAt || 0,
     }));
+  for (const row of songs) {
+    if (!row.completed && Number(row.seconds) > 0 && /^[a-f0-9]{32}$/.test(row.id))
+      history.push({ type: "song", row, updatedAt: row.updatedAt || 0 });
+  }
   const reading = study.store
       .rows("history")
       .filter(
@@ -80,7 +87,7 @@ export function createContinueView({ document, api, services }) {
         import("/script/video-personal.js?v=search-1"),
       ]);
       personal = module.personal;
-      await personal.ready;
+      await Promise.resolve(personal.ready).catch(() => {});
       const state = services.session.state,
         videos =
           state.status === "member" ? state.library : api.publicLibrary || [];
@@ -88,13 +95,14 @@ export function createContinueView({ document, api, services }) {
         .rows("history")
         .some((row) => !row.completed);
       const catalogue = hasReading
-        ? await services.resources.get("publications")
+        ? await services.resources.get("publications").catch(() => ({ publications: [] }))
         : { publications: [] };
       const entries = await collectContinue({
         study,
         personal,
         catalogue,
         videos,
+        songs: songStore(services.session).history(),
         isCurrent: () => !disposed && ticket === revision,
       });
       if (disposed || ticket !== revision) return;
@@ -105,20 +113,21 @@ export function createContinueView({ document, api, services }) {
           title = document.createElement("a"),
           detail = document.createElement("span"),
           bar = document.createElement("progress");
+        const isMedia = entry.type !== "reading";
         type.textContent =
-          entry.type === "video"
+          entry.type === "song" ? "SONG" : entry.type === "video"
             ? entry.row.mode === "audio"
               ? "AUDIO"
               : "VIDEO"
             : (entry.publication.kind || "READING").toUpperCase();
         title.className = "lc-v2-continue-title";
         title.textContent =
-          entry.type === "video"
+          entry.type === "song" ? entry.row.title || "LightCity song" : entry.type === "video"
             ? entry.video.title || entry.row.title || "LightCity recording"
             : entry.publication.title;
         bar.max = 1;
         bar.value =
-          entry.type === "video"
+          isMedia
             ? Number(entry.row.duration) > 0
               ? Math.max(
                   0,
@@ -131,14 +140,26 @@ export function createContinueView({ document, api, services }) {
             : Math.max(0, Math.min(1, Number(entry.row.fraction) || 0));
         bar.setAttribute(
           "aria-label",
-          entry.type === "video" ? "Playback progress" : "Reading progress",
+          isMedia ? "Playback progress" : "Reading progress",
         );
         detail.textContent =
-          entry.type === "video"
+          isMedia
             ? "Continue from " + module.timeLabel(entry.row.seconds)
             : Math.round((entry.row.fraction || 0) * 100) +
               "% through this reading";
         card.append(type);
+        if (isMedia) {
+          detail.setAttribute("role", "link");
+          detail.tabIndex = 0;
+          detail.style.cursor = "pointer";
+          detail.onclick = () => title.click();
+          detail.onkeydown = (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              title.click();
+            }
+          };
+        }
         if (entry.type === "video") {
           title.href = "/v2/watch/";
           title.onclick = (event) => {
@@ -155,16 +176,12 @@ export function createContinueView({ document, api, services }) {
                 detail.textContent = "Unable to open this recording.";
               });
           };
-          detail.setAttribute("role", "link");
-          detail.tabIndex = 0;
-          detail.style.cursor = "pointer";
-          detail.onclick = () => title.click();
-          detail.onkeydown = (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              title.click();
-            }
-          };
+          card.append(title, bar, detail);
+        } else if (entry.type === "song") {
+          title.href = "/v2/watch/?" + new URLSearchParams({
+            v: entry.row.id, kind: "archive", mode: "audio",
+            t: String(Math.floor(entry.row.seconds)),
+          });
           card.append(title, bar, detail);
         } else {
           const target =
@@ -227,6 +244,7 @@ export function createContinueView({ document, api, services }) {
       window.addEventListener("lightcity-publications-updated", changed);
       window.addEventListener("lightcity-study-changed", changed);
       window.addEventListener("lightcity-video-activity", changed);
+      window.addEventListener("lightcity-song-saved", changed);
       unsubscribe = services.session.subscribe(() => {
         section.hidden = true;
         grid.replaceChildren();
@@ -245,6 +263,7 @@ export function createContinueView({ document, api, services }) {
       window.removeEventListener("lightcity-publications-updated", changed);
       window.removeEventListener("lightcity-study-changed", changed);
       window.removeEventListener("lightcity-video-activity", changed);
+      window.removeEventListener("lightcity-song-saved", changed);
     },
   };
 }
