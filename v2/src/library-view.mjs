@@ -202,7 +202,7 @@ export function createLibraryView({ document, api, services }) {
       const duration = Number(entry.item.durationSeconds || entry.row.duration);
       if (duration > 0) cover.dataset.lcDurationSeconds = String(duration);
       cover.href = title.href = "/v2/watch/?kind=archive&mode=audio&v=" + encodeURIComponent(entry.row.id);
-      cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void import("./offline-library.mjs?v=6").then(async offline=>{if(!await offline.openDownloaded("song:"+entry.row.id))await services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"})}).catch(() => status.textContent = "Could not open this song."); };
+      cover.onclick = title.onclick = event => { if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void import("./offline-library.mjs?v=7").then(async offline=>{if(!await offline.openDownloaded("song:"+entry.row.id))await services.openWatch({id:entry.row.id,kind:"archive",mode:"audio"})}).catch(() => status.textContent = "Could not open this song."); };
     } else if (entry.type === "media") {
       cover.dataset.lcDurationId = entry.row.videoId;
       if (entry.row.duration)
@@ -225,7 +225,7 @@ export function createLibraryView({ document, api, services }) {
         )
           return;
         event.preventDefault();
-        void import("./offline-library.mjs?v=6").then(async offline=>{
+        void import("./offline-library.mjs?v=7").then(async offline=>{
           if(entry.row.mode==="audio" && await offline.openDownloaded("audio:"+entry.row.videoId))return;
           await services.openWatch({
             id: entry.row.videoId,
@@ -250,7 +250,7 @@ export function createLibraryView({ document, api, services }) {
       cover.onclick=title.onclick=event=>{
         if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
-        void import("./offline-library.mjs?v=6").then(async offline=>{
+        void import("./offline-library.mjs?v=7").then(async offline=>{
           if(!await offline.openDownloaded("reading:"+new URL(entry.item.url,document.location.origin).pathname))location.assign(title.href);
         }).catch(()=>location.assign(title.href));
       };
@@ -280,7 +280,7 @@ export function createLibraryView({ document, api, services }) {
       const offlineLabel=entry.type==="media"?(entry.row.mode==="audio"?"Download for offline listening":"Download audio for offline listening"):"Download for offline use";
       add(offlineLabel, "offline", async () => {
         status.textContent = "Downloading…";
-        const offline = await import("./offline-library.mjs?v=6");
+        const offline = await import("./offline-library.mjs?v=7");
         if (await offline.getDownload(downloadKey)) {status.textContent="Already downloaded.";return;}
         if (entry.type === "song") await offline.downloadSong({...entry.item,id:entry.row.id});
         else if(entry.type === "media")await offline.downloadPublicAudio({id:entry.row.videoId,title:entry.row.title||entry.item?.title},services.api);
@@ -289,10 +289,10 @@ export function createLibraryView({ document, api, services }) {
         await offline.showDownloadState(downloadKey,offlineAction,body,offlineLabel);
       });
       offlineAction=panel.lastElementChild;
-      if(entry.type==="media")add(entry.row.mode==="audio"?"Download to device":"Download audio to device","download",async()=>{const offline=await import("./offline-library.mjs?v=6");await offline.downloadAudioToDevice({id:entry.row.videoId,title:entry.row.title||entry.item?.title},services.api)});
-      if(entry.type==="song")add("Download to device","download",async()=>{const offline=await import("./offline-library.mjs?v=6");await offline.downloadSongToDevice({...entry.item,id:entry.row.id})});
+      if(entry.type==="media")add(entry.row.mode==="audio"?"Download to device":"Download audio to device","download",async()=>{const offline=await import("./offline-library.mjs?v=7");await offline.downloadAudioToDevice({id:entry.row.videoId,title:entry.row.title||entry.item?.title},services.api)});
+      if(entry.type==="song")add("Download to device","download",async()=>{const offline=await import("./offline-library.mjs?v=7");await offline.downloadSongToDevice({...entry.item,id:entry.row.id})});
     }
-    if(downloadKey)void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState(downloadKey,offlineAction,body,entry.type==="media"?(entry.row.mode==="audio"?"Download for offline listening":"Download audio for offline listening"):"Download for offline use")).catch(()=>{});
+    if(downloadKey)void import("./offline-library.mjs?v=7").then(module=>module.showDownloadState(downloadKey,offlineAction,body,entry.type==="media"?(entry.row.mode==="audio"?"Download for offline listening":"Download audio for offline listening"):"Download for offline use")).catch(()=>{});
     add(
       kind === "history" ? "Remove from history" : "Remove saved item",
       "remove",
@@ -485,7 +485,7 @@ export function createLibraryView({ document, api, services }) {
       drawProfile();
       drawTabs();
       content.replaceChildren();
-      const {renderOfflineLibrary} = await import("./offline-library.mjs?v=6");
+      const {renderOfflineLibrary} = await import("./offline-library.mjs?v=7");
       if (!disposed && ticket === revision) await renderOfflineLibrary({document, container:content, status, services});
       return;
     }
@@ -559,7 +559,7 @@ export function createLibraryView({ document, api, services }) {
         content.append(shelf("History",history,"history",study,personal),downloadSection,
           shelf("Saved for later",saved,"saved",study,personal));
         const downloadStatus = el("p");
-        const offline = await import("./offline-library.mjs?v=6");
+        const offline = await import("./offline-library.mjs?v=7");
         if (disposed || ticket !== revision) return;
         const cleanup = await offline.renderOfflineLibrary({document,container:downloadSection,status:downloadStatus,services,preview:true});
         if (disposed || ticket !== revision) {cleanup();return;}

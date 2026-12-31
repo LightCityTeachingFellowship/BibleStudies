@@ -8,6 +8,7 @@ export function createWatchView({ document, services, url }) {
     slot = document.createElement("div"),
     titleRow = document.createElement("div"),
     title = document.createElement("h1"),
+    titleCopy = document.createElement("div"),
     songAuthor = document.createElement("p"),
     menu = document.createElement("details"),
     menuToggle = document.createElement("summary"),
@@ -66,7 +67,7 @@ export function createWatchView({ document, services, url }) {
     if(!state)return;
     status.textContent = "Preparing device download…";
     try {
-      const offline = await import("./offline-library.mjs?v=6");
+      const offline = await import("./offline-library.mjs?v=7");
       if(isSong(state)) await offline.downloadSongToDevice(state);
       else await offline.downloadAudioToDevice(state,services.api);
       status.textContent = "";
@@ -78,7 +79,7 @@ export function createWatchView({ document, services, url }) {
     if (!state) return;
     status.textContent = "Downloading…";
     try {
-      const module = await import("./offline-library.mjs?v=6");
+      const module = await import("./offline-library.mjs?v=7");
       if(isSong(state)){if(!await module.getDownload("song:"+state.id))await module.downloadSong({id:state.id,title:state.title});}
       else if(!await module.getDownload("audio:"+state.id))await module.downloadPublicAudio(state,services.api);
       if(services.player.current?.id===state.id)update(services.player.current);
@@ -94,7 +95,9 @@ export function createWatchView({ document, services, url }) {
   };
   menuPanel.append(offlineDownload, deviceDownload, save, share, copy, settings, playlist);
   menu.append(menuToggle, menuPanel);
-  titleRow.append(title, menu);
+  titleCopy.className = "lc-v2-watch-title-copy";
+  titleCopy.append(title);
+  titleRow.append(titleCopy, menu);
   actions.append(watch, listen);
   const loading = createViewLoading(document, "Loading…");
   loading.hidden = true;
@@ -184,7 +187,7 @@ export function createWatchView({ document, services, url }) {
     }
     loading.hidden = false;
     try {
-      const offline = await import("./offline-library.mjs?v=6");
+      const offline = await import("./offline-library.mjs?v=7");
       const key = kind === "archive" ? "song:"+id : "audio:"+id;
       const saved = (mode === "audio" || !navigator.onLine) ? await offline.getDownload(key).catch(()=>null) : null;
       if (saved?.blob) {
@@ -633,14 +636,16 @@ export function createWatchView({ document, services, url }) {
     deviceDownload.querySelector("span:last-child").textContent = videoMode ? "Download audio to device" : "Download to device";
     if(teachingAudio) {
       offlineDownload.querySelector("span:last-child").textContent = downloadLabel;
-      void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState("audio:"+state.id,offlineDownload,titleRow,downloadLabel)).catch(()=>{});
+      void import("./offline-library.mjs?v=7").then(module=>module.showDownloadState("audio:"+state.id,offlineDownload,titleCopy,downloadLabel)).catch(()=>{});
+    } else {
+      titleCopy.querySelector(".lc-offline-indicator")?.remove();
     }
     if (isSong(state)) {
       const songId = state.id;
-      void import("./offline-library.mjs?v=6").then(module=>module.getDownload("song:"+songId)).then(saved=>{
+      void import("./offline-library.mjs?v=7").then(module=>module.getDownload("song:"+songId)).then(saved=>{
         if (!disposed && services.player.current?.id===songId) {
           const identity=document.querySelector(".lc-song-player-copy");
-          if(identity)void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState("song:"+songId,offlineDownload,identity,"Download for offline listening"));
+          if(identity)void import("./offline-library.mjs?v=7").then(module=>module.showDownloadState("song:"+songId,offlineDownload,identity,"Download for offline listening"));
           else offlineDownload.querySelector("span:last-child").textContent = saved ? "Downloaded for offline" : "Download for offline listening";
         }
       }).catch(()=>{});

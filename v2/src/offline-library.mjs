@@ -95,7 +95,29 @@ async function boundedBlob(response) {
   } catch (error) { await reader.cancel(); throw error; }
   return new Blob(chunks,{type:response.headers.get("content-type") || "audio/mpeg"});
 }
-export async function downloadSong(row) {
+const pendingDownloads = new Map();
+
+function trackDownload(key, operation) {
+  const accountKey = downloadAccountKey(key);
+  if (pendingDownloads.has(accountKey)) return pendingDownloads.get(accountKey);
+  const pending = Promise.resolve().then(operation).finally(() => {
+    pendingDownloads.delete(accountKey);
+    refreshDownloadBindings();
+  });
+  pendingDownloads.set(accountKey, pending);
+  refreshDownloadBindings();
+  return pending;
+}
+
+function downloadAccountKey(key) {
+  return JSON.stringify([globalThis.LightCityMembers?.user?.uid || null, key]);
+}
+
+export function downloadSong(row) {
+  return trackDownload("song:" + row.id, () => saveSongOffline(row));
+}
+
+async function saveSongOffline(row) {
   if (!/^[a-f0-9]{32}$/.test(row.id)) throw Error("Invalid song.");
   await prepareOffline();
   const {archiveRequest} = await import("/script/audio-archive-api.mjs?v=songs-1");
@@ -121,6 +143,10 @@ export async function downloadReading(row, api = globalThis.LightCityMembers) {
   if (!["Article","Summary"].includes(row.kind)) throw Error("Invalid reading.");
   const url = new URL(row.url,location.origin);
   if(url.origin!==location.origin) throw Error("Invalid reading link.");
+  return trackDownload("reading:" + url.pathname, () => saveReadingOffline(row, api, url));
+}
+
+async function saveReadingOffline(row, api, url) {
   const catalogue = await fetch("/study-catalog.json",{credentials:"omit"}).then(response => {
     if (!response.ok) throw Error("Cannot confirm reading access.");
     return response.json();
@@ -176,7 +202,11 @@ export async function downloadReading(row, api = globalThis.LightCityMembers) {
   await save({key:"reading:"+url.pathname,kind:row.kind,title:row.title,url:url.pathname,blocks,html:reading.innerHTML,ownerUid,downloadedAt:Date.now()});
 }
 
-export async function downloadPublicAudio(item, api) {
+export function downloadPublicAudio(item, api) {
+  return trackDownload("audio:" + item.id, () => saveAudioOffline(item, api));
+}
+
+async function saveAudioOffline(item, api) {
   if (!canDownloadAudio(item.id,api)) throw Error("Sign in with an approved account to download this teaching.");
   const publicAudio=api.publicLibrary?.some(row=>row.id===item.id);
   const ownerUid=publicAudio?null:api.user.uid;
@@ -256,7 +286,7 @@ export async function renderOfflineLibrary({document,container,status,services,p
       });
       const {menuButton}=menuHelpers;
       panel.append(menuButton(document,"Downloaded for offline","offline",()=>{menu.open=false}),menuButton(document,"Remove download","remove",async()=>{menu.open=false;await removeDownload(item.key);rows.splice(rows.indexOf(item),1);render()}));
-      if(item.blob)panel.insertBefore(menuButton(document,"Download to device","download",()=>{menu.open=false;saveFile(item.blob,item.title,item.kind==="Song"?".mp3":".m4a")}),panel.children[1]);
+      if(item.blob)panel.insertBefore(menuButton(document,"Download to device","download",async()=>{menu.open=false;status.textContent="Preparing device download…";try{await saveFile(item.blob,item.title,item.kind==="Song"?".mp3":".m4a");status.textContent="";}catch(error){status.textContent=error.message;}}),panel.children[1]);
       const badge=el("span","✓ Downloaded","lc-offline-indicator");
       if(song){
         const meta=el("p",item.author||"LightCity","lc-song-row-meta");
@@ -281,7 +311,13 @@ export async function renderOfflineLibrary({document,container,status,services,p
   return ()=>{for(const url of urls)URL.revokeObjectURL(url)};
 }
 
-export function saveFile(blob, title, extension) {
+export async function saveFile(blob, title, extension) {
+  if (globalThis.Capacitor?.getPlatform?.() === "android") {
+    const file = new File([blob], (title || "LightCity") + extension, { type: blob.type });
+    if (!navigator.canShare?.({ files: [file] })) throw Error("Connect to the internet to download this file to your device.");
+    await navigator.share({ files: [file] });
+    return;
+  }
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url; link.download=(title||"LightCity")+extension;
@@ -290,7 +326,7 @@ export function saveFile(blob, title, extension) {
 }
 export async function downloadAudioToDevice(row, api) {
   const saved = await getDownload("audio:" + row.id);
-  if (saved?.blob) { saveFile(saved.blob, saved.title || row.title, ".m4a"); return; }
+  if (saved?.blob && (!navigator.onLine || globalThis.Capacitor?.getPlatform?.() !== "android")) return saveFile(saved.blob, saved.title || row.title, ".m4a");
   if (!canDownloadAudio(row.id, api)) throw Error("Sign in with an approved account to download this teaching.");
   const result = await api.getAudio(row.id, false, true);
   const url = new URL(result.url);
@@ -302,31 +338,54 @@ export async function downloadAudioToDevice(row, api) {
 }
 export async function downloadSongToDevice(row) {
   const saved=await getDownload("song:"+row.id);
-  if(saved?.blob){saveFile(saved.blob,saved.title,".mp3");return;}
+  if (saved?.blob && (!navigator.onLine || globalThis.Capacitor?.getPlatform?.() !== "android")) return saveFile(saved.blob, saved.title, ".mp3");
   const {archiveRequest}=await import("/script/audio-archive-api.mjs?v=songs-1");
   const result=await archiveRequest({id:row.id,collection:"songs",download:true});
-  const link=document.createElement("a");link.href=result.url;link.download=(row.title||"LightCity")+".mp3";
+  const url = new URL(result.url);
+  if (url.protocol !== "https:" || !/^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname)) throw Error("Song unavailable.");
+  const link=document.createElement("a");link.href=url.href;link.download=(row.title||"LightCity")+".mp3";
   document.body.append(link);link.click();link.remove();
 }
 const downloadBindings = new Map();
-window.addEventListener("lightcity-downloads-changed", () => {
+window.addEventListener("lightcity-downloads-changed", refreshDownloadBindings);
+window.addEventListener("lightcity-members-changed", refreshDownloadBindings);
+
+function refreshDownloadBindings() {
   for (const [container, binding] of downloadBindings) {
     if (!container.isConnected) downloadBindings.delete(container);
     else void updateDownloadState(...binding).catch(()=>{});
   }
-});
-export async function showDownloadState(key, label, container, initialLabel="Download for offline use") {
-  for(const node of downloadBindings.keys())if(!node.isConnected)downloadBindings.delete(node);
-  downloadBindings.set(container,[key,label,container,initialLabel]);
-  return updateDownloadState(key,label,container,initialLabel);
 }
-async function updateDownloadState(key, label, container, initialLabel) {
-  const saved=await getDownload(key);
-  if(!container.isConnected || downloadBindings.get(container)?.[0]!==key)return saved;
-  if(label)label.querySelector("span:last-child").textContent=saved?(initialLabel.startsWith("Download audio")?"Audio downloaded for offline":"Downloaded for offline"):initialLabel;
-  let badge=container.querySelector(".lc-offline-indicator");
-  if(saved&&!badge){badge=document.createElement("span");badge.className="lc-offline-indicator";badge.textContent="✓ Downloaded";container.append(badge)}
-  if(!saved)badge?.remove();
+export async function showDownloadState(key, label, container, initialLabel="Download for offline use", { showSavedBadge = true } = {}) {
+  for(const node of downloadBindings.keys())if(!node.isConnected)downloadBindings.delete(node);
+  downloadBindings.set(container,[key,label,container,initialLabel,showSavedBadge]);
+  return updateDownloadState(key,label,container,initialLabel,showSavedBadge);
+}
+async function updateDownloadState(key, label, container, initialLabel, showSavedBadge = true) {
+  const binding = downloadBindings.get(container);
+  const accountKey = downloadAccountKey(key);
+  const pending = pendingDownloads.has(accountKey);
+  const saved = pending ? null : await getDownload(key).catch(() => null);
+  if (downloadBindings.get(container) !== binding || downloadAccountKey(key) !== accountKey ||
+      pendingDownloads.has(accountKey) !== pending) return saved;
+  if (label) {
+    label.disabled = pending;
+    label.querySelector("span:last-child").textContent = pending ? "Downloading…" :
+      saved ? (initialLabel.startsWith("Download audio") ? "Audio downloaded for offline" : "Downloaded for offline") : initialLabel;
+  }
+  let badge = container.querySelector(".lc-offline-indicator");
+  if (pending || (saved && showSavedBadge)) {
+    if (!badge) {
+      badge = container.ownerDocument.createElement("span");
+      badge.className = "lc-offline-indicator";
+      badge.setAttribute("role", "status");
+      container.append(badge);
+    }
+    const text = pending ? "Downloading…" : "✓ Downloaded";
+    if (badge.textContent !== text && (pending || !badge.textContent.startsWith("✓ Downloaded"))) badge.textContent = text;
+  } else {
+    badge?.remove();
+  }
   return saved;
 }
 

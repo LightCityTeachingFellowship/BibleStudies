@@ -51,7 +51,7 @@ export function createReaderView({
         !/^https?:$/.test(target.protocol)
       )
         throw Error("Invalid reading link");
-      const saved = await import("./offline-library.mjs?v=6").then(module => module.showDownloadState("reading:"+target.pathname, null, downloadStatus)).catch(()=>null);
+      const saved = await import("./offline-library.mjs?v=7").then(module => module.showDownloadState("reading:"+target.pathname, null, downloadStatus)).catch(()=>null);
       downloaded=saved;
       if(saved && await showDownloaded())return;
       await waitForReadingSession(services.session, controller.signal);

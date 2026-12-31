@@ -626,6 +626,16 @@ body.lc-v2-watch-active .lc-player-slot {
   object-fit: contain;
   border-radius: 6px;
 }
+@media (max-width: 767px) {
+  .lc-home-event-body,
+  .lc-home-event-service .lc-home-event-body {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lc-home-event-service .lc-home-event-body img {
+    width: 100%;
+  }
+}
 .lc-home-next-event time { color: var(--muted); font-size: .82rem; }
 #view .lc-home-next-event > a { display: inline-block; margin-top: 12px; }
 .lc-v2-fresh {
@@ -2295,9 +2305,12 @@ body:not(.lc-v2-watch-active):has(#player.is-audio:not([hidden])) #view {
   gap: 12px;
   margin-top: 12px;
 }
-.lc-v2-watch-title-row h1 {
+.lc-v2-watch-title-copy {
   flex: 1;
+  min-width: 0;
   align-self: center;
+}
+.lc-v2-watch-title-row h1 {
   font-size: 22px !important;
   font: 400 clamp(14px, 4vw, 24px) / 1.35 var(--lc-font-heading) !important;
   line-height: 1.35 !important;

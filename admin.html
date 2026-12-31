@@ -44,7 +44,7 @@ studio_app: true
     <script type="module" src="/script/admin-invitations.mjs?v=1"></script>
     <script type="module" src="/script/admin-notifications.mjs?v=service-images-1"></script>
     <script type="module" src="/script/admin-stream-device.mjs?v=1"></script>
-    <script type="module" src="/script/admin-calendar.mjs?v=5"></script>
+    <script type="module" src="/script/admin-calendar.mjs?v=6"></script>
     <script type="module" src="/script/studio-songs.mjs?v=song-access-1"></script>
     <script type="module" src="{{ '/script/studio-live-handoff.mjs' | relative_url }}?v=3"></script>
     <script
@@ -700,6 +700,7 @@ studio_app: true
             </div>
             <section class="studio-panel">
               <h2 id="admin-calendar-form-title">Add an event</h2>
+              <p><a href="#admin-calendar-list-title" id="admin-calendar-manage">Manage existing events</a></p>
               <form id="admin-calendar-form" class="notice-panel studio-calendar-form">
                 <input type="hidden" name="id">
                 <input type="hidden" name="revision">
@@ -746,10 +747,15 @@ studio_app: true
                 <div class="studio-row-actions studio-calendar-wide">
                   <button id="admin-calendar-save" type="submit" class="primary">Save event</button>
                   <button id="admin-calendar-cancel" type="button">Clear</button>
-                  <button id="admin-calendar-reload" type="button">Refresh events</button>
                 </div>
               </form>
               <p id="admin-calendar-status" role="status" aria-live="polite"></p>
+            </section>
+            <section class="studio-panel" aria-labelledby="admin-calendar-list-title">
+              <h2 id="admin-calendar-list-title" tabindex="-1">Manage events</h2>
+              <div class="studio-row-actions">
+                <button id="admin-calendar-reload" type="button">Refresh events</button>
+              </div>
               <div id="admin-calendar-list"></div>
             </section>
           </section>

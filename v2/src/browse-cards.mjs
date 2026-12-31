@@ -47,7 +47,7 @@ export function createBrowseCards({
     try {
       if (mode === "audio") {
         try {
-          const offline = await import("./offline-library.mjs?v=6");
+          const offline = await import("./offline-library.mjs?v=7");
           if (await offline.openDownloaded("audio:" + item.id)) return;
         } catch {}
       }
@@ -256,8 +256,8 @@ export function createBrowseCards({
       const offlineLabel=defaultMode==="video"?"Download audio for offline listening":"Download for offline listening";
       action(offlineLabel, "offline", async () => {
         status.textContent = "Downloading audio…";
-        const {downloadPublicAudio} = await import("./offline-library.mjs?v=6");
-        const offline=await import("./offline-library.mjs?v=6");
+        const {downloadPublicAudio} = await import("./offline-library.mjs?v=7");
+        const offline=await import("./offline-library.mjs?v=7");
         if(!await offline.getDownload("audio:"+item.id))await downloadPublicAudio(item, services.api);
         await offline.showDownloadState("audio:"+item.id,offlineAction,heading,offlineLabel);
         status.textContent = "Audio downloaded. Open My library → Downloads.";
@@ -266,12 +266,12 @@ export function createBrowseCards({
       offlineAction.dataset.recordedAudio = "";
       offlineAction.hidden = !services.durations?.hasRecordedAudio(item.id);
       action(defaultMode==="video"?"Download audio to device":"Download to device","download",async()=>{
-        const offline=await import("./offline-library.mjs?v=6");
+        const offline=await import("./offline-library.mjs?v=7");
         await offline.downloadAudioToDevice(item,services.api);
       });
       options.lastElementChild.dataset.recordedAudio = "";
       options.lastElementChild.hidden = !services.durations?.hasRecordedAudio(item.id);
-      void import("./offline-library.mjs?v=6").then(module=>module.showDownloadState("audio:"+item.id,offlineAction,heading,offlineLabel)).catch(()=>{});
+      void import("./offline-library.mjs?v=7").then(module=>module.showDownloadState("audio:"+item.id,offlineAction,heading,offlineLabel)).catch(()=>{});
     }
     action("Save " + defaultMode + " for later", "save", async () => {
       const { toggleSavedVideo } = await import("./save-video.mjs?v=app-v2-1");

@@ -175,7 +175,7 @@ export function createApplication({
     startSeconds = null,
   }) => {
     if (!window.navigator.onLine) {
-      const offline = await import("./offline-library.mjs?v=6");
+      const offline = await import("./offline-library.mjs?v=7");
       const key = kind === "archive" ? "song:"+id : "audio:"+id;
       if(await offline.openDownloaded(key))return true;
     }

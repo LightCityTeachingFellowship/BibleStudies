@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LightCity Downloads</title><link rel="stylesheet" href="/v2/app.css?v=project-styles-1"><link rel="stylesheet" href="/style/audio-controls.css?v=offline-downloads-2"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LightCity Downloads</title><link rel="stylesheet" href="/v2/app.css?v=event-layout-2"><link rel="stylesheet" href="/style/audio-controls.css?v=offline-downloads-2"></head>
 <body class="lc-offline-downloads">
 <header class="lc-downloads-header"><a href="/v2/" class="brand" aria-label="LightCity home"><img src="/images/LightCityLOGO.jpg" alt="LightCity Teaching Fellowship"></a><a class="lc-download-back" id="download-back" href="/v2/library/">← My library</a></header>
 <main class="lc-downloads-shell">
@@ -9,7 +9,7 @@
 </main>
 <script type="module">
 import {installConnectionStatus} from "/v2/src/connection-status.mjs?v=1";
-import {downloads,renderOfflineLibrary} from "/v2/src/offline-library.mjs?v=6";
+import {downloads,renderOfflineLibrary} from "/v2/src/offline-library.mjs?v=7";
 import {createArchivePlayer} from "/v2/src/archive-player.mjs?v=native-offline-queue-2";
 import {menuButton} from "/v2/src/content-menu.mjs";
 import {nativeAudio,isAndroidApp} from "/script/native-app.mjs";
@@ -53,7 +53,7 @@ if(!item){
   menu.className="watch-menu lc-library-menu";toggle.setAttribute("aria-label","More song actions");
   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
   options.className="watch-menu-panel";
-  options.append(menuButton(document,"Downloaded for offline","offline",()=>{menu.open=false}),menuButton(document,"Download to device","download",async()=>{menu.open=false;const {saveFile}=await import("/v2/src/offline-library.mjs?v=6");saveFile(item.blob,item.title,".mp3")}));
+  options.append(menuButton(document,"Downloaded for offline","offline",()=>{menu.open=false}),menuButton(document,"Download to device","download",async()=>{menu.open=false;const {saveFile}=await import("/v2/src/offline-library.mjs?v=7");saveFile(item.blob,item.title,".mp3")}));
   menu.append(toggle,options);titleRow.append(menu);player.append(titleRow);
   document.addEventListener("pointerdown",event=>{if(menu.open&&!menu.contains(event.target))menu.open=false;});
   const tracks=rows.filter(row=>row.kind==="Song").map(row=>({id:row.key.slice(5),title:row.title}));

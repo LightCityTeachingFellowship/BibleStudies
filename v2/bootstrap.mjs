@@ -203,11 +203,11 @@ const getArchiveDeps = () =>
 const playerAdapter = {
   authorize: async (id, kind, mode) => {
     if (kind !== "archive") {
-      if (mode === "audio" && (await import("./src/offline-library.mjs?v=6").then(module=>module.getDownload("audio:"+id)).catch(()=>null))?.blob) return true;
+      if (mode === "audio" && (await import("./src/offline-library.mjs?v=7").then(module=>module.getDownload("audio:"+id)).catch(()=>null))?.blob) return true;
       if (!navigator.onLine) return false;
       return (await getPlayerAdapter()).authorize(id);
     }
-    const { getDownload } = await import("./src/offline-library.mjs?v=6");
+    const { getDownload } = await import("./src/offline-library.mjs?v=7");
     if ((await getDownload("song:" + id).catch(()=>null))?.blob) return true;
     if (!navigator.onLine) return false;
     const [, archive] = await getArchiveDeps();
@@ -216,7 +216,7 @@ const playerAdapter = {
   createController: async (args) => {
     if (args.kind !== "archive") {
       if (args.mode === "audio") {
-        const saved = await import("./src/offline-library.mjs?v=6").then(module=>module.getDownload("audio:"+args.id)).catch(()=>null);
+        const saved = await import("./src/offline-library.mjs?v=7").then(module=>module.getDownload("audio:"+args.id)).catch(()=>null);
         if (saved?.blob) {
           ensurePlayerStyles();
           const {createDownloadedAudio} = await import("./src/offline-media.mjs?v=4");
@@ -371,7 +371,7 @@ const routes = [
         loadingScreen: true,
         load: async () =>
           (
-            await import("./src/watch-view.mjs?v=mixed-recommendations-1")
+            await import("./src/watch-view.mjs?v=event-layout-2")
           ).createWatchView({ document, services, url }),
       });
     },

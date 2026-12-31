@@ -125,7 +125,7 @@ export function createSearchController({ document, services, api }) {
     try {
       const needsReading = ["all", "Article", "Summary"].includes(scope),
         needsAudio = ["all", "audio", "songs"].includes(scope);
-      const offline = await import("./offline-library.mjs?v=6");
+      const offline = await import("./offline-library.mjs?v=7");
       const saved = await offline.downloads().catch(()=>[]);
       const archiveApi = needsAudio && navigator.onLine ? import("/script/audio-archive-api.mjs?v=songs-1") : null;
       const [data, index, audios, archive, songs, quizData] = await Promise.all([

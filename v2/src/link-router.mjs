@@ -264,7 +264,7 @@ export function createLinkRouter({
               return false;
             }
           });
-        let found = has() || !!(await import("./offline-library.mjs?v=6").then(module=>module.getDownload("reading:"+target.pathname)).catch(()=>null));
+        let found = has() || !!(await import("./offline-library.mjs?v=7").then(module=>module.getDownload("reading:"+target.pathname)).catch(()=>null));
         if (!found && catalogue.memberReady) {
           await catalogue.memberReady;
           if (window.location.href !== original) return;

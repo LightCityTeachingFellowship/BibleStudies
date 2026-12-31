@@ -55,7 +55,7 @@ export function setupCalendarAdmin({
         ),
       );
       if (event.description) card.append(node("p", event.description));
-      const edit = node("button", "Edit");
+      const edit = node("button", "Edit event");
       edit.type = "button";
       edit.onclick = () => {
         for (const key of [
@@ -76,11 +76,13 @@ export function setupCalendarAdmin({
         get("admin-calendar-form-title").textContent = "Edit event";
         field("title").focus();
       };
-      const remove = node("button", "Delete");
+      const remove = node("button", "Delete event");
       remove.type = "button";
       remove.onclick = async () => {
+        if (busy) return;
         if (!window.confirm("Delete “" + event.title + "” from the calendar?"))
           return;
+        busy = true;
         remove.disabled = true;
         try {
           await api().manageCalendarEvents({
@@ -88,14 +90,20 @@ export function setupCalendarAdmin({
             id: event.id,
             revision: event.revision,
           });
+          if (field("id").value === event.id) reset();
+          busy = false;
           await load();
           status.textContent = "Event deleted.";
         } catch (error) {
           status.textContent = error?.message || "Could not delete event.";
+          busy = false;
           remove.disabled = false;
         }
       };
-      card.append(edit, remove);
+      const actions = node("div");
+      actions.className = "studio-row-actions";
+      actions.append(edit, remove);
+      card.append(actions);
       list.append(card);
     }
   }
@@ -185,6 +193,10 @@ export function setupCalendarAdmin({
       } else button.disabled = false;
     }
   };
+  get("admin-calendar-manage").onclick = (event) => {
+    event.preventDefault();
+    get("admin-calendar-list-title").focus();
+  };
   get("admin-calendar-cancel").onclick = reset;
   get("admin-calendar-reload").onclick = () => void load();
   document
@@ -200,6 +212,7 @@ export function setupCalendarAdmin({
       list.replaceChildren();
       status.textContent = "";
     }
+    if (!owner && api()?.user?.uid && window.location.hash === "#calendar") void load();
   });
   updateReminderFields();
   if (window.location.hash === "#calendar") void load();

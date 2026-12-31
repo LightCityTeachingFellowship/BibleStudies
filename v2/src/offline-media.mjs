@@ -1,5 +1,5 @@
 import { mountAudioControls } from "/script/audio-controls.mjs?v=song-transport-1";
-import { getDownload } from "./offline-library.mjs?v=6";
+import { getDownload } from "./offline-library.mjs?v=7";
 
 // The same audio presentation stays mounted when connectivity changes.
 export async function createDownloadedAudio({ document, mount, item, startSeconds = null, onPlaybackChange = () => {} }) {
@@ -12,7 +12,7 @@ export async function createDownloadedAudio({ document, mount, item, startSecond
   badge.className = "lc-offline-indicator"; badge.textContent = "✓ Downloaded · Available offline";
   audio.preload = "metadata"; panel.append(kind, title, audio, badge); viewport.append(panel); mount.append(viewport);
   const source = URL.createObjectURL(item.blob), art = item.artwork ? URL.createObjectURL(item.artwork) : null;
-  const release = mountAudioControls(audio, {title:item.title, offlineSaved:true, checkOfflineSaved:()=>getDownload(item.key), downloadOffline:async()=>{const module=await import("./offline-library.mjs?v=6");await module.downloadPublicAudio({id:item.key.slice(6),title:item.title},globalThis.LightCityMembers);}});
+  const release = mountAudioControls(audio, {title:item.title, offlineSaved:true, checkOfflineSaved:()=>getDownload(item.key), downloadOffline:async()=>{const module=await import("./offline-library.mjs?v=7");await module.downloadPublicAudio({id:item.key.slice(6),title:item.title},globalThis.LightCityMembers);}});
   const syncBadge=()=>getDownload(item.key).then(saved=>{badge.hidden=!saved;}).catch(()=>{});
   document.defaultView.addEventListener("lightcity-downloads-changed",syncBadge);
   if (art) panel.style.setProperty("--lc-audio-art", `url("${art}")`);
