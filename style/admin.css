@@ -790,6 +790,12 @@ h2 {
   padding: 0.8rem 0;
   border-top: 1px solid #e8dec1;
 }
+.studio-pending-audio-progress {
+  display: block;
+  width: min(100%, 18rem);
+  margin: 0.5rem 0 0.25rem;
+  accent-color: #e5a800;
+}
 .studio-pending-audio-row > div {
   min-width: 0;
 }

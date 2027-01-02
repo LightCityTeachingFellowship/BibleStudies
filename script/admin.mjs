@@ -168,6 +168,12 @@ export function setupAdmin({
           "muted",
         ),
       );
+      const progress = node("progress", null, "studio-pending-audio-progress");
+      progress.setAttribute("aria-label", "Audio processing for " + (item.title || item.id));
+      info.append(
+        progress,
+        node("small", "Waiting for audio processing or upload to finish.", "muted"),
+      );
       row.appendChild(info);
       const actions = node("div", null, "studio-row-actions");
       actions.append(retryButton(item.id, feedback), cancelButton(item.id));
