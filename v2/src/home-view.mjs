@@ -181,7 +181,10 @@ export function createHomeView({ document, api, services }) {
   eventList.className = "lc-v2-continue-grid";
   nextEvent.append(eventLabel, eventList, calendarLink);
   continuingSlot.className = "lc-v2-continuing-slot";
-  root.append(introduction, featured, fresh, nextEvent, continuingSlot, explore, bible);
+  const privacy = document.createElement("a");
+  privacy.href = "/privacy-policy/";
+  privacy.textContent = "Privacy Policy";
+root.append(introduction, featured, fresh, nextEvent, continuingSlot, explore, bible, privacy);
   let eventRevision = 0;
   async function updateNextEvent() {
     const ticket = ++eventRevision;
